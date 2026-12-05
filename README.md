@@ -41,7 +41,7 @@ copy .env.example .env      # y rellena TELEGRAM_TOKEN / TELEGRAM_CHAT_ID (y LLM
 python -m pytest            # 54 tests
 ```
 
-El terminal **XM MT5 debe estar abierto y logueado** en la cuenta (demo 345557367, XMGlobal-MT5 10), con **Trading algorítmico** activado si vas a usar `MODO=demo`.
+El terminal **XM MT5 debe estar abierto y logueado** en tu cuenta (se recomienda una cuenta demo), con **Trading algorítmico** activado si vas a usar `MODO=demo`.
 
 ### Telegram
 
