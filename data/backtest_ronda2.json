@@ -1,0 +1,118 @@
+{
+  "E_cruceH4_sl1.5_tp3": {
+    "ANIO": {
+      "operaciones": 7,
+      "win_rate": 42.9,
+      "profit_factor": 1.49,
+      "pnl_usd": 49.62,
+      "retorno_pct": 0.5,
+      "max_dd_pct": 0.5,
+      "r_medio": 0.286
+    },
+    "IS": {
+      "operaciones": 4,
+      "win_rate": 50.0,
+      "profit_factor": 1.99,
+      "pnl_usd": 49.81,
+      "retorno_pct": 0.5,
+      "max_dd_pct": 0.5,
+      "r_medio": 0.5
+    },
+    "OOS": {
+      "operaciones": 3,
+      "win_rate": 33.3,
+      "profit_factor": 1.0,
+      "pnl_usd": -0.19,
+      "retorno_pct": -0.0,
+      "max_dd_pct": 0.25,
+      "r_medio": 0.0
+    }
+  },
+  "F_cruceH4_sl2_tp4": {
+    "ANIO": {
+      "operaciones": 7,
+      "win_rate": 42.9,
+      "profit_factor": 1.49,
+      "pnl_usd": 49.62,
+      "retorno_pct": 0.5,
+      "max_dd_pct": 0.5,
+      "r_medio": 0.286
+    },
+    "IS": {
+      "operaciones": 4,
+      "win_rate": 50.0,
+      "profit_factor": 1.99,
+      "pnl_usd": 49.81,
+      "retorno_pct": 0.5,
+      "max_dd_pct": 0.5,
+      "r_medio": 0.5
+    },
+    "OOS": {
+      "operaciones": 3,
+      "win_rate": 33.3,
+      "profit_factor": 1.0,
+      "pnl_usd": -0.19,
+      "retorno_pct": -0.0,
+      "max_dd_pct": 0.25,
+      "r_medio": -0.0
+    }
+  },
+  "G_pullback_sl1.5_tp3": {
+    "ANIO": {
+      "operaciones": 76,
+      "win_rate": 28.9,
+      "profit_factor": 0.81,
+      "pnl_usd": -251.22,
+      "retorno_pct": -2.51,
+      "max_dd_pct": 4.44,
+      "r_medio": -0.132
+    },
+    "IS": {
+      "operaciones": 55,
+      "win_rate": 23.6,
+      "profit_factor": 0.62,
+      "pnl_usd": -394.92,
+      "retorno_pct": -3.95,
+      "max_dd_pct": 3.95,
+      "r_medio": -0.291
+    },
+    "OOS": {
+      "operaciones": 21,
+      "win_rate": 42.9,
+      "profit_factor": 1.5,
+      "pnl_usd": 143.7,
+      "retorno_pct": 1.44,
+      "max_dd_pct": 0.72,
+      "r_medio": 0.286
+    }
+  },
+  "H_pullback_sl2_tp4": {
+    "ANIO": {
+      "operaciones": 49,
+      "win_rate": 36.7,
+      "profit_factor": 1.16,
+      "pnl_usd": 122.53,
+      "retorno_pct": 1.23,
+      "max_dd_pct": 1.5,
+      "r_medio": 0.102
+    },
+    "IS": {
+      "operaciones": 38,
+      "win_rate": 34.2,
+      "profit_factor": 1.04,
+      "pnl_usd": 22.62,
+      "retorno_pct": 0.23,
+      "max_dd_pct": 1.0,
+      "r_medio": 0.026
+    },
+    "OOS": {
+      "operaciones": 11,
+      "win_rate": 45.5,
+      "profit_factor": 1.66,
+      "pnl_usd": 99.91,
+      "retorno_pct": 1.0,
+      "max_dd_pct": 0.5,
+      "r_medio": 0.364
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "TOTAL": {
+    "operaciones": 38,
+    "win_rate": 34.2,
+    "profit_factor": 1.03,
+    "pnl_usd": 19.19,
+    "retorno_pct": 0.19,
+    "max_dd_pct": 2.03,
+    "r_medio": 0.023
+  },
+  "2019": {
+    "operaciones": 3,
+    "win_rate": 66.7,
+    "profit_factor": 3.97,
+    "pnl_usd": 75.0,
+    "retorno_pct": 0.75,
+    "max_dd_pct": 0.25,
+    "r_medio": 1.0
+  },
+  "2020": {
+    "operaciones": 2,
+    "win_rate": 50.0,
+    "profit_factor": 1.99,
+    "pnl_usd": 25.06,
+    "retorno_pct": 0.25,
+    "max_dd_pct": 0.25,
+    "r_medio": 0.5
+  },
+  "2021": {
+    "operaciones": 3,
+    "win_rate": 0.0,
+    "profit_factor": 0.0,
+    "pnl_usd": -79.0,
+    "retorno_pct": -0.79,
+    "max_dd_pct": 0.79,
+    "r_medio": -1.046
+  },
+  "2022": {
+    "operaciones": 3,
+    "win_rate": 66.7,
+    "profit_factor": 4.0,
+    "pnl_usd": 75.16,
+    "retorno_pct": 0.75,
+    "max_dd_pct": 0.25,
+    "r_medio": 1.0
+  },
+  "2023": {
+    "operaciones": 8,
+    "win_rate": 25.0,
+    "profit_factor": 0.66,
+    "pnl_usd": -50.79,
+    "retorno_pct": -0.51,
+    "max_dd_pct": 1.5,
+    "r_medio": -0.25
+  },
+  "2024": {
+    "operaciones": 6,
+    "win_rate": 0.0,
+    "profit_factor": 0.0,
+    "pnl_usd": -149.74,
+    "retorno_pct": -1.5,
+    "max_dd_pct": 1.5,
+    "r_medio": -1.0
+  },
+  "2025": {
+    "operaciones": 7,
+    "win_rate": 57.1,
+    "profit_factor": 2.66,
+    "pnl_usd": 123.88,
+    "retorno_pct": 1.24,
+    "max_dd_pct": 0.25,
+    "r_medio": 0.714
+  },
+  "2026": {
+    "operaciones": 6,
+    "win_rate": 33.3,
+    "profit_factor": 1.0,
+    "pnl_usd": -0.38,
+    "retorno_pct": -0.0,
+    "max_dd_pct": 0.5,
+    "r_medio": 0.0
+  }
+}
