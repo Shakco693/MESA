@@ -1,0 +1,154 @@
+"""Acceso a MT5. Solo gestiona posiciones con NUESTRO magic (7700000); jamás toca las de otros EAs/bots."""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+log = logging.getLogger("mesa.mt5")
+TZ_SERVER = ZoneInfo("Europe/Athens")       # XM = EET/EEST
+
+
+class MT5Error(RuntimeError):
+    pass
+
+
+class MT5:
+    def __init__(self, settings):
+        import MetaTrader5 as mt5
+
+        self.mt5 = mt5
+        self.s = settings
+
+    # ------------------------------------------------------------ conexión
+    def conectar(self) -> None:
+        kw = {}
+        if self.s.mt5_path:
+            kw["path"] = self.s.mt5_path
+        if self.s.mt5_login:
+            kw.update(login=self.s.mt5_login, password=self.s.mt5_password, server=self.s.mt5_server)
+        if not self.mt5.initialize(**kw):
+            raise MT5Error(f"initialize: {self.mt5.last_error()}")
+        if not self.mt5.symbol_select(self.s.symbol, True):
+            raise MT5Error(f"symbol_select {self.s.symbol}: {self.mt5.last_error()}")
+        a = self.cuenta()
+        log.info("MT5 conectado: cuenta %s %s demo=%s balance=%.2f", a.login, a.server, self.es_demo(), a.balance)
+
+    def cerrar_conexion(self) -> None:
+        self.mt5.shutdown()
+
+    def cuenta(self):
+        a = self.mt5.account_info()
+        if a is None:
+            raise MT5Error(f"account_info: {self.mt5.last_error()}")
+        return a
+
+    def es_demo(self) -> bool:
+        return self.cuenta().trade_mode == self.mt5.ACCOUNT_TRADE_MODE_DEMO
+
+    # --------------------------------------------------------------- datos
+    def velas(self, tf: str, n: int) -> pd.DataFrame:
+        """Solo velas CERRADAS (desde la posición 1), índice = hora de servidor naive."""
+        tfm = {"H1": self.mt5.TIMEFRAME_H1, "H4": self.mt5.TIMEFRAME_H4, "D1": self.mt5.TIMEFRAME_D1}[tf]
+        r = self.mt5.copy_rates_from_pos(self.s.symbol, tfm, 1, n)
+        if r is None or len(r) == 0:
+            raise MT5Error(f"copy_rates {tf}: {self.mt5.last_error()}")
+        df = pd.DataFrame(r)
+        df["time"] = pd.to_datetime(df["time"], unit="s")
+        return df.set_index("time")[["open", "high", "low", "close"]]
+
+    def tick(self):
+        t = self.mt5.symbol_info_tick(self.s.symbol)
+        if t is None:
+            raise MT5Error(f"tick: {self.mt5.last_error()}")
+        return t
+
+    def spread_usd(self) -> float:
+        t = self.tick()
+        return float(t.ask - t.bid)
+
+    def info(self):
+        return self.mt5.symbol_info(self.s.symbol)
+
+    # ---------------------------------------------------------- posiciones
+    def posiciones_propias(self) -> list:
+        ps = self.mt5.positions_get(symbol=self.s.symbol) or []
+        return [p for p in ps if p.magic == self.s.magic]
+
+    def _deals_propios(self, dias: int = 3) -> list:
+        hasta = datetime.now(timezone.utc) + timedelta(days=1)
+        desde = hasta - timedelta(days=dias + 1)
+        ds = self.mt5.history_deals_get(desde, hasta) or []
+        return [d for d in ds if d.magic == self.s.magic]
+
+    def _dia_local(self, ts_server_epoch: int):
+        naive = datetime(1970, 1, 1) + timedelta(seconds=int(ts_server_epoch))
+        return naive.replace(tzinfo=TZ_SERVER).astimezone(ZoneInfo(self.s.tz_local)).date()
+
+    def resumen_dia(self, hoy_local) -> dict:
+        """ops abiertas hoy, PnL realizado hoy + flotante de posiciones propias, balance al inicio del día."""
+        deals = [d for d in self._deals_propios() if self._dia_local(d.time) == hoy_local]
+        ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN)
+        realizado = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
+                        for d in deals if d.entry in (self.mt5.DEAL_ENTRY_OUT, self.mt5.DEAL_ENTRY_INOUT, self.mt5.DEAL_ENTRY_OUT_BY))
+        flotante = sum(p.profit + p.swap for p in self.posiciones_propias())
+        bal = self.cuenta().balance
+        return {"ops_hoy": ops, "realizado": realizado, "flotante": flotante, "pnl_hoy": realizado + flotante,
+                "balance_inicio_dia": bal - realizado}
+
+    # -------------------------------------------------------------- órdenes
+    def _filling(self) -> int:
+        fm = self.info().filling_mode
+        if fm & 1:
+            return self.mt5.ORDER_FILLING_FOK
+        if fm & 2:
+            return self.mt5.ORDER_FILLING_IOC
+        return self.mt5.ORDER_FILLING_RETURN
+
+    def abrir(self, lado: int, volumen: float, d_sl: float, d_tp: float, comentario: str = "mesa_btc") -> dict:
+        """Orden a mercado con SL y TP SIEMPRE. d_sl/d_tp = distancias en precio desde el precio de ejecución."""
+        if d_sl <= 0 or d_tp <= 0 or volumen <= 0:
+            raise MT5Error("orden sin SL/TP o volumen inválido: rechazada")
+        info, t = self.info(), self.tick()
+        precio = t.ask if lado > 0 else t.bid
+        dig = info.digits
+        sl = round(precio - lado * d_sl, dig)
+        tp = round(precio + lado * d_tp, dig)
+        req = {
+            "action": self.mt5.TRADE_ACTION_DEAL, "symbol": self.s.symbol, "volume": float(volumen),
+            "type": self.mt5.ORDER_TYPE_BUY if lado > 0 else self.mt5.ORDER_TYPE_SELL,
+            "price": precio, "sl": sl, "tp": tp, "deviation": 300, "magic": self.s.magic,
+            "comment": comentario[:30], "type_time": self.mt5.ORDER_TIME_GTC, "type_filling": self._filling(),
+        }
+        r = self.mt5.order_send(req)
+        if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
+            raise MT5Error(f"order_send: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+        return {"ticket": r.order, "deal": r.deal, "precio": r.price, "volumen": r.volume, "sl": sl, "tp": tp}
+
+    def cerrar(self, pos) -> dict:
+        if pos.magic != self.s.magic:
+            raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
+        t = self.tick()
+        es_buy = pos.type == self.mt5.POSITION_TYPE_BUY
+        req = {
+            "action": self.mt5.TRADE_ACTION_DEAL, "symbol": pos.symbol, "volume": pos.volume,
+            "type": self.mt5.ORDER_TYPE_SELL if es_buy else self.mt5.ORDER_TYPE_BUY,
+            "position": pos.ticket, "price": t.bid if es_buy else t.ask, "deviation": 300,
+            "magic": self.s.magic, "comment": "mesa_btc cierre", "type_time": self.mt5.ORDER_TIME_GTC,
+            "type_filling": self._filling(),
+        }
+        r = self.mt5.order_send(req)
+        if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
+            raise MT5Error(f"cierre {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+        return {"ticket": pos.ticket, "precio": r.price}
+
+    def cerrar_todo(self) -> list[dict]:
+        out = []
+        for p in self.posiciones_propias():
+            try:
+                out.append(self.cerrar(p))
+            except MT5Error as e:
+                out.append({"ticket": p.ticket, "error": str(e)})
+        return out

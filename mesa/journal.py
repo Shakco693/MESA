@@ -1,0 +1,65 @@
+"""Log a archivo, CSV de TODAS las decisiones (incluido ESPERAR) y estado persistente."""
+from __future__ import annotations
+
+import csv
+import json
+import logging
+import os
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+COLUMNAS = [
+    "ts_utc", "ts_local", "modo", "cuenta_demo", "precio", "spread_usd", "atr_h1", "atr_h4",
+    "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
+    "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
+    "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo",
+]
+
+
+def configurar_logs(log_dir: Path) -> None:
+    log_dir.mkdir(exist_ok=True)
+    root = logging.getLogger()
+    if any(isinstance(h, RotatingFileHandler) for h in root.handlers):
+        return
+    root.setLevel(logging.INFO)
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    fh = RotatingFileHandler(log_dir / "mesa.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8")
+    fh.setFormatter(fmt)
+    sh = logging.StreamHandler()
+    sh.setFormatter(fmt)
+    root.addHandler(fh)
+    root.addHandler(sh)
+
+
+def registrar(csv_path: Path, fila: dict) -> None:
+    nuevo = not csv_path.exists()
+    with csv_path.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNAS, extrasaction="ignore")
+        if nuevo:
+            w.writeheader()
+        w.writerow({k: fila.get(k, "") for k in COLUMNAS})
+
+
+class Estado:
+    """JSON pequeño: pausado, offset de Telegram, último ciclo. Escritura atómica."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.d = {"pausado": False, "tg_offset": 0, "ultimo_ciclo": ""}
+        if path.exists():
+            try:
+                self.d.update(json.loads(path.read_text(encoding="utf-8")))
+            except Exception:
+                logging.getLogger("mesa").warning("estado corrupto; se reinicia")
+
+    def __getitem__(self, k):
+        return self.d[k]
+
+    def __setitem__(self, k, v):
+        self.d[k] = v
+        self.guardar()
+
+    def guardar(self) -> None:
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, self.path)
