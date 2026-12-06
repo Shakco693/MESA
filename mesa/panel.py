@@ -99,6 +99,8 @@ def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port:
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 self._enviar(200, (STATIC / "panel.html").read_bytes(), "text/html; charset=utf-8")
+            elif self.path in ("/centro", "/centro/"):
+                self._enviar(200, (STATIC / "centro.html").read_bytes(), "text/html; charset=utf-8")
             elif self.path.startswith("/api/grafico"):
                 self._json(200, _leer_json(data_dir / "grafico.json", None))
             elif self.path.startswith("/api/estado"):
