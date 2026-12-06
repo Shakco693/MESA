@@ -63,3 +63,23 @@ def test_sim_sl_primero_be_y_tiempo():
 def test_despliegue_por_defecto_sombra(monkeypatch, tmp_path):
     monkeypatch.setattr(pa, "DESPLIEGUE", tmp_path / "no.json")
     assert pa.despliegue()["estado"] == "SOMBRA" and pa.despliegue()["patrones"] == []
+
+
+def test_tp_variante_pasa_el_esceptico_sin_relajarlo():
+    """Opción 1: con rr_ef_min=1,52 el R:R efectivo (con spread) que calcula strategy.esceptico es >= 1,5."""
+    from mesa.strategy import Propuesta, esceptico
+    p = pa.ParamsPA(rr_ef_min=1.52)
+    for lado, e, stop, sp in ((1, 90000.0, 89700.0, 40.0), (-1, 90000.0, 90250.0, 55.0), (1, 90000.0, 89100.0, 40.0)):
+        tp = pa.objetivo(e, stop, lado, sp, p)
+        pr = esceptico(Propuesta("COMPRA" if lado > 0 else "VENTA", e, stop, tp), sp, 80.0, 1.5, veto_tendencia=False)
+        assert pr.accion != "ESPERAR" and pr.rr >= 1.5
+    # sin la variante (TP 1,5 R nominal) el Escéptico lo veta: por eso hacía falta
+    tp = pa.objetivo(90000.0, 89700.0, 1, 40.0, pa.ParamsPA())
+    pr = esceptico(Propuesta("COMPRA", 90000.0, 89700.0, tp), 40.0, 80.0, 1.5, veto_tendencia=False)
+    assert pr.accion == "ESPERAR"
+
+
+def test_estados_que_operan():
+    assert pa.ESTADOS_OPERA == ("ACTIVA", "EXPERIMENTAL")
+    d = pa.despliegue()
+    assert d["estado"] in ("ACTIVA", "EXPERIMENTAL", "SOMBRA") and set(d["patrones"]) <= set(pa.PATRONES)

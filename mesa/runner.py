@@ -256,7 +256,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
                 dep = consenso_despliegue()
             if origen == "PA":
-                fila["estrategia"] = "PA ACTIVA"
+                fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
                 if prop.vetos:
                     fila["pa"] = "vetada por escéptico: " + "; ".join(prop.vetos)
@@ -444,12 +444,13 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
         spa, mot = pa.evaluar_vivo(m15, m5, p, usadas)
     except Exception as e:                                  # PA nunca tumba el ciclo
         spa, mot = None, f"PA sin datos: {str(e)[:120]}"
-    activa = dpa["estado"] == "ACTIVA"
+    activa = dpa["estado"] in pa.ESTADOS_OPERA
     if spa is not None:
         if not simulacro:
             est["pa_usadas"] = (list(usadas) + [f"{spa.patron}|{spa.t}"])[-300:]
         if not activa or spa.patron not in dpa["patrones"]:
-            mot = "SOMBRA (patrón no aprobó el backtest, no opera): " + mot
+            mot = (f"SOMBRA ({spa.patron} cortado por la vigilancia, no opera): " if activa
+                   else "SOMBRA (patrón no aprobó el backtest, no opera): ") + mot
         elif prop.accion != "ESPERAR":
             mot = "F2 tiene prioridad: " + mot
         else:
@@ -462,6 +463,8 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
             fila["pa_patron"] = spa.patron
     elif not activa:
         mot = "SOMBRA: " + mot
+    if activa and dpa["estado"] == "EXPERIMENTAL":
+        mot = "EXPERIMENTAL: " + mot
     fila["pa"] = mot
     log.info("Ciclo PA BTCUSD: %s", mot)
     return prop, origen, gatillo

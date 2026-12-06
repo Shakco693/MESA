@@ -1,7 +1,12 @@
 {
- "estado": "SOMBRA",
+ "estado": "EXPERIMENTAL",
  "simbolo": "BTCUSD",
- "patrones": [],
+ "patrones": [
+  "RR",
+  "BL",
+  "EP",
+  "IB"
+ ],
  "params": {
   "n": 20,
   "atr_n": 14,
@@ -14,8 +19,9 @@
   "tp_min_spreads": 3.0,
   "be_r": 1.0,
   "max_horas": 8.0,
-  "confirm_m5": 3
+  "confirm_m5": 3,
+  "rr_ef_min": 1.52
  },
  "riesgo_pct": 0.1,
- "nota": "decidido por research/pa/PROTOCOLO.md"
+ "nota": "EXPERIMENTAL por pedido del usuario 2026-12-06 (opción 1). NO aprobó el protocolo: backtest negativo (research/pa/resultados.json y resultados_variante_tp.json, PF 0,56-0,81). Solo demo, riesgo 0,10 %, Escéptico sin cambios; vigilancia corta cada patrón por separado."
 }

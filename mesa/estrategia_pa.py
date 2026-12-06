@@ -16,6 +16,9 @@ import pandas as pd
 from research.oro.sim import atr, ema, remuestrear
 
 PATRONES = ("RR", "BL", "EP", "IB")
+# ACTIVA = aprobó el protocolo. EXPERIMENTAL = el usuario pidió operarla en demo SIN haber aprobado (2026-12-06, opción 1:
+# TP con R:R efectivo >= 1,52 y Escéptico sin cambios); regla de corte por patrón en mesa/vigilancia.py. Otro = SOMBRA.
+ESTADOS_OPERA = ("ACTIVA", "EXPERIMENTAL")
 NOMBRE = {"RR": "ruptura y retesteo", "BL": "barrida de liquidez", "EP": "envolvente/pin bar en zona clave",
           "IB": "inside bar breakout"}
 DESPLIEGUE = Path(__file__).resolve().parent.parent / "research" / "pa" / "despliegue.json"
@@ -35,6 +38,7 @@ class ParamsPA:
     be_r: float = 1.0
     max_horas: float = 8.0
     confirm_m5: int = 3
+    rr_ef_min: float = 0.0       # >0: TP lo bastante lejos para que el R:R EFECTIVO (con spread) del Escéptico sea >= esto
 
 
 @dataclass
@@ -160,7 +164,10 @@ def confirmacion_m5(m5: pd.DataFrame, s: SenalPA, p: ParamsPA = ParamsPA()) -> i
 
 def objetivo(entrada: float, stop: float, lado: int, spread: float, p: ParamsPA = ParamsPA()) -> float:
     r = abs(entrada - stop)
-    return entrada + lado * max(p.tp_r * r, p.tp_min_spreads * spread)
+    d = max(p.tp_r * r, p.tp_min_spreads * spread)
+    if p.rr_ef_min > 0:          # misma fórmula que strategy.esceptico: (dist_tp − spread) / (r + spread)
+        d = max(d, p.rr_ef_min * (r + spread) + spread)
+    return entrada + lado * d
 
 
 def despliegue() -> dict:

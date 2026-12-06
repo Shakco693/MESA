@@ -53,9 +53,10 @@ def regla_corte(m: dict, dd_is: float) -> str | None:
 CONSENSO_COMENTARIO = "mesa_consenso"
 
 
-def operaciones_vivo(mt, sym: str, consenso: bool = False) -> list[float]:
+def operaciones_vivo(mt, sym: str, consenso: bool = False, prefijo: str | None = None) -> list[float]:
     """R de cada posición propia CERRADA del instrumento desde el despliegue.
-    consenso=False: solo las de la estrategia (excluye las de consenso); True: solo las de consenso."""
+    consenso=False: solo las de la estrategia (excluye consenso y PA); True: solo las de consenso.
+    prefijo: solo las posiciones cuyo comentario de entrada empieza así (p. ej. "mesa_pa_RR")."""
     m5 = mt.mt5
     from datetime import timedelta
     deals = m5.history_deals_get(INICIO_SERVIDOR, datetime.now(timezone.utc) + timedelta(days=2)) or []
@@ -77,7 +78,10 @@ def operaciones_vivo(mt, sym: str, consenso: bool = False) -> list[float]:
             continue
         com = str(getattr(p["entrada"], "comment", ""))
         es_cons, es_pa = com.startswith(CONSENSO_COMENTARIO), com.startswith("mesa_pa")
-        if (consenso and not es_cons) or (not consenso and (es_cons or es_pa)):
+        if prefijo is not None:
+            if not com.startswith(prefijo):
+                continue
+        elif (consenso and not es_cons) or (not consenso and (es_cons or es_pa)):
             continue
         ords = m5.history_orders_get(position=pid) or []
         sl = next((o.sl for o in sorted(ords, key=lambda o: o.time_setup) if o.sl), 0.0)
@@ -126,9 +130,42 @@ def revisar(s, mt, tg) -> dict:
             cambios = True
             log.warning("Vigilancia: CONSENSO pasa a SOLO_ANALIZA (%s)", motivo)
             tg.enviar(f"🛑 Mesa — el modo CONSENSO de agentes se apaga por la regla de corte: {motivo}. Reactivarlo es decisión tuya.")
+    estado.update(revisar_pa(mt, tg))
     if cambios:
         f2.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
     return estado
+
+
+def revisar_pa(mt, tg) -> dict:
+    """PA EXPERIMENTAL: regla de corte (sin referencia IS) para cada patrón por separado; el cortado sale de
+    research/pa/despliegue.json → patrones. Si no queda ninguno, la familia pasa a SOMBRA."""
+    from . import estrategia_pa as pa
+    try:
+        dep = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if dep.get("estado") not in pa.ESTADOS_OPERA:
+        return {}
+    sym = dep.get("simbolo", "BTCUSD")
+    out, cortes = {}, {}
+    for pat in list(dep.get("patrones", [])):
+        m = metricas(operaciones_vivo(mt.para(sym), sym, prefijo=f"mesa_pa_{pat}"))
+        out[f"PA_{pat}"] = {"dep": {"estado": dep["estado"], "familia": f"PA {pat}"}, "m": m, "ref": {"r_medio": 0.0, "dd_r": 0.0}}
+        motivo = regla_corte(m, 0.0)
+        if motivo:
+            cortes[pat] = motivo
+    if cortes:
+        dep["patrones"] = [x for x in dep["patrones"] if x not in cortes]
+        dep.setdefault("cortados", {}).update({k: {"corte": v, "fecha_corte": datetime.now(timezone.utc).isoformat(
+            timespec="seconds")} for k, v in cortes.items()})
+        if not dep["patrones"]:
+            dep["estado_anterior"], dep["estado"] = dep["estado"], "SOMBRA"
+        pa.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
+        for k, v in cortes.items():
+            log.warning("Vigilancia: PA %s se corta (%s)", k, v)
+            tg.enviar(f"🛑 Mesa — PA {k} ({pa.NOMBRE[k]}) deja de operar por la regla de corte: {v}. "
+                      "Reactivarlo es decisión tuya.")
+    return out
 
 
 def informe(estado: dict) -> str:
