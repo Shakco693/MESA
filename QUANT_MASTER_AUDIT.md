@@ -62,8 +62,24 @@ Controles DEMO verificados y **no modificados**: `MODO=demo`, sin órdenes reale
 | A | Auditoría, inventario, diagnóstico | Hecho (este documento) |
 | B | Gestor de riesgo de cartera (2 pos., 6 ops, 3 pérdidas, 0,50 % abierto, −0,75 % diario) + tests | Hecho |
 | C | RISK DETECTED con causa; sentimiento como contexto | Hecho |
-| D | ILMS-PA como candidato de investigación: protocolo pre-registrado, score 0–100 (A ≥ 80, A+ ≥ 90), RR ≥ 2, walk-forward 60/20/20 en M15, ≥ 200 operaciones o INSUFFICIENT_SAMPLE | Siguiente |
-| E | Informes QUANT_MASTER_BACKTEST.html / METRICS.csv con los resultados reales de D (sin datos simulados presentados como reales) | Tras D |
-| F | Solo si D aprueba: despliegue en INCUBACIÓN con la regla de siempre; si no, queda SOLO_ANALIZA | Condicional |
+| D | ILMS-PA como candidato de investigación: protocolo pre-registrado, score 0–100 (A ≥ 80, A+ ≥ 90), RR ≥ 2, walk-forward 60/20/20 en M15, ≥ 200 operaciones o INSUFFICIENT_SAMPLE | Hecho: **INSUFFICIENT_SAMPLE en los 4** (27–53 ops) y negativo en GOLD/NAS/BTC |
+| E | Informes QUANT_MASTER_BACKTEST.html / METRICS.csv con los resultados reales de D (sin datos simulados presentados como reales) | Hecho |
+| F | Solo si D aprueba: despliegue en INCUBACIÓN con la regla de siempre; si no, queda SOLO_ANALIZA | No aplica: ILMS-PA no se despliega |
 
 Reglas que no cambian: no se relajan filtros para operar más; nada pasa a VALIDADA sin aprobar el protocolo; el usuario decide MODO, credenciales y topes de riesgo.
+
+## 4. Resultado de la fase D (ILMS-PA, walk-forward 60/20/20, M15, costes reales)
+
+| Activo | n | PF | R total | TRAIN | VALID | TEST | Veredicto |
+|---|---|---|---|---|---|---|---|
+| GOLD | 30 | 0,74 | −4,4 | −0,3 R | −3,0 R | −1,1 R | INSUFFICIENT_SAMPLE |
+| US100Cash | 27 | 0,64 | −4,7 | −0,7 R | −2,9 R | −1,2 R | INSUFFICIENT_SAMPLE |
+| EURUSD | 53 | 1,15 | +4,1 | +3,1 R | +1,9 R | −0,9 R | INSUFFICIENT_SAMPLE |
+| BTCUSD | 37 | 0,41 | −16,0 | −9,1 R | −5,2 R | −1,6 R | INSUFFICIENT_SAMPLE |
+
+- Embudo: setups completos (barrido + CHOCH + desplazamiento + zona + confirmación) en ~2 años: 42–105 por activo; con score ≥ 80 y
+  sin solapes quedan 27–53. **El mínimo de 200 es inalcanzable con el histórico del broker** (M15 desde 2022; BTC desde 2024).
+- Con la muestra disponible no hay indicio de ventaja: tres activos pierden y EURUSD falla TEST, vecindad y costes ×1,5.
+- El tramo M15 2022–2024 (BTC 2024–2025) no se ha usado: queda reservado como fuera de muestra limpio para un candidato futuro.
+- Desvío declarado: confirmación en M15, no en M5 (sin histórico M5 suficiente); sin filtro histórico de noticias.
+- Detalle: QUANT_MASTER_BACKTEST.html, QUANT_MASTER_METRICS.csv, research/ilms/resultados.json.
