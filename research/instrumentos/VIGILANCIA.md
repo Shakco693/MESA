@@ -14,3 +14,10 @@ Volver a activar un instrumento cortado es decisión del usuario.
 ## Informe semanal
 Lunes 08:00 (El Salvador), por Telegram: por instrumento, estado, operaciones, R total, R medio,
 caída máxima y lo esperado por la prueba (R medio IS), más la distancia a cada regla de corte.
+
+## Revisión OOS de las incubaciones (añadido 2026-12-06, ANTES de mirar el OOS)
+Pregunta del usuario: "por qué no pruebas con la data de MT5 en vez de dejar en incubación".
+Se mira UNA vez el OOS 2023-01-01..fin (datos MT5 de XM, mismos costes v2, TP de seguridad 10 ATR como en vivo) de F2
+en GOLD, US100Cash y BTCUSD. Regla fijada ahora:
+- R medio OOS ≤ 0 → el instrumento pasa a SOLO_ANALIZA.
+- R medio OOS > 0 → sigue en INCUBACIÓN (no se valida: falló el IS). No se cambia ningún parámetro según el OOS.
