@@ -75,9 +75,17 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             except Exception as e:
                 log.warning("Noticias falló: %s", e)
                 inf_n = news.InformeNoticias(resumen="noticias no disponibles")
-            b["resumen"] = ("⚠ ALTO IMPACTO: " + inf_n.motivo_impacto[:90]) if inf_n.alto_impacto else \
-                f"{len(inf_n.titulares)} titulares en 6h, nada de alto impacto"
-            b["lineas"] = [f"[{t.fuente}] {t.titulo[:110]}" for t in inf_n.titulares[:6]] or ["sin titulares"]
+            ult = inf_n.recientes[0] if inf_n.recientes else None
+            hace = f"último hace {(ahora - ult.fecha).total_seconds() / 3600:.0f} h" if ult else "sin titulares"
+            if inf_n.alto_impacto:
+                b["resumen"] = "⚠ ALTO IMPACTO: " + inf_n.motivo_impacto[:90]
+            elif inf_n.titulares:
+                b["resumen"] = f"{len(inf_n.titulares)} titulares en 6h, nada de alto impacto"
+            else:
+                b["resumen"] = f"Mercado tranquilo: 0 titulares en 6h ({hace})"
+            fuente = inf_n.titulares or inf_n.recientes
+            b["lineas"] = [f"hace {(ahora - t.fecha).total_seconds() / 3600:.0f} h · [{t.fuente}] {t.titulo[:100]}"
+                           for t in fuente[:6]] or ["sin titulares"]
             b["lineas"].append(f"Clasificación: {inf_n.fuente_clasificacion}")
             if inf_n.alto_impacto:
                 b["estado_final"] = "alerta"

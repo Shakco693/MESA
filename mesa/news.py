@@ -44,6 +44,7 @@ class InformeNoticias:
     alto_impacto: bool = False
     motivo_impacto: str = ""
     sesgo: float = 0.0                 # -1 bajista .. +1 alcista (solo informativo)
+    recientes: list[Titular] = field(default_factory=list)   # últimos 48 h (contexto para el panel)
     resumen: str = ""
     fuente_clasificacion: str = "reglas"
 
@@ -111,9 +112,10 @@ SISTEMA = (
 
 def analizar(settings, ahora: datetime | None = None) -> InformeNoticias:
     ahora = ahora or datetime.now(timezone.utc)
-    tit = descargar(6.0, ahora)
+    todos = descargar(48.0, ahora)
+    tit = [t for t in todos if t.fecha >= ahora - timedelta(hours=6)]
     imp, mot = impacto_por_reglas(tit, 2.0, ahora)
-    inf = InformeNoticias(titulares=tit, alto_impacto=imp, motivo_impacto=mot,
+    inf = InformeNoticias(titulares=tit, recientes=todos[:8], alto_impacto=imp, motivo_impacto=mot,
                           resumen=f"{len(tit)} titulares en 6h" + (f"; alerta: {mot}" if imp else ""))
     if tit and settings.llm_on:
         lineas = "\n".join(f"- hace {int((ahora - t.fecha).total_seconds() // 60)} min [{t.fuente}] {t.titulo}" for t in tit[:30])

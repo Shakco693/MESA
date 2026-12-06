@@ -73,6 +73,37 @@ Registros:
 - `data/decisiones.csv`: **todas** las decisiones, incluidas las de ESPERAR. Guarda indicadores, vetos, confianza, si se ejecutó, ticket, lote y riesgo.
 - `data/state.json`: pausa y último ciclo.
 
+## Panel: la sala de agentes
+
+Mientras el servicio corre, abre **http://127.0.0.1:8777**, o haz doble clic en `ABRIR_PANEL.bat`.
+
+- Los 6 agentes aparecen en sus escritorios. En cada ciclo se van relevando:
+  - **trabajando:** teclea, el monitor se mueve, la antena parpadea en azul y el globo muestra «…»;
+  - **listo:** da un saltito y su conclusión aparece en el globo;
+  - **alerta:** sale un «!» ámbar;
+  - **veto:** se cruza de brazos con un ⛔.
+- El Jefe estampa su decisión (COMPRA / VENTA / ESPERAR) en el tablero de la pared.
+- Clic en un agente: muestra su razonamiento completo.
+- **Analizar ahora (simulacro):** corre los 6 agentes en el momento. **Nunca abre órdenes** ni envía Telegram. Queda en el historial con 🔎.
+- **Pausar / Reanudar órdenes:** los agentes siguen analizando, pero no se abre ninguna orden.
+- Debajo de la sala:
+  - cuenta y KPIs;
+  - medidor de confianza con el umbral de 70;
+  - posiciones propias;
+  - historial de decisiones;
+  - log en vivo.
+
+Seguridad del panel:
+- Solo escucha en `127.0.0.1` y solo lee archivos de `data/` y `logs/`.
+- No existe ninguna acción que abra o cierre operaciones.
+- Las acciones exigen la cabecera `X-Mesa`, lo que bloquea que otra web las dispare.
+
+Si el servicio está apagado, `python -m mesa panel` muestra el último estado guardado.
+
+Configuración en `.env`:
+- `PANEL_PORT=8777`.
+- `PANEL_PAUSA_VISUAL=0.8`: segundos entre agentes, para que se vea el relevo.
+
 ## Dejarlo corriendo (Programador de tareas de Windows)
 
 ```powershell
