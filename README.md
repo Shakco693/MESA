@@ -1,6 +1,6 @@
 # Mesa de Trading BTC
 
-Servicio en Python (Windows) que analiza **BTCUSD** cada hora de **07:00 a 22:00 (hora de El Salvador)**, envía señales a Telegram y, si el modo lo permite, abre operaciones en MT5 (XM) con **magic 7700000**. Solo gestiona sus propias posiciones: no toca NEXUS (magic 2026112800+N) ni ningún otro bot o EA.
+Servicio en Python (Windows) que analiza **BTCUSD, Nasdaq 100 (US100Cash), Oro (GOLD) y EURUSD** cada hora de **07:00 a 22:00 (hora de El Salvador)**, envía señales a Telegram y, si el modo lo permite, abre operaciones en MT5 (XM) con **magic 7700000**. Solo gestiona sus propias posiciones: no toca NEXUS (magic 2026112800+N) ni ningún otro bot o EA.
 
 > ⚠️ **Estado de la estrategia: ventaja NO demostrada.** Lee [Resultados del backtest](#resultados-del-backtest) antes de pasar de `solo_senales` a `demo`. No uses `real`.
 
@@ -161,6 +161,27 @@ Protocolo:
 - Resultados completos: `data/backtest_ronda1.json`, `data/backtest_ronda2.json` y `data/robustez_E_cruceH4_sl1.5_tp3.json`.
 
 **Recomendación:** dejar `MODO=solo_senales` y acumular el CSV de decisiones varias semanas antes de considerar `demo`. Si se quiere una estrategia con ventaja real, el siguiente paso es otro experimento pre-registrado: tendencia H4 con salida por trailing o por cruce inverso, que choca con el "TP fijo" del encargo.
+
+## Multi-instrumento (desde 2026-12-06)
+
+- Cada hora, los 6 agentes hacen un ciclo para cada instrumento, uno tras otro. Los que tienen el mercado cerrado se saltan: el último tick tiene más de 15 min de antigüedad respecto al de BTCUSD (fin de semana, festivos, pausa diaria).
+- Límites: **1 posición y 3 operaciones al día por instrumento**. Riesgo 0,25 % por operación, así que como máximo hay un 1 % en riesgo a la vez. El **stop diario de −1 % es global** y detiene los cuatro.
+- Spread máximo por instrumento (tope duro en `mesa/config.py`): BTCUSD 80, US100Cash 15, GOLD 1,0, EURUSD 0,0006.
+- **Noticias y Sentimiento solo aplican a BTCUSD**, porque sus fuentes son cripto. En los otros tres aparecen como "no aplica". No hay veto por noticias ni calendario económico (NFP, IPC, FOMC) para esos instrumentos.
+- `decisiones.csv` lleva la columna `simbolo`. El archivo anterior se guardó como `decisiones_formato_anterior.csv` y sus filas se copiaron con `simbolo=BTCUSD`.
+
+### Backtest de la misma estrategia en los otros instrumentos
+
+`python -m scripts.backtest_multi`. Usa la variante E sin cambios, unos 10 años de H1 de XM y el spread real (el mayor entre la mediana histórica y el actual). Protocolo fijado antes de correrlo. Resultados en `data/backtest_multi.json`.
+
+| Instrumento | Historial ~10 años | Último año | Criterio (PF ≥ 1,3 y DD ≤ 15 % último año; PF historial ≥ 1) |
+|---|---|---|---|
+| US100Cash | 31 ops · PF 0,80 · −1,1 % | 7 ops · PF 0,80 | ✘ |
+| GOLD | 38 ops · PF 1,16 · +1,0 % | 2 ops · 2 ganadas | ✔ (2 operaciones: sin valor estadístico) |
+| EURUSD | 45 ops · PF 1,21 · +1,5 % | 2 ops · PF 1,99 | ✔ (2 operaciones: sin valor estadístico) |
+| BTCUSD | 32 ops · PF 0,66 · −2,0 % | 7 ops · PF 1,49 | ✘ |
+
+**Ninguno tiene ventaja demostrada.** Se activaron los cuatro en DEMO por decisión del usuario, para acumular resultados reales.
 
 ## Interferencias conocidas
 

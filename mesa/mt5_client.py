@@ -1,6 +1,7 @@
 """Acceso a MT5. Solo gestiona posiciones con NUESTRO magic (7700000); jamás toca las de otros EAs/bots."""
 from __future__ import annotations
 
+import copy
 import logging
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -16,11 +17,18 @@ class MT5Error(RuntimeError):
 
 
 class MT5:
-    def __init__(self, settings):
+    def __init__(self, settings, symbol: str | None = None):
         import MetaTrader5 as mt5
 
         self.mt5 = mt5
         self.s = settings
+        self.symbol = symbol or settings.symbol
+
+    def para(self, symbol: str) -> "MT5":
+        """Misma conexión (el paquete MetaTrader5 es global al proceso), otro instrumento."""
+        m = copy.copy(self)
+        m.symbol = symbol
+        return m
 
     # ------------------------------------------------------------ conexión
     def conectar(self) -> None:
@@ -35,8 +43,9 @@ class MT5:
             pass
         if not self.mt5.initialize(**kw):
             raise MT5Error(f"initialize: {self.mt5.last_error()}")
-        if not self.mt5.symbol_select(self.s.symbol, True):
-            raise MT5Error(f"symbol_select {self.s.symbol}: {self.mt5.last_error()}")
+        for sym in dict.fromkeys([self.symbol, *getattr(self.s, "simbolos", [])]):
+            if not self.mt5.symbol_select(sym, True):
+                raise MT5Error(f"symbol_select {sym}: {self.mt5.last_error()}")
         a = self.cuenta()
         log.info("MT5 conectado: cuenta %s %s demo=%s balance=%.2f", a.login, a.server, self.es_demo(), a.balance)
 
@@ -63,7 +72,7 @@ class MT5:
     def velas(self, tf: str, n: int) -> pd.DataFrame:
         """Solo velas CERRADAS (desde la posición 1), índice = hora de servidor naive."""
         tfm = {"H1": self.mt5.TIMEFRAME_H1, "H4": self.mt5.TIMEFRAME_H4, "D1": self.mt5.TIMEFRAME_D1}[tf]
-        r = self.mt5.copy_rates_from_pos(self.s.symbol, tfm, 1, n)
+        r = self.mt5.copy_rates_from_pos(self.symbol, tfm, 1, n)
         if r is None or len(r) == 0:
             raise MT5Error(f"copy_rates {tf}: {self.mt5.last_error()}")
         df = pd.DataFrame(r)
@@ -71,7 +80,7 @@ class MT5:
         return df.set_index("time")[["open", "high", "low", "close"]]
 
     def tick(self):
-        t = self.mt5.symbol_info_tick(self.s.symbol)
+        t = self.mt5.symbol_info_tick(self.symbol)
         if t is None:
             raise MT5Error(f"tick: {self.mt5.last_error()}")
         return t
@@ -81,12 +90,30 @@ class MT5:
         return float(t.ask - t.bid)
 
     def info(self):
-        return self.mt5.symbol_info(self.s.symbol)
+        return self.mt5.symbol_info(self.symbol)
+
+    def mercado_abierto(self, referencia: str = "BTCUSD", max_seg: int = 900) -> bool:
+        """Abierto si su último tick no es más viejo que `max_seg` respecto al de BTCUSD (cotiza 24/7).
+        Así se salta Nasdaq/Oro/EURUSD en fin de semana, festivos y la pausa diaria, sin tablas de horarios."""
+        if self.symbol == referencia:
+            return True
+        t, ref = self.mt5.symbol_info_tick(self.symbol), self.mt5.symbol_info_tick(referencia)
+        if t is None or ref is None:
+            return False
+        info = self.info()
+        if info is None or info.trade_mode == self.mt5.SYMBOL_TRADE_MODE_DISABLED:
+            return False
+        return ref.time - t.time <= max_seg
 
     # ---------------------------------------------------------- posiciones
     def posiciones_propias(self) -> list:
-        ps = self.mt5.positions_get(symbol=self.s.symbol) or []
+        """Posiciones propias (magic) de ESTE instrumento."""
+        ps = self.mt5.positions_get(symbol=self.symbol) or []
         return [p for p in ps if p.magic == self.s.magic]
+
+    def posiciones_propias_todas(self) -> list:
+        """Posiciones propias (magic) de todos los instrumentos. Las de otros EAs/bots nunca aparecen aquí."""
+        return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]
 
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
@@ -98,20 +125,21 @@ class MT5:
         naive = datetime(1970, 1, 1) + timedelta(seconds=int(ts_server_epoch))
         return naive.replace(tzinfo=TZ_SERVER).astimezone(ZoneInfo(self.s.tz_local)).date()
 
-    def resumen_dia(self, hoy_local) -> dict:
-        """ops abiertas hoy, PnL realizado hoy + flotante de posiciones propias, balance al inicio del día."""
+    def resumen_dia(self, hoy_local, simbolo: str | None = None) -> dict:
+        """ops_hoy: entradas de hoy de `simbolo` (None = todos). PnL hoy y balance al inicio del día: GLOBALES
+        (todos los instrumentos propios), porque el stop diario −1 % es de toda la Mesa."""
         deals = [d for d in self._deals_propios() if self._dia_local(d.time) == hoy_local]
-        ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN)
+        ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN and (simbolo is None or d.symbol == simbolo))
         realizado = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
                         for d in deals if d.entry in (self.mt5.DEAL_ENTRY_OUT, self.mt5.DEAL_ENTRY_INOUT, self.mt5.DEAL_ENTRY_OUT_BY))
-        flotante = sum(p.profit + p.swap for p in self.posiciones_propias())
+        flotante = sum(p.profit + p.swap for p in self.posiciones_propias_todas())
         bal = self.cuenta().balance
         return {"ops_hoy": ops, "realizado": realizado, "flotante": flotante, "pnl_hoy": realizado + flotante,
                 "balance_inicio_dia": bal - realizado}
 
     # -------------------------------------------------------------- órdenes
-    def _filling(self) -> int:
-        fm = self.info().filling_mode
+    def _filling(self, symbol: str | None = None) -> int:
+        fm = self.mt5.symbol_info(symbol or self.symbol).filling_mode
         if fm & 1:
             return self.mt5.ORDER_FILLING_FOK
         if fm & 2:
@@ -128,7 +156,7 @@ class MT5:
         sl = round(precio - lado * d_sl, dig)
         tp = round(precio + lado * d_tp, dig)
         req = {
-            "action": self.mt5.TRADE_ACTION_DEAL, "symbol": self.s.symbol, "volume": float(volumen),
+            "action": self.mt5.TRADE_ACTION_DEAL, "symbol": self.symbol, "volume": float(volumen),
             "type": self.mt5.ORDER_TYPE_BUY if lado > 0 else self.mt5.ORDER_TYPE_SELL,
             "price": precio, "sl": sl, "tp": tp, "deviation": 300, "magic": self.s.magic,
             "comment": comentario[:30], "type_time": self.mt5.ORDER_TIME_GTC, "type_filling": self._filling(),
@@ -141,25 +169,27 @@ class MT5:
     def cerrar(self, pos) -> dict:
         if pos.magic != self.s.magic:
             raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
-        t = self.tick()
+        t = self.mt5.symbol_info_tick(pos.symbol)
+        if t is None:
+            raise MT5Error(f"cierre {pos.ticket}: sin precio de {pos.symbol}")
         es_buy = pos.type == self.mt5.POSITION_TYPE_BUY
         req = {
             "action": self.mt5.TRADE_ACTION_DEAL, "symbol": pos.symbol, "volume": pos.volume,
             "type": self.mt5.ORDER_TYPE_SELL if es_buy else self.mt5.ORDER_TYPE_BUY,
             "position": pos.ticket, "price": t.bid if es_buy else t.ask, "deviation": 300,
             "magic": self.s.magic, "comment": "mesa_btc cierre", "type_time": self.mt5.ORDER_TIME_GTC,
-            "type_filling": self._filling(),
+            "type_filling": self._filling(pos.symbol),
         }
         r = self.mt5.order_send(req)
         if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
             raise MT5Error(f"cierre {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
-        return {"ticket": pos.ticket, "precio": r.price}
+        return {"ticket": pos.ticket, "symbol": pos.symbol, "precio": r.price}
 
     def cerrar_todo(self) -> list[dict]:
         out = []
-        for p in self.posiciones_propias():
+        for p in self.posiciones_propias_todas():
             try:
                 out.append(self.cerrar(p))
             except MT5Error as e:
-                out.append({"ticket": p.ticket, "error": str(e)})
+                out.append({"ticket": p.ticket, "symbol": p.symbol, "error": str(e)})
         return out

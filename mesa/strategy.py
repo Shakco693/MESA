@@ -204,7 +204,7 @@ def esceptico(prop: Propuesta, spread_usd: float, max_spread: float = 80.0, min_
     r = prop.radar
     v = []
     if spread_usd > max_spread:
-        v.append(f"spread {spread_usd:.0f} > {max_spread:.0f}")
+        v.append(f"spread {spread_usd:g} > {max_spread:g}")
     if noticia_alto_impacto:
         v.append("noticia de alto impacto reciente")
     if r is not None and (r.tend_h4 == -lado or r.tend_d1 == -lado):

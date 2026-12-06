@@ -1,0 +1,115 @@
+"""Mesa multi-instrumento: topes, CSV, mercado cerrado, recorrido por instrumento."""
+import csv
+from types import SimpleNamespace
+
+from mesa import runner
+from mesa.config import TOPE_SPREAD, load_settings
+from mesa.journal import COLUMNAS, Estado, registrar
+from mesa.mt5_client import MT5
+from mesa.risk import Contexto, puede_operar
+
+
+def _env(monkeypatch, tmp_path, **kw):
+    for k in ("SIMBOLOS", "MAX_SPREAD_USD", "MAX_SPREAD_GOLD", "MAX_SPREAD_EURUSD", "MODO"):
+        monkeypatch.delenv(k, raising=False)
+    for k, v in kw.items():
+        monkeypatch.setenv(k, v)
+    return load_settings(tmp_path / "no_existe.env")
+
+
+def test_por_defecto_los_cuatro(monkeypatch, tmp_path):
+    s = _env(monkeypatch, tmp_path)
+    assert s.simbolos == ["BTCUSD", "US100Cash", "GOLD", "EURUSD"] and s.symbol == "BTCUSD"
+    assert s.max_spread == TOPE_SPREAD
+
+
+def test_env_no_puede_subir_topes_ni_anadir_simbolos(monkeypatch, tmp_path):
+    s = _env(monkeypatch, tmp_path, SIMBOLOS="GOLD,XAUJPY,EURUSD", MAX_SPREAD_GOLD="50", MAX_SPREAD_EURUSD="0.0002",
+             MAX_SPREAD_USD="500")
+    assert s.simbolos == ["GOLD", "EURUSD"]                    # XAUJPY no está permitido
+    assert s.max_spread["GOLD"] == TOPE_SPREAD["GOLD"]          # 50 no sube el tope
+    assert s.max_spread["EURUSD"] == 0.0002                     # bajar sí
+    assert s.max_spread["BTCUSD"] == 80.0
+
+
+def test_limites_siguen_topados(monkeypatch, tmp_path):
+    s = _env(monkeypatch, tmp_path)
+    assert (s.max_posiciones, s.max_ops_dia, s.stop_diario_pct, s.riesgo_pct) == (1, 3, 1.0, 0.25)
+
+
+def test_spread_por_instrumento_en_filtro_duro():
+    lim = runner.limites(SimpleNamespace(min_confianza=70, max_spread_usd=80.0, max_posiciones=1, max_ops_dia=3,
+                                         stop_diario_pct=1.0), max_spread=0.0006)
+    base = dict(modo="demo", cuenta_demo=True, pausado=False, confianza=80, posiciones_propias=0, ops_hoy=0,
+                pnl_hoy=0.0, balance_inicio_dia=10_000)
+    assert puede_operar(Contexto(spread_usd=0.0003, **base), lim)[0]
+    ok, motivo = puede_operar(Contexto(spread_usd=0.0009, **base), lim)
+    assert not ok and "spread" in motivo
+
+
+def test_csv_viejo_se_migra_con_simbolo_btc(tmp_path):
+    p = tmp_path / "decisiones.csv"
+    viejas = [c for c in COLUMNAS if c != "simbolo"]
+    with p.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=viejas)
+        w.writeheader()
+        w.writerow({**{c: "" for c in viejas}, "accion": "ESPERAR", "precio": "44000"})
+    registrar(p, {"simbolo": "GOLD", "accion": "ESPERAR"})
+    filas = list(csv.DictReader(p.open(encoding="utf-8")))
+    assert [f["simbolo"] for f in filas] == ["BTCUSD", "GOLD"] and filas[0]["precio"] == "44000"
+    assert (tmp_path / "decisiones_formato_anterior.csv").exists()
+
+
+class _MT5Falso:
+    """Solo lo que usa mercado_abierto."""
+    SYMBOL_TRADE_MODE_DISABLED = 0
+
+    def __init__(self, ticks, modo=4):
+        self.ticks, self.modo = ticks, modo
+
+    def symbol_info_tick(self, sym):
+        t = self.ticks.get(sym)
+        return None if t is None else SimpleNamespace(time=t, bid=1.0, ask=1.1)
+
+    def symbol_info(self, sym):
+        return SimpleNamespace(trade_mode=self.modo, digits=2)
+
+
+def _mt(sym, ticks, modo=4):
+    m = MT5.__new__(MT5)
+    m.mt5, m.s, m.symbol = _MT5Falso(ticks, modo), SimpleNamespace(symbol="BTCUSD"), sym
+    return m
+
+
+def test_mercado_abierto_por_antiguedad_del_tick():
+    ticks = {"BTCUSD": 1_000_000, "GOLD": 1_000_000 - 60, "EURUSD": 1_000_000 - 2 * 86400}
+    assert _mt("BTCUSD", ticks).mercado_abierto()
+    assert _mt("GOLD", ticks).mercado_abierto()
+    assert not _mt("EURUSD", ticks).mercado_abierto()          # fin de semana: último tick de hace 2 días
+    assert not _mt("US100Cash", ticks).mercado_abierto()       # sin tick
+    assert not _mt("GOLD", ticks, modo=0).mercado_abierto()    # trading deshabilitado
+
+
+def test_ciclo_mesa_salta_cerrados_y_no_repite(monkeypatch, tmp_path):
+    corridos = []
+    monkeypatch.setattr(runner, "ciclo", lambda s, m, *a, **k: corridos.append(m.symbol) or {"accion": "ESPERAR"})
+    abiertos = {"BTCUSD", "GOLD"}
+
+    class M:
+        def __init__(self, sym="BTCUSD"):
+            self.symbol = sym
+
+        def para(self, sym):
+            return M(sym)
+
+        def mercado_abierto(self):
+            return self.symbol in abiertos
+
+    s = SimpleNamespace(simbolos=["BTCUSD", "US100Cash", "GOLD", "EURUSD"])
+    est = Estado(tmp_path / "state.json")
+    hechos = {"BTCUSD"}                                         # ya analizado en esta hora antes de un corte
+    runner.ciclo_mesa(s, M(), None, est, hechos=hechos)
+    assert corridos == ["GOLD"]
+    assert hechos == {"BTCUSD", "US100Cash", "GOLD", "EURUSD"}
+    inst = est.d["instrumentos"]
+    assert inst["EURUSD"]["estado"] == "mercado cerrado" and inst["GOLD"]["accion"] == "ESPERAR"

@@ -10,6 +10,12 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 MODOS = ("solo_senales", "demo", "real")
 
+# Instrumentos que puede operar la Mesa y su spread MÁXIMO (en unidades de precio; en BTCUSD = USD).
+# Son topes duros: el .env puede bajarlos o quitar instrumentos, nunca subirlos ni añadir otros.
+# Referencia XM (dic-2026): BTCUSD ~40, US100Cash ~6.9, GOLD ~0.53, EURUSD ~0.00031.
+TOPE_SPREAD = {"BTCUSD": 80.0, "US100Cash": 15.0, "GOLD": 1.0, "EURUSD": 0.0006}
+NOMBRE = {"BTCUSD": "Bitcoin", "US100Cash": "Nasdaq 100", "GOLD": "Oro", "EURUSD": "Euro/Dólar"}
+
 
 def _f(name: str, default: float) -> float:
     v = os.getenv(name, "").strip()
@@ -29,15 +35,17 @@ def _b(name: str, default: bool) -> bool:
 @dataclass
 class Settings:
     modo: str = "solo_senales"
-    symbol: str = "BTCUSD"
+    symbol: str = "BTCUSD"           # instrumento principal (referencia del panel y de la prueba demo)
+    simbolos: list = field(default_factory=lambda: list(TOPE_SPREAD))
+    max_spread: dict = field(default_factory=lambda: dict(TOPE_SPREAD))
     magic: int = 7700000
     # Límites duros (no los decide el LLM)
     min_confianza: int = 70
     max_spread_usd: float = 80.0
     riesgo_pct: float = 0.25          # % del balance por operación
-    max_posiciones: int = 1
-    max_ops_dia: int = 3
-    stop_diario_pct: float = 1.0      # pérdida diaria máxima, % del balance al inicio del día
+    max_posiciones: int = 1           # POR instrumento
+    max_ops_dia: int = 3              # POR instrumento
+    stop_diario_pct: float = 1.0      # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     min_rr: float = 1.5
     # Horario (hora El Salvador)
     hora_inicio: int = 7
@@ -108,6 +116,15 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.max_spread_usd = min(s.max_spread_usd, 80.0)
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)
+    pedidos = [x.strip() for x in os.getenv("SIMBOLOS", ",".join(TOPE_SPREAD)).split(",") if x.strip()]
+    s.simbolos = [x for x in pedidos if x in TOPE_SPREAD] or ["BTCUSD"]
+    s.max_spread = {k: v for k, v in TOPE_SPREAD.items()}
+    s.max_spread["BTCUSD"] = s.max_spread_usd           # MAX_SPREAD_USD (ya topado a 80) aplica a BTC
+    for k in TOPE_SPREAD:                                # MAX_SPREAD_<SIMBOLO> solo puede bajar el tope
+        v = os.getenv(f"MAX_SPREAD_{k.upper()}", "").strip()
+        if v:
+            s.max_spread[k] = min(float(v), TOPE_SPREAD[k])
+    s.symbol = s.simbolos[0]
     s.data_dir.mkdir(exist_ok=True)
     s.log_dir.mkdir(exist_ok=True)
     return s

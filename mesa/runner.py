@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from . import news, sentiment
 from .bitacora import Bitacora, escribir_json, recortar_eventos
 from .boss import Decision, decidir
+from .config import NOMBRE
 from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error
 from .risk import Contexto, Limites, lotes, puede_operar
@@ -19,8 +20,17 @@ log = logging.getLogger("mesa.runner")
 PARAMS = Params()      # variante E (ver README: ventaja NO demostrada)
 
 
-def limites(s) -> Limites:
-    return Limites(s.min_confianza, s.max_spread_usd, s.max_posiciones, s.max_ops_dia, s.stop_diario_pct)
+def limites(s, max_spread: float | None = None) -> Limites:
+    """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario es global."""
+    return Limites(s.min_confianza, s.max_spread_usd if max_spread is None else max_spread, s.max_posiciones,
+                   s.max_ops_dia, s.stop_diario_pct)
+
+
+def tope_spread(s, sym: str) -> float:
+    return getattr(s, "max_spread", {}).get(sym, s.max_spread_usd)
+
+
+CRIPTO = ("BTCUSD",)      # Noticias y Sentimiento usan fuentes solo cripto
 
 
 def en_horario(s, ahora: datetime) -> bool:
@@ -48,37 +58,46 @@ def _tend(t: int) -> str:
 
 def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
           pausa_visual: float = 0.0) -> dict:
-    """Un ciclo de los 6 agentes. `simulacro=True`: analiza igual pero NUNCA abre órdenes ni envía Telegram."""
+    """Un ciclo de los 6 agentes para el instrumento de `mt` (mt.symbol).
+    `simulacro=True`: analiza igual pero NUNCA abre órdenes ni envía Telegram."""
     ahora = ahora or datetime.now(timezone.utc)
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
+    sym = mt.symbol
+    cap = tope_spread(s, sym)
+    info0 = mt.info()
+    dg = int(info0.digits) if info0 is not None else 2
+    n = lambda x: f"{x:,.{dg}f}"          # noqa: E731  precio con los decimales del instrumento
     fila = {"ts_utc": ahora.isoformat(timespec="seconds"), "ts_local": loc.isoformat(timespec="seconds"),
-            "modo": s.modo + ("/simulacro" if simulacro else "")}
-    bit = Bitacora(s.data_dir, simulacro=simulacro, pausa_visual=pausa_visual)
+            "simbolo": sym, "modo": s.modo + ("/simulacro" if simulacro else "")}
+    bit = Bitacora(s.data_dir, simulacro=simulacro, pausa_visual=pausa_visual, simbolo=sym)
     try:
         # 1 Radar
         with bit.rol("radar") as b:
             h1, h4, d1 = mt.velas("H1", VENTANA["H1"]), mt.velas("H4", VENTANA["H4"]), mt.velas("D1", VENTANA["D1"])
             spread = mt.spread_usd()
             r = radar(h1, h4, d1, PARAMS)
-            b["resumen"] = f"BTC {r.precio:,.0f} · H4 {_tend(r.tend_h4)}"
-            b["lineas"] = [f"Precio {r.precio:,.2f} | spread {spread:.0f} USD",
-                           f"ATR H1 {r.atr:,.0f} | ATR H4 {r.atr_h4:,.0f}",
+            b["resumen"] = f"{sym} {n(r.precio)} · H4 {_tend(r.tend_h4)}"
+            b["lineas"] = [f"Precio {n(r.precio)} | spread {spread:g} (máx. {cap:g})",
+                           f"ATR H1 {n(r.atr)} | ATR H4 {n(r.atr_h4)}",
                            f"Tendencia H1 {_tend(r.tend_h1)} · H4 {_tend(r.tend_h4)} · D1 {_tend(r.tend_d1)}",
                            f"EMA20/80 H4: {'rápida arriba' if r.ema_h4 > 0 else 'rápida abajo'}"
                            + (f" · ¡CRUCE {'alcista' if r.cruce_h4 > 0 else 'bajista'}!" if r.cruce_h4 else " · sin cruce")]
-            b["datos"] = {"precio": round(r.precio, 2), "spread": round(spread, 2), "atr_h1": round(r.atr, 2),
-                          "atr_h4": round(r.atr_h4, 2), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
+            b["datos"] = {"simbolo": sym, "digitos": dg, "precio": round(r.precio, dg), "spread": round(spread, dg),
+                          "max_spread": cap, "atr_h1": round(r.atr, dg), "atr_h4": round(r.atr_h4, dg), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
                           "tend_d1": r.tend_d1, "ema_h4": r.ema_h4, "cruce_h4": r.cruce_h4,
                           "ext_atr": round(r.ext_atr, 2)}
             if r.cruce_h4:
                 b["estado_final"] = "alerta"
         # 2 Noticias
         with bit.rol("noticias") as b:
-            try:
-                inf_n = news.analizar(s, ahora)
-            except Exception as e:
-                log.warning("Noticias falló: %s", e)
-                inf_n = news.InformeNoticias(resumen="noticias no disponibles")
+            if sym not in CRIPTO:
+                inf_n = news.InformeNoticias(resumen=f"no aplica a {sym} (fuentes solo cripto)")
+            else:
+                try:
+                    inf_n = news.analizar(s, ahora)
+                except Exception as e:
+                    log.warning("Noticias falló: %s", e)
+                    inf_n = news.InformeNoticias(resumen="noticias no disponibles")
             ult = inf_n.recientes[0] if inf_n.recientes else None
             hace = f"último hace {(ahora - ult.fecha).total_seconds() / 3600:.0f} h" if ult else "sin titulares"
             if inf_n.alto_impacto:
@@ -98,13 +117,21 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                      if ult else None)}
             if inf_n.alto_impacto:
                 b["estado_final"] = "alerta"
+            b["datos"]["aplica"] = sym in CRIPTO
+            if sym not in CRIPTO:
+                b["resumen"] = f"No aplica a {sym}: mis fuentes (CoinDesk, Cointelegraph, Decrypt) son solo cripto"
+                b["lineas"] = ["Sin fuente de noticias para este instrumento: no hay veto por noticias",
+                               "Ojo: tampoco hay calendario económico (NFP, IPC, FOMC)"]
         # 3 Sentimiento
         with bit.rol("sentimiento") as b:
-            try:
-                inf_s = sentiment.analizar(s)
-            except Exception as e:
-                log.warning("Sentimiento falló: %s", e)
-                inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
+            if sym not in CRIPTO:
+                inf_s = sentiment.InformeSentimiento(resumen=f"no aplica a {sym} (Fear & Greed y funding son cripto)")
+            else:
+                try:
+                    inf_s = sentiment.analizar(s)
+                except Exception as e:
+                    log.warning("Sentimiento falló: %s", e)
+                    inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
             b["resumen"] = inf_s.resumen
             b["lineas"] = [f"Fear & Greed: {inf_s.fng if inf_s.fng is not None else '—'} {inf_s.fng_texto}",
                            f"Funding BTCUSDT: {inf_s.funding*100:.4f}% ({inf_s.funding_fuente})" if inf_s.funding is not None
@@ -115,24 +142,28 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80):
                 b["estado_final"] = "alerta"
                 b["lineas"].append("Sentimiento extremo: penaliza operar con la multitud")
+            b["datos"]["aplica"] = sym in CRIPTO
+            if sym not in CRIPTO:
+                b["resumen"] = f"No aplica a {sym}: Fear & Greed y funding son indicadores cripto"
+                b["lineas"] = ["Sin ajuste de confianza por sentimiento para este instrumento"]
         # 4 Gráficos
         with bit.rol("graficos") as b:
             g = graficos(h1, PARAMS)
             b["resumen"] = {1: "ruptura alcista", -1: "ruptura bajista", 0: "dentro del canal"}[g.ruptura] + \
                 f" · estructura {_tend(g.estructura)}"
-            b["lineas"] = [f"Donchian{PARAMS.donchian_n}: {g.dc_bajo:,.0f} – {g.dc_alto:,.0f}",
-                           f"Bollinger: {g.bb_inf:,.0f} – {g.bb_sup:,.0f}" + (" (expansión)" if g.bb_expansion else ""),
-                           f"Soporte {g.soporte:,.0f} | Resistencia {g.resistencia:,.0f}"]
-            b["datos"] = {"donchian_n": PARAMS.donchian_n, "dc_alto": round(g.dc_alto, 2), "dc_bajo": round(g.dc_bajo, 2),
-                          "ruptura": g.ruptura, "bb_sup": round(g.bb_sup, 2), "bb_inf": round(g.bb_inf, 2),
+            b["lineas"] = [f"Donchian{PARAMS.donchian_n}: {n(g.dc_bajo)} – {n(g.dc_alto)}",
+                           f"Bollinger: {n(g.bb_inf)} – {n(g.bb_sup)}" + (" (expansión)" if g.bb_expansion else ""),
+                           f"Soporte {n(g.soporte)} | Resistencia {n(g.resistencia)}"]
+            b["datos"] = {"donchian_n": PARAMS.donchian_n, "dc_alto": round(g.dc_alto, dg), "dc_bajo": round(g.dc_bajo, dg),
+                          "ruptura": g.ruptura, "bb_sup": round(g.bb_sup, dg), "bb_inf": round(g.bb_inf, dg),
                           "bb_expansion": g.bb_expansion, "estructura": g.estructura,
-                          "soporte": round(g.soporte, 2), "resistencia": round(g.resistencia, 2)}
+                          "soporte": round(g.soporte, dg), "resistencia": round(g.resistencia, dg)}
         # 5 Escéptico
         with bit.rol("esceptico") as b:
             prop = proponer(r, g, PARAMS)
             hubo = prop.accion != "ESPERAR"
-            prop = esceptico(prop, spread, s.max_spread_usd, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto)
-            chequeos = [f"{'✔' if spread <= s.max_spread_usd else '✘'} spread {spread:.0f} ≤ {s.max_spread_usd:.0f}",
+            prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto)
+            chequeos = [f"{'✔' if spread <= cap else '✘'} spread {spread:g} ≤ {cap:g}",
                         f"{'✘' if inf_n.alto_impacto else '✔'} sin noticia de alto impacto"]
             if hubo:
                 chequeos += [f"{'✘' if any('tendencia' in v for v in prop.vetos) else '✔'} a favor de tendencia H4/D1",
@@ -143,7 +174,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 b["resumen"] = "Nada que objetar: no hay propuesta (sin gatillo)"
             b["lineas"] = chequeos + [m for m in prop.motivos[:4]]
             filtros = [{"nombre": "Gatillo (cruce EMA20/80 H4)", "ok": hubo},
-                       {"nombre": f"Spread ≤ {s.max_spread_usd:.0f} USD", "ok": spread <= s.max_spread_usd},
+                       {"nombre": f"Spread ≤ {cap:g}" + (" USD" if sym == "BTCUSD" else ""), "ok": spread <= cap},
                        {"nombre": "Sin noticia de alto impacto", "ok": not inf_n.alto_impacto}]
             if hubo:
                 filtros += [{"nombre": "A favor de tendencia H4/D1", "ok": not any("tendencia" in v for v in prop.vetos)},
@@ -152,13 +183,13 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "motivos": list(prop.motivos), "filtros": filtros}
         # 6 Jefe (+ filtros duros y ejecución)
         with bit.rol("jefe") as b:
-            dec: Decision = decidir(prop, inf_n, inf_s, spread, s)
+            dec: Decision = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym)
             demo = mt.es_demo()
             fila.update({
-                "cuenta_demo": demo, "precio": round(r.precio, 2), "spread_usd": round(spread, 2),
-                "atr_h1": round(r.atr, 2), "atr_h4": round(r.atr_h4, 2), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
+                "cuenta_demo": demo, "precio": round(r.precio, dg), "spread_usd": round(spread, dg),
+                "atr_h1": round(r.atr, dg), "atr_h4": round(r.atr_h4, dg), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
                 "tend_d1": r.tend_d1, "ema_h4": r.ema_h4, "cruce_h4": r.cruce_h4, "accion": dec.accion,
-                "entrada": round(dec.entrada, 2), "sl": round(dec.sl, 2), "tp": round(dec.tp, 2), "rr": dec.rr,
+                "entrada": round(dec.entrada, dg), "sl": round(dec.sl, dg), "tp": round(dec.tp, dg), "rr": dec.rr,
                 "confianza": dec.confianza, "confianza_det": dec.confianza_det, "llm": dec.llm,
                 "vetos": " | ".join(dec.vetos), "noticias_alto_impacto": inf_n.alto_impacto,
                 "fng": inf_s.fng, "funding": inf_s.funding, "motivo": dec.motivo, "ejecutada": False,
@@ -171,12 +202,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 vol = lotes(cuenta.balance, s.riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                             info.volume_min, info.volume_step, info.volume_max)
                 riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
-                dia = mt.resumen_dia(loc.date())
+                dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
                 ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
                                spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
                                ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
                                balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0)
-                ok, motivo = puede_operar(ctx, limites(s))
+                ok, motivo = puede_operar(ctx, limites(s, cap))
                 if ok and vol <= 0:
                     ok, motivo = False, "el lote mínimo excede el riesgo permitido"
                 if simulacro:
@@ -186,14 +217,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     try:
                         res = mt.abrir(lado, vol, d_sl, d_tp)
                         fila.update(ticket=res["ticket"], ejecutada=True)
-                        ejecucion = (f"ORDEN ABIERTA ticket {res['ticket']} @ {res['precio']:,.2f} "
-                                     f"SL {res['sl']:,.2f} TP {res['tp']:,.2f}")
+                        ejecucion = (f"ORDEN ABIERTA {sym} ticket {res['ticket']} @ {n(res['precio'])} "
+                                     f"SL {n(res['sl'])} TP {n(res['tp'])}")
                     except MT5Error as e:
                         motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
                 fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
                 if not simulacro:
-                    msg_id = tg.enviar(formatear_senal(dec, s.symbol, riesgo_usd, vol, s.modo, ejecucion,
-                                                       inf_n.resumen, inf_s.resumen))
+                    msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
+                                                       inf_n.resumen, inf_s.resumen, digitos=dg))
                     fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
                 b["estado_final"] = "alerta"
             else:
@@ -204,11 +235,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                            + (" · SIMULACRO" if simulacro else "")]
             b["datos"] = {"accion": dec.accion, "confianza": dec.confianza, "confianza_det": dec.confianza_det,
                           "min_confianza": s.min_confianza, "llm": dec.llm, "motivo": dec.motivo,
-                          "vetos": list(dec.vetos), "entrada": round(dec.entrada, 2), "sl": round(dec.sl, 2),
-                          "tp": round(dec.tp, 2), "rr": dec.rr, "ejecucion": ejecucion, "simulacro": simulacro,
+                          "vetos": list(dec.vetos), "entrada": round(dec.entrada, dg), "sl": round(dec.sl, dg),
+                          "tp": round(dec.tp, dg), "rr": dec.rr, "simbolo": sym, "ejecucion": ejecucion, "simulacro": simulacro,
                           "pausado": bool(est["pausado"])}
             if dec.accion != "ESPERAR":
-                b["lineas"].insert(0, f"Entrada {dec.entrada:,.2f} | SL {dec.sl:,.2f} | TP {dec.tp:,.2f} | R:R {dec.rr}")
+                b["lineas"].insert(0, f"Entrada {n(dec.entrada)} | SL {n(dec.sl)} | TP {n(dec.tp)} | R:R {dec.rr}")
                 b["lineas"].append(ejecucion)
     except Exception as e:
         bit.terminar(error=str(e)[:300])
@@ -216,9 +247,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
 
     bit.terminar(decision={k: fila.get(k) for k in ("accion", "confianza", "confianza_det", "entrada", "sl", "tp", "rr",
                                                      "precio", "ejecutada", "ticket", "motivo_ejecucion", "ts_local",
-                                                     "motivo", "vetos")})
+                                                     "motivo", "vetos", "simbolo")})
     registrar(s.data_dir / "decisiones.csv", fila)
-    log.info("Ciclo %s%s: %s conf=%s (det %s) spread=%.0f vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"),
+    log.info("Ciclo %s %s%s: %s conf=%s (det %s) spread=%g vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"), sym,
              " [simulacro]" if simulacro else "", dec.accion, dec.confianza, dec.confianza_det, spread, dec.vetos,
              fila["motivo_ejecucion"])
     return fila
@@ -239,20 +270,28 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
         if not res:
             return "No hay posiciones propias (magic %d) abiertas." % s.magic
         return "Cierre de posiciones propias:\n" + "\n".join(
-            f"#{r['ticket']}: " + (f"cerrada @ {r['precio']:,.2f}" if "precio" in r else f"ERROR {r['error']}") for r in res)
+            f"#{r['ticket']} {r.get('symbol', '')}: " + (f"cerrada @ {r['precio']:,}" if "precio" in r else f"ERROR {r['error']}")
+            for r in res)
     if cmd == "/estado":
-        lineas = [f"🏦 Mesa BTC — MODO {s.modo}{' (PAUSADA)' if est['pausado'] else ''}"]
+        lineas = [f"🏦 Mesa — MODO {s.modo}{' (PAUSADA)' if est['pausado'] else ''} · {', '.join(s.simbolos)}"]
         if mt is not None:
             try:
                 a = mt.cuenta()
                 loc = datetime.now(ZoneInfo(s.tz_local))
                 dia = mt.resumen_dia(loc.date())
-                ps = mt.posiciones_propias()
+                ps = mt.posiciones_propias_todas()
                 lineas += [
                     f"Cuenta {a.login} {'DEMO' if mt.es_demo() else 'REAL'} | balance {a.balance:,.2f} | equity {a.equity:,.2f}",
-                    f"Spread {mt.spread_usd():.0f} USD | ops hoy {dia['ops_hoy']}/{s.max_ops_dia} | PnL hoy {dia['pnl_hoy']:+.2f}",
-                    f"Posiciones propias: {len(ps)}",
-                ] + [f"  #{p.ticket} {'BUY' if p.type == 0 else 'SELL'} {p.volume} @ {p.price_open:,.2f} SL {p.sl:,.2f} TP {p.tp:,.2f} PnL {p.profit:+.2f}" for p in ps]
+                    f"PnL hoy (global) {dia['pnl_hoy']:+.2f} | stop diario −{s.stop_diario_pct}%",
+                ]
+                for sym in s.simbolos:
+                    m = mt.para(sym)
+                    ds = m.resumen_dia(loc.date(), simbolo=sym)
+                    lineas.append(f"{sym}: spread {m.spread_usd():g} (máx. {tope_spread(s, sym):g}) · ops hoy "
+                                  f"{ds['ops_hoy']}/{s.max_ops_dia}" + ("" if m.mercado_abierto() else " · mercado cerrado"))
+                lineas.append(f"Posiciones propias: {len(ps)}")
+                lineas += [f"  #{p.ticket} {p.symbol} {'BUY' if p.type == 0 else 'SELL'} {p.volume} @ {p.price_open:,} "
+                           f"SL {p.sl:,} TP {p.tp:,} PnL {p.profit:+.2f}" for p in ps]
             except Exception as e:
                 lineas.append(f"MT5 error: {e}")
         lineas.append(f"Último ciclo: {est['ultimo_ciclo'] or '—'} (horario {s.hora_inicio}:00–{s.hora_fin}:00 El Salvador)")
@@ -278,18 +317,37 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
          "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
          "horario": f"{s.hora_inicio}:00–{s.hora_fin}:00", "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
-         "min_confianza": s.min_confianza, "magic": s.magic}
+         "min_confianza": s.min_confianza, "magic": s.magic, "simbolo": s.symbol, "simbolos": list(s.simbolos),
+         "max_ops_dia_instrumento": s.max_ops_dia}
     if mt is None:
         return d
     try:
         a, t = mt.cuenta(), mt.tick()
         dia = mt.resumen_dia(ahora.astimezone(ZoneInfo(s.tz_local)).date())
+        ps = mt.posiciones_propias_todas()
         d.update(mt5_ok=True, demo=mt.es_demo(), balance=a.balance, equity=a.equity, moneda=a.currency,
                  bid=t.bid, ask=t.ask, spread=round(t.ask - t.bid, 2), ops_hoy=dia["ops_hoy"],
-                 pnl_hoy=round(dia["pnl_hoy"], 2),
-                 posiciones=[{"ticket": p.ticket, "lado": "COMPRA" if p.type == 0 else "VENTA", "volumen": p.volume,
-                              "precio": p.price_open, "sl": p.sl, "tp": p.tp, "pnl": round(p.profit, 2)}
-                             for p in mt.posiciones_propias()])
+                 max_ops_dia=s.max_ops_dia * len(s.simbolos), pnl_hoy=round(dia["pnl_hoy"], 2),
+                 posiciones=[{"ticket": p.ticket, "simbolo": p.symbol, "lado": "COMPRA" if p.type == 0 else "VENTA",
+                              "volumen": p.volume, "precio": p.price_open, "sl": p.sl, "tp": p.tp,
+                              "pnl": round(p.profit, 2)} for p in ps])
+        ultimos = est.d.get("instrumentos", {})
+        instr = []
+        hoy = ahora.astimezone(ZoneInfo(s.tz_local)).date()
+        for sym in s.simbolos:
+            m = mt.para(sym)
+            fila = {"simbolo": sym, "nombre": NOMBRE.get(sym, sym), "max_spread": tope_spread(s, sym),
+                    "ultimo": ultimos.get(sym)}
+            try:
+                ti, inf = m.tick(), m.info()
+                fila.update(bid=ti.bid, ask=ti.ask, spread=round(ti.ask - ti.bid, inf.digits), digitos=inf.digits,
+                            abierto=m.mercado_abierto(), ops_hoy=m.resumen_dia(hoy, simbolo=sym)["ops_hoy"],
+                            posiciones=sum(1 for p in ps if p.symbol == sym),
+                            pnl=round(sum(p.profit for p in ps if p.symbol == sym), 2))
+            except Exception as e:
+                fila["error"] = str(e)[:120]
+            instr.append(fila)
+        d["instrumentos"] = instr
     except Exception as e:
         d["error"] = str(e)[:200]
     return d
@@ -301,7 +359,9 @@ def datos_grafico(mt: MT5, n: int = 120) -> dict:
     from .indicators import ema as _ema
     from .mt5_client import TZ_SERVER
 
-    out = {}
+    out = {"simbolo": mt.symbol}
+    inf = mt.info()
+    dg = int(inf.digits) if inf is not None else 2
     for tf in ("H4", "H1"):
         df = mt.velas(tf, VENTANA[tf])
         e20, e80 = _ema(df["close"], 20), _ema(df["close"], 80)
@@ -313,16 +373,51 @@ def datos_grafico(mt: MT5, n: int = 120) -> dict:
         for i in range(ini, len(df)):
             if ms[i] is None or pd.isna(utc[i]):
                 continue
-            velas.append([ms[i], round(float(df["open"].iloc[i]), 2), round(float(df["high"].iloc[i]), 2),
-                          round(float(df["low"].iloc[i]), 2), round(float(df["close"].iloc[i]), 2),
-                          None if pd.isna(e20.iloc[i]) else round(float(e20.iloc[i]), 2),
-                          None if pd.isna(e80.iloc[i]) else round(float(e80.iloc[i]), 2)])
+            velas.append([ms[i], round(float(df["open"].iloc[i]), dg), round(float(df["high"].iloc[i]), dg),
+                          round(float(df["low"].iloc[i]), dg), round(float(df["close"].iloc[i]), dg),
+                          None if pd.isna(e20.iloc[i]) else round(float(e20.iloc[i]), dg),
+                          None if pd.isna(e80.iloc[i]) else round(float(e80.iloc[i]), dg)])
             if i > 0 and not (pd.isna(diff[i]) or pd.isna(diff[i - 1])) and (diff[i] > 0) != (diff[i - 1] > 0):
                 cruces.append({"t": ms[i], "lado": "alcista" if diff[i] > 0 else "bajista",
-                               "precio": round(float(df["close"].iloc[i]), 2)})
+                               "precio": round(float(df["close"].iloc[i]), dg)})
         out[tf] = {"velas": velas, "cruces": cruces}
+    out["digitos"] = dg
     out["generado"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return out
+
+
+def _anotar(est: Estado, sym: str, fila: dict | None = None, estado: str | None = None, simulacro: bool = False) -> None:
+    """Última decisión por instrumento (para el panel y /estado)."""
+    todos = dict(est.d.get("instrumentos", {}))
+    ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if fila is not None:
+        todos[sym] = {"t": ahora, "accion": fila.get("accion"), "confianza": fila.get("confianza"),
+                      "ejecutada": bool(fila.get("ejecutada")), "motivo_ejecucion": fila.get("motivo_ejecucion"),
+                      "simulacro": simulacro}
+    else:
+        todos[sym] = {**(todos.get(sym) or {}), "t_estado": ahora, "estado": estado}
+    est["instrumentos"] = todos
+
+
+def ciclo_mesa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
+               pausa_visual: float = 0.0, hechos: set | None = None) -> list[dict]:
+    """Un ciclo por instrumento configurado. Salta los de mercado cerrado y los ya hechos en esta hora (`hechos`).
+    Un MT5Error corta el recorrido (se reintenta después sin repetir los hechos)."""
+    filas = []
+    for sym in s.simbolos:
+        if hechos is not None and sym in hechos:
+            continue
+        m = mt.para(sym)
+        if not m.mercado_abierto():
+            log.info("%s: mercado cerrado, sin ciclo", sym)
+            _anotar(est, sym, estado="mercado cerrado")
+        else:
+            fila = ciclo(s, m, tg, est, ahora, simulacro=simulacro, pausa_visual=pausa_visual)
+            _anotar(est, sym, fila, simulacro=simulacro)
+            filas.append(fila)
+        if hechos is not None:
+            hechos.add(sym)
+    return filas
 
 
 class Alertas:
@@ -363,7 +458,9 @@ def servicio(s) -> None:
     recortar_eventos(s.data_dir / "eventos.jsonl")
     from .panel import iniciar_en_hilo, tomar_orden
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
-    tg.enviar(f"🏦 Mesa BTC iniciada. MODO={s.modo}. Ciclos cada hora {s.hora_inicio}:00–{s.hora_fin}:00 (El Salvador)."
+    hechos: tuple[str, set] = ("", set())      # (hora, instrumentos ya analizados en esa hora)
+    tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Instrumentos: {', '.join(s.simbolos)}. "
+              f"Ciclos cada hora {s.hora_inicio}:00–{s.hora_fin}:00 (El Salvador)."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
         toca, clave = False, ""
@@ -378,23 +475,29 @@ def servicio(s) -> None:
                 mt = MT5(s)
                 mt.conectar()
             if toca:
-                ciclo(s, mt, tg, est, ahora, pausa_visual=s.pausa_visual)
-                est["ultimo_ciclo"] = clave      # solo se marca si el ciclo terminó bien
+                if hechos[0] != clave:
+                    hechos = (clave, set())
+                ciclo_mesa(s, mt, tg, est, ahora, pausa_visual=s.pausa_visual, hechos=hechos[1])
+                est["ultimo_ciclo"] = clave      # solo se marca cuando TODOS los instrumentos terminaron bien
                 ultima_foto = 0.0
             orden = tomar_orden(s.data_dir)
             if orden == "analizar":
                 log.info("Panel: simulacro solicitado")
-                ciclo(s, mt, tg, est, simulacro=True, pausa_visual=max(s.pausa_visual, 1.0))
+                ciclo_mesa(s, mt, tg, est, simulacro=True, pausa_visual=max(s.pausa_visual, 1.0))
                 ultima_foto = 0.0
             elif orden in ("pausa", "reanudar"):
                 tg.enviar(procesar_comando("/" + orden, s, mt, est) + " (desde el panel)")
                 ultima_foto = 0.0
             if mt is not None and time.time() - ultimo_grafico >= 60:
                 ultimo_grafico = time.time()
-                try:
-                    escribir_json(s.data_dir / "grafico.json", datos_grafico(mt))
-                except Exception as e:
-                    log.warning("Gráfico no actualizado: %s", e)
+                for i, sym in enumerate(s.simbolos):
+                    try:
+                        g = datos_grafico(mt.para(sym))
+                        escribir_json(s.data_dir / f"grafico_{sym}.json", g)
+                        if i == 0:
+                            escribir_json(s.data_dir / "grafico.json", g)
+                    except Exception as e:
+                        log.warning("Gráfico %s no actualizado: %s", sym, e)
             if time.time() - ultima_foto >= 10:
                 escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
                 ultima_foto = time.time()

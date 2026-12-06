@@ -46,13 +46,13 @@ def escribir_json(path: Path, data, intentos: int = 20) -> None:
 
 
 class Bitacora:
-    def __init__(self, data_dir: Path, simulacro: bool = False, pausa_visual: float = 0.0):
+    def __init__(self, data_dir: Path, simulacro: bool = False, pausa_visual: float = 0.0, simbolo: str = "BTCUSD"):
         self.vivo = data_dir / "vivo.json"
         self.eventos = data_dir / "eventos.jsonl"
         self.pausa = pausa_visual
         self.d = {
             "ciclo_id": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
-            "inicio": _iso(), "fin": None, "estado": "en_curso", "simulacro": simulacro,
+            "inicio": _iso(), "fin": None, "estado": "en_curso", "simulacro": simulacro, "simbolo": simbolo,
             "roles": {k: {"nombre": n, "funcion": f, "estado": "en_espera", "resumen": "", "lineas": [],
                           "datos": {}}
                       for k, n, f in ROLES},
@@ -82,7 +82,7 @@ class Bitacora:
         r = self.d["roles"][clave]
         r.update(estado="trabajando", inicio=_iso(), resumen="", lineas=[], datos={}, ms=None)
         self._guardar()
-        self._evento(rol=clave, estado="trabajando")
+        self._evento(rol=clave, estado="trabajando", simbolo=self.d["simbolo"])
         t0 = time.perf_counter()
         try:
             yield r
@@ -96,7 +96,7 @@ class Bitacora:
             r["ms"] = int((time.perf_counter() - t0) * 1000)
             r["fin"] = _iso()
             self._guardar()
-            self._evento(rol=clave, estado=r["estado"], resumen=r["resumen"], ms=r["ms"])
+            self._evento(rol=clave, estado=r["estado"], resumen=r["resumen"], ms=r["ms"], simbolo=self.d["simbolo"])
             if self.pausa and r["estado"] != "error":
                 time.sleep(self.pausa)      # solo para que el ojo humano vea el relevo entre agentes
 
@@ -106,7 +106,7 @@ class Bitacora:
             if r["estado"] in ("en_espera", "trabajando"):
                 r["estado"] = "omitido" if error else r["estado"]
         self._guardar()
-        self._evento(fin=True, estado=self.d["estado"], error=error)
+        self._evento(fin=True, estado=self.d["estado"], error=error, simbolo=self.d["simbolo"])
 
 
 def recortar_eventos(path: Path, max_lineas: int = 5000) -> None:

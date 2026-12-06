@@ -10,10 +10,12 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import re
 import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from .bitacora import ROLES, escribir_json
 
@@ -48,7 +50,7 @@ def _decisiones(p: Path, n: int = 25) -> list[dict]:
             filas = list(csv.DictReader(f))
     except Exception:
         return []
-    cols = ("ts_local", "modo", "accion", "confianza", "precio", "spread_usd", "vetos", "ejecutada",
+    cols = ("ts_local", "simbolo", "modo", "accion", "confianza", "precio", "spread_usd", "vetos", "ejecutada",
             "motivo_ejecucion", "motivo")
     return [{k: r.get(k, "") for k in cols} for r in filas[-n:]][::-1]
 
@@ -102,7 +104,11 @@ def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port:
             elif self.path in ("/centro", "/centro/"):
                 self._enviar(200, (STATIC / "centro.html").read_bytes(), "text/html; charset=utf-8")
             elif self.path.startswith("/api/grafico"):
-                self._json(200, _leer_json(data_dir / "grafico.json", None))
+                q = parse_qs(urlparse(self.path).query).get("s", [""])[0]
+                if q and re.fullmatch(r"[A-Za-z0-9]{2,20}", q):          # solo nombres de símbolo simples
+                    self._json(200, _leer_json(data_dir / f"grafico_{q}.json", None))
+                else:
+                    self._json(200, _leer_json(data_dir / "grafico.json", None))
             elif self.path.startswith("/api/estado"):
                 self._json(200, estado_panel(data_dir, log_dir))
             else:

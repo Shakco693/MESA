@@ -50,7 +50,7 @@ def _post(url, headers=None):
 def test_panel_sirve_html_y_estado(servidor):
     d, base = servidor
     oficina = urllib.request.urlopen(base + "/").read()
-    assert b"Mesa de Trading BTC" in oficina and b'href="/centro"' in oficina
+    assert b"Mesa de Trading" in oficina and b'href="/centro"' in oficina
     assert b"AI Trading Command Center" in urllib.request.urlopen(base + "/centro").read()
     est = json.loads(urllib.request.urlopen(base + "/api/estado").read())
     assert [r["clave"] for r in est["roles_def"]] == ["radar", "noticias", "sentimiento", "graficos", "esceptico", "jefe"]

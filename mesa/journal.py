@@ -9,7 +9,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 COLUMNAS = [
-    "ts_utc", "ts_local", "modo", "cuenta_demo", "precio", "spread_usd", "atr_h1", "atr_h4",
+    "ts_utc", "ts_local", "simbolo", "modo", "cuenta_demo", "precio", "spread_usd", "atr_h1", "atr_h4",
     "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
     "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo",
@@ -32,6 +32,23 @@ def configurar_logs(log_dir: Path) -> None:
 
 
 def registrar(csv_path: Path, fila: dict) -> None:
+    if csv_path.exists():
+        with csv_path.open(encoding="utf-8", newline="") as f:
+            cab = next(csv.reader(f), [])
+        if cab != COLUMNAS:
+            # formato anterior (p. ej. antes de la columna `simbolo`): se archiva intacto y se empieza uno nuevo
+            viejo = csv_path.with_name(f"{csv_path.stem}_formato_anterior.csv")
+            n = 1
+            while viejo.exists():
+                n += 1
+                viejo = csv_path.with_name(f"{csv_path.stem}_formato_anterior_{n}.csv")
+            csv_path.rename(viejo)
+            # se copian sus filas al formato nuevo (antes de esta columna la Mesa solo operaba BTCUSD)
+            with viejo.open(encoding="utf-8", newline="") as f_in, csv_path.open("w", encoding="utf-8", newline="") as f_out:
+                w = csv.DictWriter(f_out, fieldnames=COLUMNAS, extrasaction="ignore")
+                w.writeheader()
+                for r in csv.DictReader(f_in):
+                    w.writerow({k: (r.get(k) or ("BTCUSD" if k == "simbolo" else "")) for k in COLUMNAS})
     nuevo = not csv_path.exists()
     with csv_path.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNAS, extrasaction="ignore")

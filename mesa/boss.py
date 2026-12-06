@@ -29,7 +29,7 @@ class Decision:
 
 
 SISTEMA = (
-    "Eres el jefe de una mesa de trading BTCUSD. Recibes una propuesta YA calculada por reglas (lado, entrada, SL, TP) "
+    "Eres el jefe de una mesa de trading. Recibes (con el instrumento indicado en \"simbolo\") una propuesta YA calculada por reglas (lado, entrada, SL, TP) "
     "y el contexto de noticias y sentimiento. No puedes cambiar lado, SL ni TP. Decide si CONFIRMAR o ESPERAR y da tu "
     "confianza 0-100. Responde SOLO JSON: {\"decision\": \"CONFIRMAR\"|\"ESPERAR\", \"confianza\": int, "
     "\"motivo\": str (máx 160 caracteres, español)}."
@@ -37,10 +37,11 @@ SISTEMA = (
 
 
 def decidir(prop: Propuesta, noticias: InformeNoticias, sent: InformeSentimiento, spread_usd: float,
-            settings=None) -> Decision:
+            settings=None, max_spread: float | None = None, simbolo: str = "BTCUSD") -> Decision:
     # El Escéptico vuelve a mirar con la información de noticias (veto duro por alto impacto).
     if prop.accion != "ESPERAR" and noticias.alto_impacto:
-        prop = esceptico(prop, spread_usd, settings.max_spread_usd if settings else 80.0,
+        tope = max_spread if max_spread is not None else (settings.max_spread_usd if settings else 80.0)
+        prop = esceptico(prop, spread_usd, tope,
                          settings.min_rr if settings else 1.5, noticia_alto_impacto=True)
     if prop.accion == "ESPERAR":
         return Decision("ESPERAR", prop.entrada, prop.sl, prop.tp, 0, prop.confianza, prop.rr,
@@ -54,6 +55,7 @@ def decidir(prop: Propuesta, noticias: InformeNoticias, sent: InformeSentimiento
 
     if settings is not None and settings.llm_on:
         ctx = {
+            "simbolo": simbolo,
             "propuesta": {"accion": prop.accion, "entrada": round(prop.entrada, 2), "sl": round(prop.sl, 2),
                           "tp": round(prop.tp, 2), "rr_efectivo": prop.rr, "confianza_reglas": conf_det,
                           "motivos": motivos},

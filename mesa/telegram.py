@@ -52,11 +52,12 @@ class Telegram:
 
 
 def formatear_senal(d, simbolo: str, riesgo_usd: float, volumen: float, modo: str, ejecucion: str,
-                    noticias: str, sentimiento: str) -> str:
+                    noticias: str, sentimiento: str, digitos: int = 2) -> str:
     flecha = "🟢 COMPRA" if d.accion == "COMPRA" else "🔴 VENTA"
+    n = lambda x: f"{x:,.{digitos}f}"      # noqa: E731
     return (
-        f"🏦 Mesa BTC — {flecha} {simbolo}\n"
-        f"Entrada ≈ {d.entrada:,.2f}\nSL {d.sl:,.2f} | TP {d.tp:,.2f} | R:R {d.rr}\n"
+        f"🏦 Mesa — {flecha} {simbolo}\n"
+        f"Entrada ≈ {n(d.entrada)}\nSL {n(d.sl)} | TP {n(d.tp)} | R:R {d.rr}\n"
         f"Confianza {d.confianza}/100 (reglas {d.confianza_det}, LLM {d.llm})\n"
         f"Riesgo: {riesgo_usd:,.2f} USD ({volumen} lotes)\n"
         f"Motivo: {d.motivo[:350]}\n"

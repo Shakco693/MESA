@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesa BTC — AI Trading Command Center</title>
+<title>Mesa de Trading — AI Trading Command Center</title>
 <style>
 :root{
   --bg:#08090b; --bg-2:#0c0e11; --panel:#101317; --panel-2:#151920; --panel-3:#1b2029;
@@ -328,10 +328,10 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
   <div class="hdr-1">
     <div class="hb brand">
       <div class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><circle cx="12" cy="12" r="3"/></svg></div>
-      <div><h1>AI TRADING COMMAND CENTER</h1><small>Mesa de Trading BTC · 6 agentes</small></div>
+      <div><h1>AI TRADING COMMAND CENTER</h1><small>Mesa de Trading · 6 agentes · <span id="h-simbolos">—</span></small></div>
     </div>
     <div class="hb tick">
-      <span class="lbl">BTCUSD · bid</span>
+      <span class="lbl"><span id="h-sym">—</span> · bid</span>
       <span class="px" id="h-precio">—</span>
       <span class="sub" id="h-ask">ask — · spread —</span>
     </div>
@@ -634,9 +634,9 @@ function cuerpoAgente(clave, r){
   const d = r.datos || {}; const tiene = Object.keys(d).length>0;
   const dl = el("dl","kv");
   if(clave==="radar" && tiene){
-    kv(dl,"Precio", fmt(d.precio));
+    kv(dl,"Precio", fmt(d.precio, d.digitos ?? 2));
     kv(dl,"Tendencia", frag(...[["H1",d.tend_h1],["H4",d.tend_h4],["D1",d.tend_d1]].map(([k,t])=>{ const [x,c]=tend(t); return tagEl(k+" "+x.split(" ")[0], c); })));
-    kv(dl,"ATR H1 / H4", fmt(d.atr_h1,0)+" / "+fmt(d.atr_h4,0));
+    const dz = (d.digitos ?? 2) > 3 ? d.digitos : 0; kv(dl,"ATR H1 / H4", fmt(d.atr_h1,dz)+" / "+fmt(d.atr_h4,dz));
     kv(dl,"EMA20/80 H4", d.cruce_h4 ? tagEl("CRUCE "+(d.cruce_h4>0?"ALCISTA":"BAJISTA"),"wr") : tagEl(d.ema_h4>0?"RÁPIDA ARRIBA":"RÁPIDA ABAJO", d.ema_h4>0?"up":"dn"));
     const dom = [d.tend_h4,d.tend_d1]; kv(dl,"Dirección dom.", dom[0]===dom[1] && dom[0] ? tagEl(dom[0]>0?"ALCISTA":"BAJISTA", dom[0]>0?"up":"dn") : tagEl("MIXTA","fl"));
   } else if(clave==="noticias" && tiene){
@@ -652,9 +652,10 @@ function cuerpoAgente(clave, r){
     kv(dl,"Condición", d.extremo ? tagEl("EXTREMA","wr") : tagEl("NORMAL","up"));
   } else if(clave==="graficos" && tiene){
     const [x,c]=tend(d.estructura); kv(dl,"Estructura", tagEl(x,c));
-    kv(dl,"Bollinger", fmt(d.bb_inf,0)+" – "+fmt(d.bb_sup,0)+(d.bb_expansion?" ⇔":""));
-    kv(dl,"Donchian"+(d.donchian_n||""), fmt(d.dc_bajo,0)+" – "+fmt(d.dc_alto,0));
-    kv(dl,"Sop. / Res.", fmt(d.soporte,0)+" / "+fmt(d.resistencia,0));
+    const dz = Math.abs(d.bb_sup||0) < 100 ? 4 : 0;
+    kv(dl,"Bollinger", fmt(d.bb_inf,dz)+" – "+fmt(d.bb_sup,dz)+(d.bb_expansion?" ⇔":""));
+    kv(dl,"Donchian"+(d.donchian_n||""), fmt(d.dc_bajo,dz)+" – "+fmt(d.dc_alto,dz));
+    kv(dl,"Sop. / Res.", fmt(d.soporte,dz)+" / "+fmt(d.resistencia,dz));
     kv(dl,"Ruptura", d.ruptura ? tagEl(d.ruptura>0?"ALCISTA":"BAJISTA", d.ruptura>0?"up":"dn") : tagEl("DENTRO DEL CANAL","fl"));
   } else if(clave==="esceptico"){
     const fl = filtrosEsceptico(r);
@@ -919,9 +920,14 @@ function pintarCabecera(d){
   const [cls, txt, det] = sistema(d);
   $("sys").className = "sysbadge "+cls; $("sys-t").textContent = txt; $("sys").title = det;
   // precio
-  if(c && c.bid){ const px=$("h-precio"); px.textContent = fmt(c.bid);
-    if(bidPrevio!=null && c.bid!==bidPrevio){ px.classList.remove("up","down"); void px.offsetWidth; px.classList.add(c.bid>bidPrevio?"up":"down"); setTimeout(()=>px.classList.remove("up","down"),900); }
-    bidPrevio = c.bid; $("h-ask").textContent = "ask "+fmt(c.ask)+" · spread "+fmt(c.spread,0)+" USD"; }
+  const symH = (v && v.simbolo) || (c && c.simbolo) || "BTCUSD";
+  const ins = c && c.instrumentos ? c.instrumentos.find(i=>i.simbolo===symH) : null;
+  const q = ins || (c && c.bid ? {bid:c.bid, ask:c.ask, spread:c.spread, digitos:2} : null);
+  $("h-sym").textContent = symH; if(c && c.simbolos) $("h-simbolos").textContent = c.simbolos.join(" · ");
+  if(q && q.bid!=null){ const px=$("h-precio"); const dg=q.digitos??2; px.textContent = fmt(q.bid,dg);
+    if(bidPrevio!=null && q.bid!==bidPrevio){ px.classList.remove("up","down"); void px.offsetWidth; px.classList.add(q.bid>bidPrevio?"up":"down"); setTimeout(()=>px.classList.remove("up","down"),900); }
+    bidPrevio = q.bid; $("h-ask").textContent = "ask "+fmt(q.ask,dg)+" · spread "+fmt(q.spread,dg)+(symH==="BTCUSD"?" USD":""); }
+  if(symH !== symGraf){ symGraf = symH; grafico = null; cargarGrafico(); }
   $("h-ultimo").textContent = v ? (hora(v.inicio,true)+(v.simulacro?" · SIM":"")) : (c && c.ultimo_ciclo ? c.ultimo_ciclo : "—");
   $("mapa-sub").textContent = !v ? "Esperando el primer ciclo…" : v.estado==="en_curso" ? "Ciclo en curso · los agentes están trabajando" :
      ("Resultado del ciclo de las "+hora(v.inicio)+" ("+hace(v.fin||v.inicio)+")"+(v.simulacro?" · simulacro":""));
@@ -1064,7 +1070,7 @@ async function refrescar(){
 }
 
 // ================= GRÁFICO DE VELAS (SVG propio, sin librerías) =================
-let grafico = null, tfSel = "H4";
+let grafico = null, tfSel = "H4", symGraf = "BTCUSD";
 function fechaCorta(ms, tf){ const d=new Date(ms); return d.toLocaleString("es-SV",{timeZone:TZ, day:"2-digit", month:"short", ...(tf==="H1"?{hour:"2-digit"}:{})}); }
 function fechaLarga(ms){ return new Date(ms).toLocaleString("es-SV",{timeZone:TZ, weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"}); }
 function ticksBonitos(min, max, n){
@@ -1076,10 +1082,12 @@ function ticksBonitos(min, max, n){
 function dibujarGrafico(){
   const box = $("graf"); [...box.querySelectorAll("svg")].forEach(x=>x.remove());
   const tip = $("g-tip"); tip.style.display = "none";
-  $("g-titulo").textContent = "BTCUSD · velas " + tfSel + (grafico ? "" : " (sin datos aún)");
+  $("g-titulo").textContent = symGraf + " · velas " + tfSel + (grafico ? "" : " (sin datos aún)");
   if(!grafico || !grafico[tfSel] || !grafico[tfSel].velas.length || !box.clientWidth) return;
+  const dgG = grafico.digitos ?? 2, dgEje = dgG > 3 ? dgG - 1 : 0;
   const V = grafico[tfSel].velas, C = grafico[tfSel].cruces || [];
-  const c = ultimo && ultimo.cuenta, pos = (c && c.posiciones) || [];
+  const cc = ultimo && ultimo.cuenta, insG = cc && cc.instrumentos ? cc.instrumentos.find(i=>i.simbolo===symGraf) : null;
+  const c = insG ? {bid: insG.bid} : null, pos = ((cc && cc.posiciones) || []).filter(p=>(p.simbolo||"BTCUSD")===symGraf);
   const W = box.clientWidth, H = box.clientHeight, m = {t:10, r:62, b:22, l:8};
   const iw = W-m.l-m.r, ih = H-m.t-m.b;
   let lo = Infinity, hi = -Infinity;
@@ -1089,12 +1097,12 @@ function dibujarGrafico(){
   pos.forEach(p=>{ [["Entrada",p.precio,"#c9ced6"],["SL",p.sl,"#ff4d5e"],["TP",p.tp,"#1fe08a"]].forEach(([n,y,col])=>{ if(y){ niveles.push([n,y,col]); lo=Math.min(lo,y); hi=Math.max(hi,y);} }); });
   const pad = (hi-lo)*0.04; lo-=pad; hi+=pad;
   const paso = iw / V.length, x = i => m.l + paso*(i+0.5), y = v => m.t + (hi-v)/(hi-lo)*ih;
-  const svg = sv("svg", {viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":`Velas ${tfSel} de BTCUSD con EMA20 y EMA80`});
+  const svg = sv("svg", {viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":`Velas ${tfSel} de ${symGraf} con EMA20 y EMA80`});
   const g = sv("g",{class:"grid"},svg), ej = sv("g",{class:"eje"},svg);
   const yBid = (c && c.bid) ? y(c.bid) : null;
   ticksBonitos(lo,hi,5).forEach(t=>{ sv("line",{x1:m.l,x2:m.l+iw,y1:y(t),y2:y(t)},g);
     if(yBid!=null && Math.abs(y(t)-yBid) < 13) return;
-    const tx=sv("text",{x:m.l+iw+6,y:y(t)+3.5},ej); tx.textContent=Math.round(t).toLocaleString("es-SV"); });
+    const tx=sv("text",{x:m.l+iw+6,y:y(t)+3.5},ej); tx.textContent=Number(t).toLocaleString("es-SV",{minimumFractionDigits:dgEje,maximumFractionDigits:dgEje}); });
   const cadaX = Math.max(1, Math.round(V.length/6));
   V.forEach((v,i)=>{ if(i%cadaX===Math.floor(cadaX/2)){
     if(x(i) > m.l+iw-45) return;
@@ -1125,7 +1133,7 @@ function dibujarGrafico(){
     const t=sv("text",{x:m.l+4,y:y(val)-4,class:"etq"},svg); t.textContent=n+" "+fmt(val); });
   if(c && c.bid){ const yy=y(c.bid); sv("line",{x1:m.l,x2:m.l+iw,y1:yy,y2:yy,class:"precio-act"},svg);
     const tg=sv("g",{class:"tag"},svg); sv("rect",{x:m.l+iw+2,y:yy-8,width:58,height:16,rx:3},tg);
-    const t=sv("text",{x:m.l+iw+6,y:yy+3.5},tg); t.textContent=Math.round(c.bid).toLocaleString("es-SV"); }
+    const t=sv("text",{x:m.l+iw+6,y:yy+3.5},tg); t.textContent=Number(c.bid).toLocaleString("es-SV",{minimumFractionDigits:dgEje,maximumFractionDigits:dgEje}); }
   const cruz = sv("line",{y1:m.t,y2:m.t+ih,class:"cruz",visibility:"hidden"},svg);
   const capa = sv("rect",{x:m.l,y:m.t,width:iw,height:ih,fill:"transparent"},svg);
   const mostrar = (i, px) => {
@@ -1148,7 +1156,9 @@ function dibujarGrafico(){
   t.append(tb); const gt=$("g-tabla"); gt.textContent=""; gt.append(t);
 }
 async function cargarGrafico(){
-  try{ const r = await fetch("/api/grafico",{cache:"no-store"}); grafico = await r.json(); dibujarGrafico(); }catch(e){}
+  const pedido = symGraf;
+  try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(pedido),{cache:"no-store"}); const g = await r.json();
+    if(pedido === symGraf){ grafico = g; dibujarGrafico(); } }catch(e){}
 }
 function elegirTF(tf){ tfSel=tf; $("g-h4").setAttribute("aria-pressed", tf==="H4"); $("g-h1").setAttribute("aria-pressed", tf==="H1"); dibujarGrafico(); }
 $("g-h4").onclick=()=>elegirTF("H4"); $("g-h1").onclick=()=>elegirTF("H1");

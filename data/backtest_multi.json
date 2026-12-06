@@ -1,0 +1,426 @@
+{
+  "US100Cash": {
+    "datos": "2016-09-28..2026-12-04 (60000 velas H1)",
+    "spread_usado": 6.93999999999869,
+    "HISTORIAL": {
+      "operaciones": 31,
+      "win_rate": 29.0,
+      "profit_factor": 0.8,
+      "pnl_usd": -113.3,
+      "retorno_pct": -1.13,
+      "max_dd_pct": 1.86,
+      "r_medio": -0.145
+    },
+    "ULTIMO_ANIO": {
+      "operaciones": 7,
+      "win_rate": 28.6,
+      "profit_factor": 0.8,
+      "pnl_usd": -25.15,
+      "retorno_pct": -0.25,
+      "max_dd_pct": 1.23,
+      "r_medio": -0.143
+    },
+    "POR_ANIO": {
+      "2017": {
+        "operaciones": 3,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -74.81,
+        "retorno_pct": -0.75,
+        "max_dd_pct": 0.75,
+        "r_medio": -1.0
+      },
+      "2018": {
+        "operaciones": 6,
+        "win_rate": 50.0,
+        "profit_factor": 2.0,
+        "pnl_usd": 74.25,
+        "retorno_pct": 0.74,
+        "max_dd_pct": 0.5,
+        "r_medio": 0.5
+      },
+      "2019": {
+        "operaciones": 1,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -25.0,
+        "retorno_pct": -0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": -1.0
+      },
+      "2020": {
+        "operaciones": 1,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -24.94,
+        "retorno_pct": -0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": -1.0
+      },
+      "2021": {
+        "operaciones": 4,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 49.56,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      },
+      "2022": {
+        "operaciones": 1,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -25.0,
+        "retorno_pct": -0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": -1.0
+      },
+      "2023": {
+        "operaciones": 2,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -49.81,
+        "retorno_pct": -0.5,
+        "max_dd_pct": 0.5,
+        "r_medio": -1.0
+      },
+      "2024": {
+        "operaciones": 1,
+        "win_rate": 100.0,
+        "profit_factor": Infinity,
+        "pnl_usd": 49.62,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.0,
+        "r_medio": 2.0
+      },
+      "2025": {
+        "operaciones": 5,
+        "win_rate": 20.0,
+        "profit_factor": 0.44,
+        "pnl_usd": -62.03,
+        "retorno_pct": -0.62,
+        "max_dd_pct": 0.87,
+        "r_medio": -0.497
+      },
+      "2026": {
+        "operaciones": 7,
+        "win_rate": 28.6,
+        "profit_factor": 0.8,
+        "pnl_usd": -25.15,
+        "retorno_pct": -0.25,
+        "max_dd_pct": 1.23,
+        "r_medio": -0.143
+      }
+    },
+    "APRUEBA": false
+  },
+  "GOLD": {
+    "datos": "2016-10-04..2026-12-04 (60000 velas H1)",
+    "spread_usado": 0.5300000000002001,
+    "HISTORIAL": {
+      "operaciones": 38,
+      "win_rate": 36.8,
+      "profit_factor": 1.16,
+      "pnl_usd": 97.98,
+      "retorno_pct": 0.98,
+      "max_dd_pct": 1.01,
+      "r_medio": 0.105
+    },
+    "ULTIMO_ANIO": {
+      "operaciones": 2,
+      "win_rate": 100.0,
+      "profit_factor": Infinity,
+      "pnl_usd": 100.23,
+      "retorno_pct": 1.0,
+      "max_dd_pct": 0.0,
+      "r_medio": 2.0
+    },
+    "POR_ANIO": {
+      "2017": {
+        "operaciones": 3,
+        "win_rate": 33.3,
+        "profit_factor": 1.0,
+        "pnl_usd": -0.19,
+        "retorno_pct": -0.0,
+        "max_dd_pct": 0.5,
+        "r_medio": 0.0
+      },
+      "2018": {
+        "operaciones": 4,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 49.81,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      },
+      "2019": {
+        "operaciones": 2,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -50.19,
+        "retorno_pct": -0.5,
+        "max_dd_pct": 0.5,
+        "r_medio": -1.0
+      },
+      "2020": {
+        "operaciones": 7,
+        "win_rate": 42.9,
+        "profit_factor": 1.49,
+        "pnl_usd": 49.62,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 1.0,
+        "r_medio": 0.286
+      },
+      "2021": {
+        "operaciones": 2,
+        "win_rate": 50.0,
+        "profit_factor": 2.0,
+        "pnl_usd": 25.0,
+        "retorno_pct": 0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      },
+      "2022": {
+        "operaciones": 7,
+        "win_rate": 28.6,
+        "profit_factor": 0.8,
+        "pnl_usd": -25.56,
+        "retorno_pct": -0.26,
+        "max_dd_pct": 0.5,
+        "r_medio": -0.143
+      },
+      "2023": {
+        "operaciones": 2,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 25.0,
+        "retorno_pct": 0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      },
+      "2024": {
+        "operaciones": 7,
+        "win_rate": 28.6,
+        "profit_factor": 0.8,
+        "pnl_usd": -25.56,
+        "retorno_pct": -0.26,
+        "max_dd_pct": 0.5,
+        "r_medio": -0.143
+      },
+      "2025": {
+        "operaciones": 2,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -50.18,
+        "retorno_pct": -0.5,
+        "max_dd_pct": 0.5,
+        "r_medio": -1.0
+      },
+      "2026": {
+        "operaciones": 2,
+        "win_rate": 100.0,
+        "profit_factor": Infinity,
+        "pnl_usd": 100.23,
+        "retorno_pct": 1.0,
+        "max_dd_pct": 0.0,
+        "r_medio": 2.0
+      }
+    },
+    "APRUEBA": true
+  },
+  "EURUSD": {
+    "datos": "2017-04-06..2026-12-04 (60000 velas H1)",
+    "spread_usado": 0.00031000000000003247,
+    "HISTORIAL": {
+      "operaciones": 45,
+      "win_rate": 37.8,
+      "profit_factor": 1.21,
+      "pnl_usd": 148.09,
+      "retorno_pct": 1.48,
+      "max_dd_pct": 2.72,
+      "r_medio": 0.133
+    },
+    "ULTIMO_ANIO": {
+      "operaciones": 2,
+      "win_rate": 50.0,
+      "profit_factor": 1.99,
+      "pnl_usd": 25.18,
+      "retorno_pct": 0.25,
+      "max_dd_pct": 0.25,
+      "r_medio": 0.5
+    },
+    "POR_ANIO": {
+      "2017": {
+        "operaciones": 4,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 49.81,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.5,
+        "r_medio": 0.5
+      },
+      "2018": {
+        "operaciones": 7,
+        "win_rate": 42.9,
+        "profit_factor": 1.49,
+        "pnl_usd": 49.87,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.75,
+        "r_medio": 0.286
+      },
+      "2019": {
+        "operaciones": 5,
+        "win_rate": 60.0,
+        "profit_factor": 2.98,
+        "pnl_usd": 101.06,
+        "retorno_pct": 1.01,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.8
+      },
+      "2020": {
+        "operaciones": 6,
+        "win_rate": 33.3,
+        "profit_factor": 1.0,
+        "pnl_usd": -0.38,
+        "retorno_pct": -0.0,
+        "max_dd_pct": 0.76,
+        "r_medio": 0.0
+      },
+      "2021": {
+        "operaciones": 4,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 50.81,
+        "retorno_pct": 0.51,
+        "max_dd_pct": 0.51,
+        "r_medio": 0.5
+      },
+      "2022": {
+        "operaciones": 7,
+        "win_rate": 14.3,
+        "profit_factor": 0.33,
+        "pnl_usd": -102.32,
+        "retorno_pct": -1.02,
+        "max_dd_pct": 1.27,
+        "r_medio": -0.571
+      },
+      "2023": {
+        "operaciones": 3,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -75.93,
+        "retorno_pct": -0.76,
+        "max_dd_pct": 0.76,
+        "r_medio": -1.0
+      },
+      "2024": {
+        "operaciones": 3,
+        "win_rate": 33.3,
+        "profit_factor": 1.0,
+        "pnl_usd": -0.19,
+        "retorno_pct": -0.0,
+        "max_dd_pct": 0.5,
+        "r_medio": 0.0
+      },
+      "2025": {
+        "operaciones": 4,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 50.17,
+        "retorno_pct": 0.5,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      },
+      "2026": {
+        "operaciones": 2,
+        "win_rate": 50.0,
+        "profit_factor": 1.99,
+        "pnl_usd": 25.18,
+        "retorno_pct": 0.25,
+        "max_dd_pct": 0.25,
+        "r_medio": 0.5
+      }
+    },
+    "APRUEBA": true
+  },
+  "BTCUSD": {
+    "datos": "2019-04-03..2026-12-06 (60000 velas H1)",
+    "spread_usado": 60.0,
+    "HISTORIAL": {
+      "operaciones": 32,
+      "win_rate": 25.0,
+      "profit_factor": 0.66,
+      "pnl_usd": -203.26,
+      "retorno_pct": -2.03,
+      "max_dd_pct": 3.0,
+      "r_medio": -0.254
+    },
+    "ULTIMO_ANIO": {
+      "operaciones": 7,
+      "win_rate": 42.9,
+      "profit_factor": 1.49,
+      "pnl_usd": 48.38,
+      "retorno_pct": 0.48,
+      "max_dd_pct": 0.49,
+      "r_medio": 0.286
+    },
+    "POR_ANIO": {
+      "2021": {
+        "operaciones": 3,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -78.39,
+        "retorno_pct": -0.78,
+        "max_dd_pct": 0.78,
+        "r_medio": -1.048
+      },
+      "2022": {
+        "operaciones": 3,
+        "win_rate": 66.7,
+        "profit_factor": 4.0,
+        "pnl_usd": 74.41,
+        "retorno_pct": 0.74,
+        "max_dd_pct": 0.25,
+        "r_medio": 1.0
+      },
+      "2023": {
+        "operaciones": 7,
+        "win_rate": 14.3,
+        "profit_factor": 0.33,
+        "pnl_usd": -99.77,
+        "retorno_pct": -1.0,
+        "max_dd_pct": 1.49,
+        "r_medio": -0.571
+      },
+      "2024": {
+        "operaciones": 6,
+        "win_rate": 0.0,
+        "profit_factor": 0.0,
+        "pnl_usd": -147.52,
+        "retorno_pct": -1.48,
+        "max_dd_pct": 1.48,
+        "r_medio": -1.0
+      },
+      "2025": {
+        "operaciones": 7,
+        "win_rate": 42.9,
+        "profit_factor": 1.5,
+        "pnl_usd": 48.38,
+        "retorno_pct": 0.48,
+        "max_dd_pct": 0.49,
+        "r_medio": 0.286
+      },
+      "2026": {
+        "operaciones": 6,
+        "win_rate": 33.3,
+        "profit_factor": 1.0,
+        "pnl_usd": -0.37,
+        "retorno_pct": -0.0,
+        "max_dd_pct": 0.49,
+        "r_medio": 0.0
+      }
+    },
+    "APRUEBA": false
+  }
+}
