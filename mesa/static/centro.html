@@ -266,7 +266,13 @@ td.motivo{color:var(--text-2);max-width:280px;overflow:hidden;text-overflow:elli
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font:10.5px var(--mono);color:var(--text-2);margin:8px 0 4px}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda svg{width:22px;height:12px;overflow:visible}
-.graf{position:relative;width:100%;height:270px}
+.graf{position:relative;width:100%;height:230px}
+.graf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+@media (max-width:900px){.graf-grid{grid-template-columns:1fr}}
+.graf-celda{border:1px solid var(--line);border-radius:8px;padding:8px 8px 4px;min-width:0}
+.graf-celda.activo{border-color:var(--line-2)}
+.graf-t{display:flex;align-items:baseline;gap:8px;font:600 11.5px var(--mono);color:var(--text);margin-bottom:2px}
+.graf-t .px{color:var(--text-2);font-weight:500} .graf-t .pos{margin-left:auto;font-size:10.5px;color:var(--text-2)}
 .graf svg{width:100%;height:100%;display:block;overflow:visible}
 .graf .grid line{stroke:#1d222a;stroke-width:1}
 .graf .eje text{fill:var(--text-3);font-size:10px;font-family:var(--mono)}
@@ -440,7 +446,8 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
     </div>
     <div class="tabpane on" id="t-graf" role="tabpanel">
       <div class="graf-cab">
-        <span class="lbl" id="g-titulo">BTCUSD · velas H4</span>
+        <span class="lbl" id="g-titulo">Los 4 instrumentos · velas H4</span>
+        <span class="muted" style="font-size:11px">Debajo de cada gráfico: puntuación de cada agente (COMPRA/VENTA, de 100)</span>
         <div class="filtros" role="group" aria-label="Temporalidad">
           <button class="fbtn" id="g-h4" aria-pressed="true">H4</button><button class="fbtn" id="g-h1" aria-pressed="false">H1</button>
         </div>
@@ -452,8 +459,8 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
         <span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" stroke="#f5a442" stroke-width="2"/></svg>EMA80</span>
         <span>▲▼ cruce EMA20/80</span>
       </div>
-      <div class="graf" id="graf"><div class="tooltip" id="g-tip" role="status"></div></div>
-      <details class="datos"><summary>Ver datos (últimas 15 velas)</summary><div id="g-tabla"></div></details>
+      <div class="graf-grid" id="graf-grid"></div>
+      <details class="datos"><summary id="g-tabla-t">Ver datos (últimas 15 velas)</summary><div id="g-tabla"></div></details>
     </div>
     <div class="tabpane" id="t-hist" role="tabpanel">
       <div class="tabla-scroll"><table><thead><tr><th>Hora</th><th>Acción</th><th>Conf.</th><th>Precio</th><th>Ejecución</th><th>Motivo</th></tr></thead><tbody id="historial"></tbody></table></div>
@@ -848,10 +855,12 @@ function pintarDecision(vivo){
   if(mot){ const m=el("div","nota"); m.textContent = "Motor: "+mot; p.append(m); }
 }
 
-function pintarVotos(c){
-  const box = $("dec-votos"); box.textContent = "";
+function pintarVotos(c, box){
+  box = box || $("dec-votos"); box.textContent = "";
   if(!c){ box.textContent = "Sin datos de votación en este ciclo."; return; }
-  if(!c.activo || c.votos==null){ box.append(el("div","nota", c.motivo || "Modo consenso apagado.")); return; }
+  if(c.votos==null){ box.append(el("div","nota", c.motivo || "Modo consenso apagado.")); return; }
+  if(c.estrategia_aplica) box.append(el("div","nota","La estrategia del instrumento dio señal; la votación es informativa."));
+  else if(!c.activo) box.append(el("div","nota","Modo consenso apagado: los agentes puntúan pero no operan por consenso."));
   const barra = (nombre, pts, color) => {
     const w = el("div"); const vb = el("div","vb"); const f = el("i"); f.style.width = Math.min(100,pts)+"%"; f.style.background = color;
     const t = el("b"); t.style.left = c.umbral+"%"; t.title = "mínimo "+c.umbral; vb.append(f,t);
@@ -961,7 +970,7 @@ function pintarCabecera(d){
   if(q && q.bid!=null){ const px=$("h-precio"); const dg=q.digitos??2; px.textContent = fmt(q.bid,dg);
     if(bidPrevio!=null && q.bid!==bidPrevio){ px.classList.remove("up","down"); void px.offsetWidth; px.classList.add(q.bid>bidPrevio?"up":"down"); setTimeout(()=>px.classList.remove("up","down"),900); }
     bidPrevio = q.bid; $("h-ask").textContent = "ask "+fmt(q.ask,dg)+" · spread "+fmt(q.spread,dg)+(symH==="BTCUSD"?" USD":""); }
-  if(symH !== symGraf){ symGraf = symH; grafico = null; cargarGrafico(); }
+  if(symH !== symGraf){ symGraf = symH; window.symGrafActivo = symH; dibujarGrafico(); }
   $("h-ultimo").textContent = v ? (hora(v.inicio,true)+(v.simulacro?" · SIM":"")) : (c && c.ultimo_ciclo ? c.ultimo_ciclo : "—");
   $("mapa-sub").textContent = !v ? "Esperando el primer ciclo…" : v.estado==="en_curso" ? "Ciclo en curso · los agentes están trabajando" :
      ("Resultado del ciclo de las "+hora(v.inicio)+" ("+hace(v.fin||v.inicio)+")"+(v.simulacro?" · simulacro":""));
@@ -1104,7 +1113,10 @@ async function refrescar(){
 }
 
 // ================= GRÁFICO DE VELAS (SVG propio, sin librerías) =================
-let grafico = null, tfSel = "H4", symGraf = "BTCUSD";
+const SIMS_DEF = ["BTCUSD","GOLD","US100Cash","EURUSD"];
+let graficos = {}, tfSel = "H4", symGraf = "BTCUSD";
+window.symGrafActivo = "BTCUSD";
+function simsGraf(){ const s = ultimo && ultimo.cuenta && ultimo.cuenta.simbolos; return (s && s.length) ? s : SIMS_DEF; }
 function fechaCorta(ms, tf){ const d=new Date(ms); return d.toLocaleString("es-SV",{timeZone:TZ, day:"2-digit", month:"short", ...(tf==="H1"?{hour:"2-digit"}:{})}); }
 function fechaLarga(ms){ return new Date(ms).toLocaleString("es-SV",{timeZone:TZ, weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"}); }
 function ticksBonitos(min, max, n){
@@ -1113,12 +1125,35 @@ function ticksBonitos(min, max, n){
   for(let v=Math.ceil(min/paso)*paso; v<=max; v+=paso) out.push(v);
   return out;
 }
+function celdaGraf(sym){
+  const grid = $("graf-grid"); let c = grid.querySelector(`[data-sym="${sym}"]`);
+  if(!c){ c = el("div","graf-celda"); c.dataset.sym = sym;
+    const tt = el("div","graf-t"); tt.append(el("span",null,sym), el("span","px",""), el("span","pos",""));
+    const box = el("div","graf"); const tip = el("div","tooltip"); tip.setAttribute("role","status"); box.append(tip);
+    c.append(tt, box); grid.append(c); }
+  return c;
+}
 function dibujarGrafico(){
-  const box = $("graf"); [...box.querySelectorAll("svg")].forEach(x=>x.remove());
-  const tip = $("g-tip"); tip.style.display = "none";
-  $("g-titulo").textContent = symGraf + " · velas " + tfSel + (grafico ? "" : " (sin datos aún)");
-  if(!grafico || !grafico[tfSel] || !grafico[tfSel].velas.length || !box.clientWidth) return;
-  const dgG = grafico.digitos ?? 2, dgEje = dgG > 3 ? dgG - 1 : 0;
+  const sims = simsGraf(), grid = $("graf-grid");
+  [...grid.children].forEach(ch=>{ if(!sims.includes(ch.dataset.sym)) ch.remove(); });
+  $("g-titulo").textContent = "Los " + sims.length + " instrumentos · velas " + tfSel;
+  sims.forEach(sym=>{ const c = celdaGraf(sym); grid.append(c); c.classList.toggle("activo", sym===symGraf);
+    dibujarUno(sym, c, graficos[sym]); });
+}
+function dibujarUno(symGraf, celda, grafico){
+  const box = celda.querySelector(".graf"); [...box.querySelectorAll("svg,.vacio")].forEach(x=>x.remove());
+  const tip = box.querySelector(".tooltip"); tip.style.display = "none";
+  const cc0 = ultimo && ultimo.cuenta, ins0 = cc0 && cc0.instrumentos ? cc0.instrumentos.find(i=>i.simbolo===symGraf) : null;
+  const npos = ((cc0 && cc0.posiciones) || []).filter(p=>(p.simbolo||"BTCUSD")===symGraf).length;
+  celda.querySelector(".px").textContent = ins0 && ins0.bid!=null ? window.fmt(ins0.bid, ins0.digitos??2) : "";
+  celda.querySelector(".pos").textContent = npos ? npos + (npos===1 ? " posición" : " posiciones") : "";
+  let vb = celda.querySelector(".votos"); if(!vb){ vb = el("div","votos"); celda.append(vb); }
+  const vt = ins0 && ins0.votos;
+  pintarVotos(vt || null, vb);
+  if(vt && vt.t) vb.append(el("div","nota","Puntuación del ciclo de las "+hora(vt.t)+(ins0.abierto===false?" · mercado cerrado":"")));
+  if(!grafico || !grafico[tfSel] || !grafico[tfSel].velas.length){ box.append(el("div","vacio muted","sin datos aún")); return; }
+  if(!box.clientWidth) return;
+  const dgG = grafico.digitos ?? 2, dgEje = dgG > 3 ? dgG - 1 : 0, fmt = (v)=>window.fmt(v, dgG);
   const V = grafico[tfSel].velas, C = grafico[tfSel].cruces || [];
   const cc = ultimo && ultimo.cuenta, insG = cc && cc.instrumentos ? cc.instrumentos.find(i=>i.simbolo===symGraf) : null;
   const c = insG ? {bid: insG.bid} : null, pos = ((cc && cc.posiciones) || []).filter(p=>(p.simbolo||"BTCUSD")===symGraf);
@@ -1184,15 +1219,18 @@ function dibujarGrafico(){
     const i=Math.max(0,Math.min(V.length-1,Math.floor((px-m.l)/paso))); mostrar(i, x(i)); });
   capa.addEventListener("pointerleave", ()=>{ tip.style.display="none"; cruz.setAttribute("visibility","hidden"); });
   box.prepend(svg);
+  if(symGraf !== window.symGrafActivo) return;
+  $("g-tabla-t").textContent = "Ver datos de " + symGraf + " (últimas 15 velas " + tfSel + ")";
   const t=el("table"), hd=el("tr"); ["Fecha","Apertura","Máx.","Mín.","Cierre","EMA20","EMA80"].forEach(h=>hd.append(el("th",null,h)));
   const th=el("thead"); th.append(hd); t.append(th); const tb=el("tbody");
   V.slice(-15).reverse().forEach(v=>{ const r=el("tr"); [fechaLarga(v[0]),fmt(v[1]),fmt(v[2]),fmt(v[3]),fmt(v[4]),v[5]==null?"—":fmt(v[5]),v[6]==null?"—":fmt(v[6])].forEach(c=>r.append(el("td","num",c))); tb.append(r); });
   t.append(tb); const gt=$("g-tabla"); gt.textContent=""; gt.append(t);
 }
 async function cargarGrafico(){
-  const pedido = symGraf;
-  try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(pedido),{cache:"no-store"}); const g = await r.json();
-    if(pedido === symGraf){ grafico = g; dibujarGrafico(); } }catch(e){}
+  await Promise.all(simsGraf().map(async sym=>{
+    try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(sym),{cache:"no-store"}); graficos[sym] = await r.json(); }catch(e){}
+  }));
+  dibujarGrafico();
 }
 function elegirTF(tf){ tfSel=tf; $("g-h4").setAttribute("aria-pressed", tf==="H4"); $("g-h1").setAttribute("aria-pressed", tf==="H1"); dibujarGrafico(); }
 $("g-h4").onclick=()=>elegirTF("H4"); $("g-h1").onclick=()=>elegirTF("H1");

@@ -231,7 +231,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             cons_info = {"activo": consenso_activo(s), "umbral": consenso.UMBRAL, "margen": consenso.MARGEN,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
                                     "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
-            if consenso_activo(s):
+            if True:                            # los agentes SIEMPRE puntúan (para el panel); operar sigue exigiendo consenso_activo
                 vs0 = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
                 lado0, fav0, con0 = consenso.puntuar(vs0)
                 comp = sum(x.puntos for x in vs0 if x.lado > 0)
@@ -249,6 +249,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     prop, origen, gatillo = pc, consenso.FAMILIA, "consenso de agentes (experimental)"
                 else:
                     prop.motivos = list(prop.motivos) + pc.motivos
+            if not simulacro:
+                _anotar_votos(est, sym, cons_info, estrategia_aplica=(origen not in (consenso.FAMILIA,) and prop.accion != "ESPERAR"))
             hubo = prop.accion != "ESPERAR"
             prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto,
                              veto_tendencia=origen not in ("F2", consenso.FAMILIA))
@@ -626,7 +628,7 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
             dep_i = f2.despliegue(sym)
             fila = {"simbolo": sym, "nombre": NOMBRE.get(sym, sym), "max_spread": tope_spread(s, sym),
                     "estrategia": dep_i.get("familia"), "estado_estrategia": dep_i["estado"],
-                    "ultimo": ultimos.get(sym)}
+                    "ultimo": ultimos.get(sym), "votos": (est.d.get("votos") or {}).get(sym)}
             try:
                 ti, inf = m.tick(), m.info()
                 fila.update(bid=ti.bid, ask=ti.ask, spread=round(ti.ask - ti.bid, inf.digits), digitos=inf.digits,
@@ -686,6 +688,14 @@ def _anotar(est: Estado, sym: str, fila: dict | None = None, estado: str | None 
     else:
         todos[sym] = {**(todos.get(sym) or {}), "t_estado": ahora, "estado": estado}
     est["instrumentos"] = todos
+
+
+def _anotar_votos(est: Estado, sym: str, cons_info: dict, estrategia_aplica: bool) -> None:
+    """Puntuación de cada agente por instrumento (último ciclo con mercado abierto), para el panel."""
+    todos = dict(est.d.get("votos", {}))
+    todos[sym] = {**cons_info, "t": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                  "estrategia_aplica": bool(estrategia_aplica)}
+    est["votos"] = todos
 
 
 def ciclo_mesa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
