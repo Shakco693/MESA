@@ -193,3 +193,24 @@ def test_ciclo_hecho_no_se_repite_y_fuera_de_horario():
     assert not toca_ciclo(s, _t(6, 0, 30), "")[0]
     assert not toca_ciclo(s, _t(23, 0, 30), "")[0]
     assert toca_ciclo(s, _t(22, 0, 30), "")[0]
+
+
+# ------------------------------------------------------------------ alertas
+from mesa.runner import Alertas  # noqa: E402
+
+
+def test_corte_breve_no_alarma():
+    a = Alertas(gracia=600, pausa=3600)
+    assert a.error("IPC send failed", 0) is None
+    assert a.error("IPC send failed", 300) is None
+    assert a.ok(330) is None                      # se recuperó solo: silencio total
+
+
+def test_corte_largo_avisa_una_vez_y_recupera():
+    a = Alertas(gracia=600, pausa=3600)
+    a.error("x", 0)
+    m = a.error("x", 600)
+    assert m and "10 min" in m
+    assert a.error("x", 900) is None              # no repite dentro de la pausa
+    assert "recuperada" in a.ok(1000)
+    assert a.ok(1005) is None

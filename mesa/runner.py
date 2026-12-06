@@ -148,17 +148,49 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
 
 
 # --------------------------------------------------------------- servicio
+class Alertas:
+    """Evita alarmas por cortes breves: solo avisa si el error dura más de `gracia` s (y máx. 1 vez por `pausa` s).
+    Si hubo aviso, al recuperarse manda un mensaje de recuperación."""
+
+    def __init__(self, gracia: float = 600, pausa: float = 3600):
+        self.gracia, self.pausa = gracia, pausa
+        self.desde: float | None = None
+        self.avisado = False
+        self.ultimo_aviso = -1e18
+
+    def error(self, msg: str, ahora: float) -> str | None:
+        if self.desde is None:
+            self.desde = ahora
+        if ahora - self.desde >= self.gracia and ahora - self.ultimo_aviso >= self.pausa:
+            self.ultimo_aviso, self.avisado = ahora, True
+            return f"⚠️ Mesa BTC: error desde hace {int((ahora - self.desde) // 60)} min: {msg[:300]}"
+        return None
+
+    def ok(self, ahora: float) -> str | None:
+        if self.desde is None:
+            return None
+        msg = f"✅ Mesa BTC recuperada tras {int((ahora - self.desde) // 60)} min." if self.avisado else None
+        self.desde, self.avisado = None, False
+        return msg
+
+
 def servicio(s) -> None:
     est = Estado(s.data_dir / "state.json")
     tg = Telegram(s.tg_token, s.tg_chat_id)
     mt: MT5 | None = None
-    ultimo_error_aviso = 0.0
+    alertas = Alertas()
+    intentado = ""          # hora cuyo ciclo falló al menos una vez
+    omitido_avisado = ""
     tg.enviar(f"🏦 Mesa BTC iniciada. MODO={s.modo}. Ciclos cada hora {s.hora_inicio}:00–{s.hora_fin}:00 (El Salvador)."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
+        toca, clave = False, ""
         try:
             ahora = datetime.now(timezone.utc)
             toca, clave = toca_ciclo(s, ahora, est["ultimo_ciclo"])
+            if not toca and intentado == clave and est["ultimo_ciclo"] != clave and omitido_avisado != clave:
+                omitido_avisado = clave           # pasó la ventana de reintento sin éxito
+                tg.enviar(f"⚠️ Mesa BTC: ciclo de las {clave[-2:]}:00 omitido (MT5 no respondió en 15 min).")
             if mt is None or (toca and not mt.viva()):
                 log.info("Conectando con MT5...")
                 mt = MT5(s)
@@ -172,14 +204,19 @@ def servicio(s) -> None:
                     est["tg_offset"] = off
                 for c in cmds:
                     tg.enviar(procesar_comando(c, s, mt, est))
+            aviso = alertas.ok(time.time())
+            if aviso:
+                tg.enviar(aviso)
         except KeyboardInterrupt:
             raise
         except Exception as e:
             log.exception("Error en servicio: %s", e)
+            if toca:
+                intentado = clave
             if isinstance(e, MT5Error):
                 mt = None          # reconectar en la próxima vuelta; el ciclo se reintenta hasta el minuto 15
                 time.sleep(25)
-            if time.time() - ultimo_error_aviso > 3600:
-                ultimo_error_aviso = time.time()
-                tg.enviar(f"⚠️ Mesa BTC error: {str(e)[:300]}")
+            aviso = alertas.error(str(e), time.time())
+            if aviso:
+                tg.enviar(aviso)
         time.sleep(5)
