@@ -74,3 +74,26 @@ def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
     if stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct):
         return False, f"stop diario: PnL hoy {c.pnl_hoy:.2f} <= -{lim.stop_diario_pct}%"
     return True, "ok"
+
+
+def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
+    """SOLO PARA MOSTRAR: cada filtro duro con su resultado, en el mismo orden y con las mismas condiciones
+    que `puede_operar` (que sigue siendo la única que decide). Un test garantiza que ambos coinciden."""
+    demo_ok = not (c.modo == "demo" and not c.cuenta_demo) and not (not c.cuenta_demo and c.modo != "real")
+    return [
+        {"filtro": "Modo permite operar", "ok": c.modo in ("demo", "real"), "detalle": f"MODO={c.modo}"},
+        {"filtro": "Cuenta compatible con el modo", "ok": demo_ok,
+         "detalle": f"cuenta {'DEMO' if c.cuenta_demo else 'REAL'} · modo {c.modo}"},
+        {"filtro": "Órdenes no pausadas", "ok": not c.pausado, "detalle": "pausado" if c.pausado else "activo"},
+        {"filtro": "Orden con SL y TP", "ok": c.tiene_sl_tp, "detalle": "sí" if c.tiene_sl_tp else "no"},
+        {"filtro": f"Confianza ≥ {lim.min_confianza}", "ok": c.confianza >= lim.min_confianza,
+         "detalle": str(c.confianza)},
+        {"filtro": f"Spread ≤ {lim.max_spread_usd:.0f} USD", "ok": c.spread_usd <= lim.max_spread_usd,
+         "detalle": f"{c.spread_usd:.0f} USD"},
+        {"filtro": f"Posiciones propias < {lim.max_posiciones}", "ok": c.posiciones_propias < lim.max_posiciones,
+         "detalle": str(c.posiciones_propias)},
+        {"filtro": f"Operaciones hoy < {lim.max_ops_dia}", "ok": c.ops_hoy < lim.max_ops_dia, "detalle": str(c.ops_hoy)},
+        {"filtro": f"Stop diario −{lim.stop_diario_pct}% no alcanzado",
+         "ok": not stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct),
+         "detalle": f"PnL hoy {c.pnl_hoy:+.2f}"},
+    ]

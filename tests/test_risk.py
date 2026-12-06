@@ -85,3 +85,21 @@ def test_stop_diario():
 
 def test_limites_personalizados():
     assert not puede_operar(ctx(confianza=75), Limites(min_confianza=80))[0]
+
+
+# ------------------------------------------------ filtros para el panel
+import itertools  # noqa: E402
+
+from mesa.risk import evaluar_filtros  # noqa: E402
+
+
+def test_evaluar_filtros_coincide_con_puede_operar():
+    """El panel nunca puede mostrar 'todo verde' si el motor bloquea, ni al revés."""
+    variantes = dict(modo=["solo_senales", "demo", "real"], cuenta_demo=[True, False], pausado=[False, True],
+                     confianza=[69, 70], spread_usd=[80.0, 80.5], posiciones_propias=[0, 1], ops_hoy=[2, 3],
+                     pnl_hoy=[-99.0, -100.0], tiene_sl_tp=[True, False])
+    claves = list(variantes)
+    for combo in itertools.product(*variantes.values()):
+        c = ctx(**dict(zip(claves, combo)))
+        filtros = evaluar_filtros(c)
+        assert all(f["ok"] for f in filtros) == puede_operar(c)[0], dict(zip(claves, combo))
