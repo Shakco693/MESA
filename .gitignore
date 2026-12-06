@@ -13,3 +13,4 @@ data/panel.json
 data/eventos.jsonl
 data/orden_panel.json
 data/*.tmp
+data/grafico.json

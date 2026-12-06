@@ -265,6 +265,36 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     return d
 
 
+def datos_grafico(mt: MT5, n: int = 120) -> dict:
+    """Velas H1/H4 cerradas + vela en curso, EMA20/80 y cruces, para el gráfico del panel (tiempos en ms UTC)."""
+    import pandas as pd
+    from .indicators import ema as _ema
+    from .mt5_client import TZ_SERVER
+
+    out = {}
+    for tf in ("H4", "H1"):
+        df = mt.velas(tf, VENTANA[tf])
+        e20, e80 = _ema(df["close"], 20), _ema(df["close"], 80)
+        diff = (e20 - e80).to_numpy()
+        utc = df.index.tz_localize(TZ_SERVER, ambiguous="NaT", nonexistent="shift_forward").tz_convert("UTC")
+        ms = utc.as_unit("ms").asi8.tolist()
+        velas, cruces = [], []
+        ini = max(0, len(df) - n)
+        for i in range(ini, len(df)):
+            if ms[i] is None or pd.isna(utc[i]):
+                continue
+            velas.append([ms[i], round(float(df["open"].iloc[i]), 2), round(float(df["high"].iloc[i]), 2),
+                          round(float(df["low"].iloc[i]), 2), round(float(df["close"].iloc[i]), 2),
+                          None if pd.isna(e20.iloc[i]) else round(float(e20.iloc[i]), 2),
+                          None if pd.isna(e80.iloc[i]) else round(float(e80.iloc[i]), 2)])
+            if i > 0 and not (pd.isna(diff[i]) or pd.isna(diff[i - 1])) and (diff[i] > 0) != (diff[i - 1] > 0):
+                cruces.append({"t": ms[i], "lado": "alcista" if diff[i] > 0 else "bajista",
+                               "precio": round(float(df["close"].iloc[i]), 2)})
+        out[tf] = {"velas": velas, "cruces": cruces}
+    out["generado"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return out
+
+
 class Alertas:
     """Evita alarmas por cortes breves: solo avisa si el error dura más de `gracia` s (y máx. 1 vez por `pausa` s).
     Si hubo aviso, al recuperarse manda un mensaje de recuperación."""
@@ -299,6 +329,7 @@ def servicio(s) -> None:
     intentado = ""          # hora cuyo ciclo falló al menos una vez
     omitido_avisado = ""
     ultima_foto = 0.0
+    ultimo_grafico = 0.0
     recortar_eventos(s.data_dir / "eventos.jsonl")
     from .panel import iniciar_en_hilo, tomar_orden
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
@@ -328,6 +359,12 @@ def servicio(s) -> None:
             elif orden in ("pausa", "reanudar"):
                 tg.enviar(procesar_comando("/" + orden, s, mt, est) + " (desde el panel)")
                 ultima_foto = 0.0
+            if mt is not None and time.time() - ultimo_grafico >= 60:
+                ultimo_grafico = time.time()
+                try:
+                    escribir_json(s.data_dir / "grafico.json", datos_grafico(mt))
+                except Exception as e:
+                    log.warning("Gráfico no actualizado: %s", e)
             if time.time() - ultima_foto >= 10:
                 escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
                 ultima_foto = time.time()
