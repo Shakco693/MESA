@@ -29,12 +29,23 @@ class MT5:
             kw["path"] = self.s.mt5_path
         if self.s.mt5_login:
             kw.update(login=self.s.mt5_login, password=self.s.mt5_password, server=self.s.mt5_server)
+        try:
+            self.mt5.shutdown()        # suelta una conexión IPC rota (p. ej. si el terminal se reinició)
+        except Exception:
+            pass
         if not self.mt5.initialize(**kw):
             raise MT5Error(f"initialize: {self.mt5.last_error()}")
         if not self.mt5.symbol_select(self.s.symbol, True):
             raise MT5Error(f"symbol_select {self.s.symbol}: {self.mt5.last_error()}")
         a = self.cuenta()
         log.info("MT5 conectado: cuenta %s %s demo=%s balance=%.2f", a.login, a.server, self.es_demo(), a.balance)
+
+    def viva(self) -> bool:
+        """True si el terminal responde por IPC."""
+        try:
+            return self.mt5.terminal_info() is not None and self.mt5.account_info() is not None
+        except Exception:
+            return False
 
     def cerrar_conexion(self) -> None:
         self.mt5.shutdown()

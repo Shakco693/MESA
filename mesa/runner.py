@@ -27,6 +27,20 @@ def en_horario(s, ahora: datetime) -> bool:
     return s.hora_inicio <= loc.hour <= s.hora_fin
 
 
+VENTANA_REINTENTO_MIN = 15    # si el ciclo falla, se reintenta hasta el minuto 15 de esa hora
+
+
+def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
+    """¿Corresponde ejecutar el ciclo de esta hora? Devuelve (sí/no, clave de la hora)."""
+    loc = ahora.astimezone(ZoneInfo(s.tz_local))
+    clave = loc.strftime("%Y-%m-%d %H")
+    if ultimo == clave or not en_horario(s, ahora):
+        return False, clave
+    if loc.minute == 0 and loc.second < 20:       # dar tiempo a que cierre la vela H1
+        return False, clave
+    return loc.minute < VENTANA_REINTENTO_MIN, clave
+
+
 def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None) -> dict:
     ahora = ahora or datetime.now(timezone.utc)
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
@@ -143,15 +157,15 @@ def servicio(s) -> None:
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
         try:
-            if mt is None:
+            ahora = datetime.now(timezone.utc)
+            toca, clave = toca_ciclo(s, ahora, est["ultimo_ciclo"])
+            if mt is None or (toca and not mt.viva()):
+                log.info("Conectando con MT5...")
                 mt = MT5(s)
                 mt.conectar()
-            ahora = datetime.now(timezone.utc)
-            loc = ahora.astimezone(ZoneInfo(s.tz_local))
-            clave = loc.strftime("%Y-%m-%d %H")
-            if loc.minute == 0 and loc.second >= 20 and en_horario(s, ahora) and est["ultimo_ciclo"] != clave:
-                est["ultimo_ciclo"] = clave
+            if toca:
                 ciclo(s, mt, tg, est, ahora)
+                est["ultimo_ciclo"] = clave      # solo se marca si el ciclo terminó bien
             if s.tg_comandos and tg.activo:
                 cmds, off = tg.leer_comandos(est["tg_offset"])
                 if off != est["tg_offset"]:
@@ -163,7 +177,8 @@ def servicio(s) -> None:
         except Exception as e:
             log.exception("Error en servicio: %s", e)
             if isinstance(e, MT5Error):
-                mt = None          # reconectar en la próxima vuelta
+                mt = None          # reconectar en la próxima vuelta; el ciclo se reintenta hasta el minuto 15
+                time.sleep(25)
             if time.time() - ultimo_error_aviso > 3600:
                 ultimo_error_aviso = time.time()
                 tg.enviar(f"⚠️ Mesa BTC error: {str(e)[:300]}")

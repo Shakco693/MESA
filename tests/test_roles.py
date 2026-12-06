@@ -161,3 +161,35 @@ def test_csv_incluye_esperar(tmp_path):
     registrar(p, {"accion": "COMPRA", "extra_ignorado": 1})
     lineas = p.read_text(encoding="utf-8").splitlines()
     assert lineas[0].split(",") == COLUMNAS and len(lineas) == 3 and "ESPERAR" in lineas[1]
+
+
+# ---------------------------------------------------------- horario/reintento
+from mesa.runner import toca_ciclo  # noqa: E402
+
+
+def _t(h, m, s_=0):
+    # hora El Salvador = UTC-6
+    return datetime(2026, 12, 5, h + 6, m, s_, tzinfo=timezone.utc) if h + 6 < 24 else \
+        datetime(2026, 12, 6, h + 6 - 24, m, s_, tzinfo=timezone.utc)
+
+
+def test_toca_ciclo_en_punto_tras_20s():
+    s = settings()
+    assert toca_ciclo(s, _t(13, 0, 10), "")[0] is False
+    ok, clave = toca_ciclo(s, _t(13, 0, 25), "")
+    assert ok and clave == "2026-12-05 13"
+
+
+def test_ciclo_fallido_se_reintenta_hasta_min_15():
+    s = settings()
+    assert toca_ciclo(s, _t(21, 3), "2026-12-05 20")[0]      # 21:00 falló -> 21:03 reintenta
+    assert toca_ciclo(s, _t(21, 14, 59), "2026-12-05 20")[0]
+    assert not toca_ciclo(s, _t(21, 15), "2026-12-05 20")[0]  # pasada la ventana, se salta
+
+
+def test_ciclo_hecho_no_se_repite_y_fuera_de_horario():
+    s = settings()
+    assert not toca_ciclo(s, _t(21, 2), "2026-12-05 21")[0]
+    assert not toca_ciclo(s, _t(6, 0, 30), "")[0]
+    assert not toca_ciclo(s, _t(23, 0, 30), "")[0]
+    assert toca_ciclo(s, _t(22, 0, 30), "")[0]
