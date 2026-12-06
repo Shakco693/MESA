@@ -1,0 +1,319 @@
+{
+  "anios_planos_bajistas": [
+    2018,
+    2021,
+    2022
+  ],
+  "candidatos": {
+    "F0 control: cruce EMA20/80 H4, SL1.5/TP3 ATR": {
+      "IS": {
+        "n": 136,
+        "pf": 0.7,
+        "r_medio": -0.233,
+        "t": -2.0,
+        "dd_r": 40.3,
+        "win": 28.7,
+        "total_r": -31.6
+      },
+      "IS_largos": {
+        "n": 67,
+        "pf": 0.65,
+        "r_medio": -0.286,
+        "t": -1.72,
+        "dd_r": 23.5,
+        "win": 29.9,
+        "total_r": -19.1
+      },
+      "IS_cortos": {
+        "n": 69,
+        "pf": 0.75,
+        "r_medio": -0.181,
+        "t": -1.11,
+        "dd_r": 18.4,
+        "win": 27.5,
+        "total_r": -12.5
+      },
+      "IS_por_anio": {
+        "2016": 0.493,
+        "2017": 0.014,
+        "2018": -0.349,
+        "2019": -0.304,
+        "2020": -0.37,
+        "2021": -0.158,
+        "2022": -0.182
+      },
+      "R_anios_planos": -0.234,
+      "vecindad_pf": {
+        "0.75": 0.72,
+        "1.25": 0.74
+      },
+      "pf_costes_x1.5": 0.66,
+      "criterios_IS": {
+        "1 n>=60": true,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    },
+    "F1 Donchian D1 20/10, stop 2 ATR20": {
+      "IS": {
+        "n": 47,
+        "pf": 0.4,
+        "r_medio": -0.413,
+        "t": -2.3,
+        "dd_r": 21.2,
+        "win": 23.4,
+        "total_r": -19.4
+      },
+      "IS_largos": {
+        "n": 24,
+        "pf": 0.46,
+        "r_medio": -0.391,
+        "t": -1.31,
+        "dd_r": 10.9,
+        "win": 20.8,
+        "total_r": -9.4
+      },
+      "IS_cortos": {
+        "n": 23,
+        "pf": 0.32,
+        "r_medio": -0.437,
+        "t": -2.17,
+        "dd_r": 10.8,
+        "win": 26.1,
+        "total_r": -10.0
+      },
+      "IS_por_anio": {
+        "2016": -1.003,
+        "2017": -0.754,
+        "2018": -0.231,
+        "2019": 0.041,
+        "2020": -0.598,
+        "2021": -0.548,
+        "2022": -0.159
+      },
+      "R_anios_planos": -0.33,
+      "vecindad_pf": {
+        "0.75": 0.71,
+        "1.25": 0.44
+      },
+      "pf_costes_x1.5": 0.24,
+      "criterios_IS": {
+        "1 n>=60": false,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    },
+    "F2 EMA50/200 D1 + chandelier 3 ATR22": {
+      "IS": {
+        "n": 28,
+        "pf": 0.89,
+        "r_medio": -0.044,
+        "t": -0.24,
+        "dd_r": 5.9,
+        "win": 35.7,
+        "total_r": -1.2
+      },
+      "IS_largos": {
+        "n": 19,
+        "pf": 0.94,
+        "r_medio": -0.025,
+        "t": -0.11,
+        "dd_r": 3.7,
+        "win": 36.8,
+        "total_r": -0.5
+      },
+      "IS_cortos": {
+        "n": 9,
+        "pf": 0.81,
+        "r_medio": -0.086,
+        "t": -0.26,
+        "dd_r": 4.0,
+        "win": 33.3,
+        "total_r": -0.8
+      },
+      "IS_por_anio": {
+        "2017": -0.291,
+        "2018": -0.147,
+        "2019": 0.379,
+        "2020": 0.318,
+        "2021": -0.646,
+        "2022": 0.093
+      },
+      "R_anios_planos": -0.259,
+      "vecindad_pf": {
+        "0.75": 0.97,
+        "1.25": 0.99
+      },
+      "pf_costes_x1.5": 0.64,
+      "criterios_IS": {
+        "1 n>=60": false,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    },
+    "F3 RSI2 H4 a favor de EMA200, stop 2 ATR": {
+      "IS": {
+        "n": 436,
+        "pf": 0.56,
+        "r_medio": -0.139,
+        "t": -4.84,
+        "dd_r": 62.2,
+        "win": 53.4,
+        "total_r": -60.8
+      },
+      "IS_largos": {
+        "n": 234,
+        "pf": 0.4,
+        "r_medio": -0.209,
+        "t": -5.37,
+        "dd_r": 49.5,
+        "win": 47.9,
+        "total_r": -48.9
+      },
+      "IS_cortos": {
+        "n": 202,
+        "pf": 0.78,
+        "r_medio": -0.059,
+        "t": -1.39,
+        "dd_r": 15.8,
+        "win": 59.9,
+        "total_r": -11.9
+      },
+      "IS_por_anio": {
+        "2016": -0.002,
+        "2017": -0.161,
+        "2018": -0.126,
+        "2019": -0.069,
+        "2020": -0.28,
+        "2021": -0.142,
+        "2022": -0.082
+      },
+      "R_anios_planos": -0.117,
+      "vecindad_pf": {
+        "0.75": 0.61,
+        "1.25": 0.58
+      },
+      "pf_costes_x1.5": 0.48,
+      "criterios_IS": {
+        "1 n>=60": true,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    },
+    "F4 RSI2 D1 a favor de SMA200, stop 2.5 ATR": {
+      "IS": {
+        "n": 53,
+        "pf": 0.68,
+        "r_medio": -0.076,
+        "t": -1.07,
+        "dd_r": 4.4,
+        "win": 52.8,
+        "total_r": -4.0
+      },
+      "IS_largos": {
+        "n": 34,
+        "pf": 0.63,
+        "r_medio": -0.1,
+        "t": -1.03,
+        "dd_r": 3.7,
+        "win": 47.1,
+        "total_r": -3.4
+      },
+      "IS_cortos": {
+        "n": 19,
+        "pf": 0.81,
+        "r_medio": -0.032,
+        "t": -0.34,
+        "dd_r": 1.5,
+        "win": 63.2,
+        "total_r": -0.6
+      },
+      "IS_por_anio": {
+        "2017": -0.492,
+        "2018": -0.005,
+        "2019": -0.007,
+        "2020": 0.037,
+        "2021": -0.062,
+        "2022": -0.199
+      },
+      "R_anios_planos": -0.083,
+      "vecindad_pf": {
+        "0.75": 0.47,
+        "1.25": 0.89
+      },
+      "pf_costes_x1.5": 0.57,
+      "criterios_IS": {
+        "1 n>=60": false,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    },
+    "F5 ruptura rango asiático 01-09h, TP 1.5R, cierre 22h": {
+      "IS": {
+        "n": 908,
+        "pf": 0.91,
+        "r_medio": -0.035,
+        "t": -1.19,
+        "dd_r": 40.2,
+        "win": 43.6,
+        "total_r": -32.0
+      },
+      "IS_largos": {
+        "n": 476,
+        "pf": 0.87,
+        "r_medio": -0.053,
+        "t": -1.33,
+        "dd_r": 34.1,
+        "win": 43.1,
+        "total_r": -25.1
+      },
+      "IS_cortos": {
+        "n": 432,
+        "pf": 0.96,
+        "r_medio": -0.016,
+        "t": -0.36,
+        "dd_r": 31.3,
+        "win": 44.2,
+        "total_r": -6.9
+      },
+      "IS_por_anio": {
+        "2016": -0.147,
+        "2017": -0.026,
+        "2018": -0.069,
+        "2019": -0.098,
+        "2020": 0.074,
+        "2021": -0.055,
+        "2022": -0.006
+      },
+      "R_anios_planos": -0.044,
+      "vecindad_pf": {
+        "0.75": 0.91,
+        "1.25": 0.91
+      },
+      "pf_costes_x1.5": 0.82,
+      "criterios_IS": {
+        "1 n>=60": true,
+        "2 PF>=1.2 y t>=2.3": false,
+        "3 R>=0 en años planos/bajistas": "False",
+        "4 vecindad PF>=1.0": false,
+        "5 costes x1.5 PF>=1.05": false
+      },
+      "aprueba_IS": false
+    }
+  }
+}
