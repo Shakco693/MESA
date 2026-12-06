@@ -7,11 +7,12 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from . import news, sentiment
+from .bitacora import Bitacora, escribir_json, recortar_eventos
 from .boss import Decision, decidir
 from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error
 from .risk import Contexto, Limites, lotes, puede_operar
-from .strategy import VENTANA, Params, analizar
+from .strategy import VENTANA, Params, esceptico, graficos, proponer, radar
 from .telegram import Telegram, formatear_senal
 
 log = logging.getLogger("mesa.runner")
@@ -41,73 +42,147 @@ def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
     return loc.minute < VENTANA_REINTENTO_MIN, clave
 
 
-def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None) -> dict:
+def _tend(t: int) -> str:
+    return {1: "alcista ▲", -1: "bajista ▼", 0: "lateral ◆"}[t]
+
+
+def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
+          pausa_visual: float = 0.0) -> dict:
+    """Un ciclo de los 6 agentes. `simulacro=True`: analiza igual pero NUNCA abre órdenes ni envía Telegram."""
     ahora = ahora or datetime.now(timezone.utc)
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
-    fila = {"ts_utc": ahora.isoformat(timespec="seconds"), "ts_local": loc.isoformat(timespec="seconds"), "modo": s.modo}
-
-    # Roles 1, 4, 5 (deterministas)
-    h1, h4, d1 = mt.velas("H1", VENTANA["H1"]), mt.velas("H4", VENTANA["H4"]), mt.velas("D1", VENTANA["D1"])
-    spread = mt.spread_usd()
-    prop = analizar(h1, h4, d1, spread, PARAMS, s.max_spread_usd, s.min_rr)
-    # Roles 2 y 3 (datos públicos + LLM opcional). Si fallan, el ciclo sigue.
+    fila = {"ts_utc": ahora.isoformat(timespec="seconds"), "ts_local": loc.isoformat(timespec="seconds"),
+            "modo": s.modo + ("/simulacro" if simulacro else "")}
+    bit = Bitacora(s.data_dir, simulacro=simulacro, pausa_visual=pausa_visual)
     try:
-        inf_n = news.analizar(s, ahora)
-    except Exception as e:
-        log.warning("Noticias falló: %s", e)
-        inf_n = news.InformeNoticias(resumen="noticias no disponibles")
-    try:
-        inf_s = sentiment.analizar(s)
-    except Exception as e:
-        log.warning("Sentimiento falló: %s", e)
-        inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
-    # Rol 6
-    dec: Decision = decidir(prop, inf_n, inf_s, spread, s)
-
-    r = prop.radar
-    demo = mt.es_demo()
-    fila.update({
-        "cuenta_demo": demo, "precio": round(r.precio, 2), "spread_usd": round(spread, 2),
-        "atr_h1": round(r.atr, 2), "atr_h4": round(r.atr_h4, 2), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
-        "tend_d1": r.tend_d1, "ema_h4": r.ema_h4, "cruce_h4": r.cruce_h4, "accion": dec.accion,
-        "entrada": round(dec.entrada, 2), "sl": round(dec.sl, 2), "tp": round(dec.tp, 2), "rr": dec.rr,
-        "confianza": dec.confianza, "confianza_det": dec.confianza_det, "llm": dec.llm,
-        "vetos": " | ".join(dec.vetos), "noticias_alto_impacto": inf_n.alto_impacto,
-        "fng": inf_s.fng, "funding": inf_s.funding, "motivo": dec.motivo, "ejecutada": False,
-    })
-
-    if dec.accion in ("COMPRA", "VENTA"):
-        lado = 1 if dec.accion == "COMPRA" else -1
-        info, cuenta = mt.info(), mt.cuenta()
-        d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
-        vol = lotes(cuenta.balance, s.riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
-                    info.volume_min, info.volume_step, info.volume_max)
-        riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
-        dia = mt.resumen_dia(loc.date())
-        ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
-                       spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()), ops_hoy=dia["ops_hoy"],
-                       pnl_hoy=dia["pnl_hoy"], balance_inicio_dia=dia["balance_inicio_dia"],
-                       tiene_sl_tp=d_sl > 0 and d_tp > 0)
-        ok, motivo = puede_operar(ctx, limites(s))
-        if ok and vol <= 0:
-            ok, motivo = False, "el lote mínimo excede el riesgo permitido"
-        ejecucion = f"NO ejecutada ({motivo})"
-        if ok:
+        # 1 Radar
+        with bit.rol("radar") as b:
+            h1, h4, d1 = mt.velas("H1", VENTANA["H1"]), mt.velas("H4", VENTANA["H4"]), mt.velas("D1", VENTANA["D1"])
+            spread = mt.spread_usd()
+            r = radar(h1, h4, d1, PARAMS)
+            b["resumen"] = f"BTC {r.precio:,.0f} · H4 {_tend(r.tend_h4)}"
+            b["lineas"] = [f"Precio {r.precio:,.2f} | spread {spread:.0f} USD",
+                           f"ATR H1 {r.atr:,.0f} | ATR H4 {r.atr_h4:,.0f}",
+                           f"Tendencia H1 {_tend(r.tend_h1)} · H4 {_tend(r.tend_h4)} · D1 {_tend(r.tend_d1)}",
+                           f"EMA20/80 H4: {'rápida arriba' if r.ema_h4 > 0 else 'rápida abajo'}"
+                           + (f" · ¡CRUCE {'alcista' if r.cruce_h4 > 0 else 'bajista'}!" if r.cruce_h4 else " · sin cruce")]
+            if r.cruce_h4:
+                b["estado_final"] = "alerta"
+        # 2 Noticias
+        with bit.rol("noticias") as b:
             try:
-                res = mt.abrir(lado, vol, d_sl, d_tp)
-                fila.update(ticket=res["ticket"], ejecutada=True)
-                ejecucion = f"ORDEN ABIERTA ticket {res['ticket']} @ {res['precio']:,.2f} SL {res['sl']:,.2f} TP {res['tp']:,.2f}"
-            except MT5Error as e:
-                motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
-        fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
-        msg_id = tg.enviar(formatear_senal(dec, s.symbol, riesgo_usd, vol, s.modo, ejecucion, inf_n.resumen, inf_s.resumen))
-        fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
-    else:
-        fila["motivo_ejecucion"] = "ESPERAR"
+                inf_n = news.analizar(s, ahora)
+            except Exception as e:
+                log.warning("Noticias falló: %s", e)
+                inf_n = news.InformeNoticias(resumen="noticias no disponibles")
+            b["resumen"] = ("⚠ ALTO IMPACTO: " + inf_n.motivo_impacto[:90]) if inf_n.alto_impacto else \
+                f"{len(inf_n.titulares)} titulares en 6h, nada de alto impacto"
+            b["lineas"] = [f"[{t.fuente}] {t.titulo[:110]}" for t in inf_n.titulares[:6]] or ["sin titulares"]
+            b["lineas"].append(f"Clasificación: {inf_n.fuente_clasificacion}")
+            if inf_n.alto_impacto:
+                b["estado_final"] = "alerta"
+        # 3 Sentimiento
+        with bit.rol("sentimiento") as b:
+            try:
+                inf_s = sentiment.analizar(s)
+            except Exception as e:
+                log.warning("Sentimiento falló: %s", e)
+                inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
+            b["resumen"] = inf_s.resumen
+            b["lineas"] = [f"Fear & Greed: {inf_s.fng if inf_s.fng is not None else '—'} {inf_s.fng_texto}",
+                           f"Funding BTCUSDT: {inf_s.funding*100:.4f}% ({inf_s.funding_fuente})" if inf_s.funding is not None
+                           else "Funding: sin datos"]
+            if inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80):
+                b["estado_final"] = "alerta"
+                b["lineas"].append("Sentimiento extremo: penaliza operar con la multitud")
+        # 4 Gráficos
+        with bit.rol("graficos") as b:
+            g = graficos(h1, PARAMS)
+            b["resumen"] = {1: "ruptura alcista", -1: "ruptura bajista", 0: "dentro del canal"}[g.ruptura] + \
+                f" · estructura {_tend(g.estructura)}"
+            b["lineas"] = [f"Donchian{PARAMS.donchian_n}: {g.dc_bajo:,.0f} – {g.dc_alto:,.0f}",
+                           f"Bollinger: {g.bb_inf:,.0f} – {g.bb_sup:,.0f}" + (" (expansión)" if g.bb_expansion else ""),
+                           f"Soporte {g.soporte:,.0f} | Resistencia {g.resistencia:,.0f}"]
+        # 5 Escéptico
+        with bit.rol("esceptico") as b:
+            prop = proponer(r, g, PARAMS)
+            hubo = prop.accion != "ESPERAR"
+            prop = esceptico(prop, spread, s.max_spread_usd, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto)
+            chequeos = [f"{'✔' if spread <= s.max_spread_usd else '✘'} spread {spread:.0f} ≤ {s.max_spread_usd:.0f}",
+                        f"{'✘' if inf_n.alto_impacto else '✔'} sin noticia de alto impacto"]
+            if hubo:
+                chequeos += [f"{'✘' if any('tendencia' in v for v in prop.vetos) else '✔'} a favor de tendencia H4/D1",
+                             f"{'✘' if any('R:R' in v for v in prop.vetos) else '✔'} R:R efectivo {prop.rr} ≥ {s.min_rr}"]
+                b["resumen"] = ("VETO: " + "; ".join(prop.vetos)) if prop.vetos else f"Propuesta aceptada (conf {prop.confianza})"
+                b["estado_final"] = "veto" if prop.vetos else "listo"
+            else:
+                b["resumen"] = "Nada que objetar: no hay propuesta (sin gatillo)"
+            b["lineas"] = chequeos + [m for m in prop.motivos[:4]]
+        # 6 Jefe (+ filtros duros y ejecución)
+        with bit.rol("jefe") as b:
+            dec: Decision = decidir(prop, inf_n, inf_s, spread, s)
+            demo = mt.es_demo()
+            fila.update({
+                "cuenta_demo": demo, "precio": round(r.precio, 2), "spread_usd": round(spread, 2),
+                "atr_h1": round(r.atr, 2), "atr_h4": round(r.atr_h4, 2), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
+                "tend_d1": r.tend_d1, "ema_h4": r.ema_h4, "cruce_h4": r.cruce_h4, "accion": dec.accion,
+                "entrada": round(dec.entrada, 2), "sl": round(dec.sl, 2), "tp": round(dec.tp, 2), "rr": dec.rr,
+                "confianza": dec.confianza, "confianza_det": dec.confianza_det, "llm": dec.llm,
+                "vetos": " | ".join(dec.vetos), "noticias_alto_impacto": inf_n.alto_impacto,
+                "fng": inf_s.fng, "funding": inf_s.funding, "motivo": dec.motivo, "ejecutada": False,
+            })
+            ejecucion = "—"
+            if dec.accion in ("COMPRA", "VENTA"):
+                lado = 1 if dec.accion == "COMPRA" else -1
+                info, cuenta = mt.info(), mt.cuenta()
+                d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
+                vol = lotes(cuenta.balance, s.riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
+                            info.volume_min, info.volume_step, info.volume_max)
+                riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
+                dia = mt.resumen_dia(loc.date())
+                ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
+                               spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
+                               ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
+                               balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0)
+                ok, motivo = puede_operar(ctx, limites(s))
+                if ok and vol <= 0:
+                    ok, motivo = False, "el lote mínimo excede el riesgo permitido"
+                if simulacro:
+                    ok, motivo = False, "simulacro desde el panel (no opera)"
+                ejecucion = f"NO ejecutada ({motivo})"
+                if ok:
+                    try:
+                        res = mt.abrir(lado, vol, d_sl, d_tp)
+                        fila.update(ticket=res["ticket"], ejecutada=True)
+                        ejecucion = (f"ORDEN ABIERTA ticket {res['ticket']} @ {res['precio']:,.2f} "
+                                     f"SL {res['sl']:,.2f} TP {res['tp']:,.2f}")
+                    except MT5Error as e:
+                        motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
+                fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
+                if not simulacro:
+                    msg_id = tg.enviar(formatear_senal(dec, s.symbol, riesgo_usd, vol, s.modo, ejecucion,
+                                                       inf_n.resumen, inf_s.resumen))
+                    fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
+                b["estado_final"] = "alerta"
+            else:
+                fila["motivo_ejecucion"] = "ESPERAR"
+            b["resumen"] = f"{dec.accion} · confianza {dec.confianza}" + (f" · {ejecucion}" if ejecucion != "—" else "")
+            b["lineas"] = [f"Confianza reglas {dec.confianza_det} → final {dec.confianza} (mín. {s.min_confianza})",
+                           f"LLM: {dec.llm}", f"Modo {s.modo}{' (PAUSADO)' if est['pausado'] else ''}"
+                           + (" · SIMULACRO" if simulacro else "")]
+            if dec.accion != "ESPERAR":
+                b["lineas"].insert(0, f"Entrada {dec.entrada:,.2f} | SL {dec.sl:,.2f} | TP {dec.tp:,.2f} | R:R {dec.rr}")
+                b["lineas"].append(ejecucion)
+    except Exception as e:
+        bit.terminar(error=str(e)[:300])
+        raise
 
+    bit.terminar(decision={k: fila.get(k) for k in ("accion", "confianza", "confianza_det", "entrada", "sl", "tp", "rr",
+                                                     "precio", "ejecutada", "ticket", "motivo_ejecucion", "ts_local")})
     registrar(s.data_dir / "decisiones.csv", fila)
-    log.info("Ciclo %s: %s conf=%s (det %s) spread=%.0f vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"), dec.accion,
-             dec.confianza, dec.confianza_det, spread, dec.vetos, fila["motivo_ejecucion"])
+    log.info("Ciclo %s%s: %s conf=%s (det %s) spread=%.0f vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"),
+             " [simulacro]" if simulacro else "", dec.accion, dec.confianza, dec.confianza_det, spread, dec.vetos,
+             fila["motivo_ejecucion"])
     return fila
 
 
@@ -148,6 +223,40 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
 
 
 # --------------------------------------------------------------- servicio
+def proximo_ciclo(s, ahora: datetime) -> datetime:
+    """Próxima hora en punto (+20 s) dentro del horario, en hora local."""
+    from datetime import timedelta
+    loc = ahora.astimezone(ZoneInfo(s.tz_local)).replace(minute=0, second=20, microsecond=0)
+    for _ in range(48):
+        loc += timedelta(hours=1)
+        if s.hora_inicio <= loc.hour <= s.hora_fin:
+            return loc
+    return loc
+
+
+def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
+    """Instantánea para el panel (la toma el hilo principal: MT5 nunca se usa desde el hilo del panel)."""
+    ahora = datetime.now(timezone.utc)
+    d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
+         "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
+         "horario": f"{s.hora_inicio}:00–{s.hora_fin}:00", "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
+         "min_confianza": s.min_confianza, "magic": s.magic}
+    if mt is None:
+        return d
+    try:
+        a, t = mt.cuenta(), mt.tick()
+        dia = mt.resumen_dia(ahora.astimezone(ZoneInfo(s.tz_local)).date())
+        d.update(mt5_ok=True, demo=mt.es_demo(), balance=a.balance, equity=a.equity, moneda=a.currency,
+                 bid=t.bid, ask=t.ask, spread=round(t.ask - t.bid, 2), ops_hoy=dia["ops_hoy"],
+                 pnl_hoy=round(dia["pnl_hoy"], 2),
+                 posiciones=[{"ticket": p.ticket, "lado": "COMPRA" if p.type == 0 else "VENTA", "volumen": p.volume,
+                              "precio": p.price_open, "sl": p.sl, "tp": p.tp, "pnl": round(p.profit, 2)}
+                             for p in mt.posiciones_propias()])
+    except Exception as e:
+        d["error"] = str(e)[:200]
+    return d
+
+
 class Alertas:
     """Evita alarmas por cortes breves: solo avisa si el error dura más de `gracia` s (y máx. 1 vez por `pausa` s).
     Si hubo aviso, al recuperarse manda un mensaje de recuperación."""
@@ -181,6 +290,10 @@ def servicio(s) -> None:
     alertas = Alertas()
     intentado = ""          # hora cuyo ciclo falló al menos una vez
     omitido_avisado = ""
+    ultima_foto = 0.0
+    recortar_eventos(s.data_dir / "eventos.jsonl")
+    from .panel import iniciar_en_hilo, tomar_orden
+    iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
     tg.enviar(f"🏦 Mesa BTC iniciada. MODO={s.modo}. Ciclos cada hora {s.hora_inicio}:00–{s.hora_fin}:00 (El Salvador)."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
@@ -196,8 +309,20 @@ def servicio(s) -> None:
                 mt = MT5(s)
                 mt.conectar()
             if toca:
-                ciclo(s, mt, tg, est, ahora)
+                ciclo(s, mt, tg, est, ahora, pausa_visual=s.pausa_visual)
                 est["ultimo_ciclo"] = clave      # solo se marca si el ciclo terminó bien
+                ultima_foto = 0.0
+            orden = tomar_orden(s.data_dir)
+            if orden == "analizar":
+                log.info("Panel: simulacro solicitado")
+                ciclo(s, mt, tg, est, simulacro=True, pausa_visual=max(s.pausa_visual, 1.0))
+                ultima_foto = 0.0
+            elif orden in ("pausa", "reanudar"):
+                tg.enviar(procesar_comando("/" + orden, s, mt, est) + " (desde el panel)")
+                ultima_foto = 0.0
+            if time.time() - ultima_foto >= 10:
+                escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
+                ultima_foto = time.time()
             if s.tg_comandos and tg.activo:
                 cmds, off = tg.leer_comandos(est["tg_offset"])
                 if off != est["tg_offset"]:
@@ -215,8 +340,12 @@ def servicio(s) -> None:
                 intentado = clave
             if isinstance(e, MT5Error):
                 mt = None          # reconectar en la próxima vuelta; el ciclo se reintenta hasta el minuto 15
+                try:
+                    escribir_json(s.data_dir / "panel.json", foto_cuenta(s, None, est))
+                except Exception:
+                    pass
                 time.sleep(25)
             aviso = alertas.error(str(e), time.time())
             if aviso:
                 tg.enviar(aviso)
-        time.sleep(5)
+        time.sleep(1)

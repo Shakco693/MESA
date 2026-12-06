@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa BTC — Sala de agentes</title>
+<style>
+:root{
+  --bg:#111214; --surface:#191919; --surface-2:#202225; --line:#2c2f34;
+  --text:#efefef; --text-2:#9c9c9c;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; --work:#3d8bfd;
+  --wall-1:#1c2330; --wall-2:#161b24; --floor-1:#23262b; --floor-2:#1e2125;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- barra superior ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.logo{font-weight:700;font-size:17px;letter-spacing:.2px;margin-right:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-size:12.5px;white-space:nowrap}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--text-2)}
+.pill.ok .dot{background:var(--good)} .pill.bad .dot{background:var(--critical)} .pill.warn .dot{background:var(--warning)}
+.modo-demo{border-color:var(--warning);color:var(--warning)} .modo-real{border-color:var(--critical);color:var(--critical)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:6px 12px;border-radius:8px}
+.btn:hover{border-color:#4a4f57} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:#1f3b66;border-color:#2f5a9a}
+.countdown{font-size:12.5px;color:var(--text-2)}
+
+/* ---------- KPIs ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:12px 18px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.kpi .k{font-size:11.5px;color:var(--text-2);text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:20px;font-weight:650;margin-top:2px}
+.kpi .s{font-size:11.5px;color:var(--text-2)}
+
+/* ---------- sala ---------- */
+.sala{margin:0 18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;
+  background:
+   linear-gradient(var(--wall-1),var(--wall-2)) top/100% 150px no-repeat,
+   repeating-linear-gradient(90deg,var(--floor-1) 0 60px,var(--floor-2) 60px 120px);
+}
+.pared{height:150px;display:flex;align-items:center;justify-content:center;gap:22px;padding:14px 20px;position:relative}
+.pared::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#0d1016;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.tablero{background:#07090d;border:3px solid #333a46;border-radius:8px;padding:10px 16px;min-width:330px;box-shadow:0 0 24px rgba(61,139,253,.12) inset}
+.tablero .t1{font-size:11px;color:#7f8a9c;letter-spacing:1.2px;text-transform:uppercase}
+.tablero .precio{font-size:28px;font-weight:700;color:#e9f1ff;font-family:ui-monospace,Consolas,monospace}
+.tablero .t2{font-size:12px;color:#9fb0c8}
+.sello{border:3px solid var(--text-2);color:var(--text-2);border-radius:8px;padding:6px 14px;font-weight:800;font-size:22px;letter-spacing:2px;transform:rotate(-6deg);min-width:150px;text-align:center;background:rgba(0,0,0,.25)}
+.sello.compra{border-color:var(--good);color:var(--good)} .sello.venta{border-color:var(--critical);color:var(--critical)}
+.sello.nuevo{animation:sellar .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sellar{0%{transform:rotate(-6deg) scale(2.4);opacity:0}100%{transform:rotate(-6deg) scale(1);opacity:1}}
+.sello small{display:block;font-size:11px;letter-spacing:.5px;font-weight:600;color:var(--text-2)}
+.reloj-pared{width:74px;height:74px;border-radius:50%;background:#e8e3d6;border:4px solid #3a3f49;position:relative;flex:none}
+.reloj-pared i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;background:#222;border-radius:2px}
+.reloj-pared .h{width:4px;height:20px;margin-left:-2px} .reloj-pared .m{width:3px;height:28px;margin-left:-1.5px} .reloj-pared .sg{width:1.5px;height:30px;margin-left:-.75px;background:var(--critical)}
+
+/* tubería de 6 pasos */
+.tuberia{display:flex;align-items:center;gap:0;margin-top:8px}
+.tuberia .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#2a2f38;color:#8b95a5;border:2px solid #3a414d}
+.tuberia .l{width:26px;height:3px;background:#3a414d}
+.tuberia .n.trabajando{background:var(--work);color:#fff;border-color:#8cbcff;animation:latir 1s infinite}
+.tuberia .n.listo{background:var(--good);color:#fff;border-color:#62d975}
+.tuberia .n.alerta{background:var(--warning);color:#111;border-color:#ffd77a}
+.tuberia .n.veto,.tuberia .n.error{background:var(--critical);color:#fff;border-color:#f08a8a}
+@keyframes latir{50%{box-shadow:0 0 0 6px rgba(61,139,253,.25)}}
+
+.puestos{display:grid;grid-template-columns:repeat(4,1fr);grid-template-areas:"radar noticias sentimiento graficos" ". esceptico jefe .";gap:8px 18px;padding:18px 20px 22px}
+.agente{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding-top:92px;border-radius:12px;outline:none}
+.agente:focus-visible{box-shadow:0 0 0 2px var(--work)}
+.agente:hover .placa{border-color:#58606d}
+.agente svg{width:100%;max-width:210px;height:auto;display:block;overflow:visible}
+.agente.jefe svg{max-width:250px}
+.placa{margin-top:-4px;background:#0f1216;border:1px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;min-width:150px}
+.placa b{font-size:13.5px} .placa span{display:block;font-size:11px;color:var(--text-2)}
+.estado{display:inline-flex;gap:5px;align-items:center;font-size:11.5px;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--text-2)}
+.estado.trabajando{border-color:var(--work);color:#9cc4ff} .estado.listo{border-color:var(--good);color:#7fe08f}
+.estado.alerta{border-color:var(--warning);color:var(--warning)} .estado.veto,.estado.error{border-color:var(--critical);color:#f59a9a}
+
+/* globo de diálogo */
+.globo{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(240px,96%);min-height:46px;background:#f4f1ea;color:#1b1b1b;border-radius:12px;padding:7px 10px;font-size:12px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:opacity .3s, border-color .3s;border:2px solid transparent;z-index:2}
+.globo::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#f4f1ea;border-bottom:0}
+.globo.viejo{opacity:.55}
+.globo.veto,.globo.error{border-color:var(--critical)} .globo.alerta{border-color:var(--warning)}
+.puntos{display:inline-flex;gap:4px;padding:6px 2px}
+.puntos i{width:7px;height:7px;border-radius:50%;background:#555;animation:pt 1s infinite}
+.puntos i:nth-child(2){animation-delay:.15s} .puntos i:nth-child(3){animation-delay:.3s}
+@keyframes pt{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.pin{position:absolute;top:58px;left:calc(50% + 34px);width:26px;height:26px;border-radius:50%;display:none;place-items:center;font-weight:900;font-size:15px;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.5);animation:rebote 1s infinite}
+.agente.alerta .pin{display:grid;background:var(--warning);color:#111}
+.agente.veto .pin,.agente.error .pin{display:grid;background:var(--critical);color:#fff}
+@keyframes rebote{50%{transform:translateY(-5px)}}
+
+/* animaciones del personaje (SVG) */
+.agente .brazo{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s}
+.agente.trabajando .brazo.i{animation:teclear .28s infinite alternate}
+.agente.trabajando .brazo.d{animation:teclear .28s .14s infinite alternate}
+@keyframes teclear{to{transform:translateY(2.5px)}}
+.agente.veto .brazo.i{transform:translate(9px,-6px) rotate(-68deg)}
+.agente.veto .brazo.d{transform:translate(-9px,-6px) rotate(68deg)}
+.agente.error .brazo.i{transform:translate(4px,-22px) rotate(-150deg)}
+.agente.error .brazo.d{transform:translate(-4px,-22px) rotate(150deg)}
+.agente .cuerpo{transform-box:fill-box;transform-origin:50% 100%;animation:respirar 4s ease-in-out infinite}
+@keyframes respirar{50%{transform:scaleY(1.015)}}
+.agente.salto .persona{animation:salto .6s ease-out}
+@keyframes salto{30%{transform:translateY(-12px)}60%{transform:translateY(0)}80%{transform:translateY(-4px)}}
+.agente .ojos{transform-box:fill-box;transform-origin:50% 50%;animation:parpadeo 5s infinite}
+@keyframes parpadeo{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.agente .bombilla{fill:#59606b;transition:fill .3s}
+.agente.trabajando .bombilla{fill:var(--work);animation:foco .7s infinite alternate}
+.agente.listo .bombilla{fill:var(--good)} .agente.alerta .bombilla{fill:var(--warning)}
+.agente.veto .bombilla,.agente.error .bombilla{fill:var(--critical)}
+@keyframes foco{to{opacity:.35}}
+.agente .pantalla{fill:#0b1320}
+.agente.trabajando .pantalla{fill:#0f2440}
+.agente .lineas{opacity:.35}
+.agente.trabajando .lineas{opacity:1;animation:scroll 1.2s linear infinite}
+@keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.agente .clip-lineas{}
+
+/* confeti */
+.confeti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confeti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:caer 1.8s ease-in forwards}
+@keyframes caer{to{transform:translateY(520px) rotate(540deg);opacity:0}}
+
+/* ---------- paneles inferiores ---------- */
+.inferior{display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1.4fr);gap:14px;padding:14px 18px 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.decision .accion{font-size:26px;font-weight:800;letter-spacing:1px}
+.accion.COMPRA{color:var(--good)} .accion.VENTA{color:var(--critical)} .accion.ESPERAR{color:var(--text-2)}
+.medidor{margin:10px 0 4px;position:relative;height:12px;border-radius:6px;background:#2a2d32}
+.medidor .relleno{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--work);transition:width .5s}
+.medidor .umbral{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+.medidor-et{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-2)}
+.grid2{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin-top:8px}
+.grid2 dt{color:var(--text-2)} .grid2 dd{margin:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--text-2);font-weight:600;border-bottom:1px solid var(--line);padding:5px 6px;white-space:nowrap}
+td{border-bottom:1px solid #24272b;padding:5px 6px;vertical-align:top}
+td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabla-scroll{max-height:290px;overflow:auto}
+.log{font:12px/1.45 ui-monospace,Consolas,monospace;background:#0c0d0f;border-radius:8px;padding:8px 10px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#c9ced6}
+.log .warn{color:var(--warning)} .log .err{color:#f59a9a}
+.vacio{color:var(--text-2);font-size:13px}
+
+/* ---------- cajón de detalle ---------- */
+.cajon{position:fixed;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--surface);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .25s;z-index:40;padding:16px 18px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.4)}
+.cajon.abierto{transform:none}
+.cajon h2{margin:0;font-size:19px} .cajon .func{color:var(--text-2);font-size:12.5px;margin-bottom:10px}
+.cajon ul{padding-left:18px;margin:8px 0} .cajon li{margin:4px 0;font-size:13.5px}
+.cajon .cerrar{float:right}
+.cajon .meta{font-size:12px;color:var(--text-2);margin-top:10px}
+.aviso{margin:10px 18px 0;padding:8px 12px;border-radius:8px;border:1px solid var(--critical);color:#f5b3b3;background:rgba(220,60,61,.08);display:none}
+footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
+
+@media (max-width:900px){
+  .puestos{grid-template-columns:repeat(2,1fr);grid-template-areas:"radar noticias" "sentimiento graficos" "esceptico jefe"}
+  .inferior{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">🏦 Mesa de Trading BTC</span>
+  <span class="pill" id="p-modo"><span class="dot"></span><span>MODO —</span></span>
+  <span class="pill" id="p-servicio"><span class="dot"></span><span>Servicio —</span></span>
+  <span class="pill" id="p-mt5"><span class="dot"></span><span>MT5 —</span></span>
+  <span class="spacer"></span>
+  <span class="countdown num" id="countdown">Próximo ciclo —</span>
+  <button class="btn primary" id="b-analizar" title="Corre los 6 agentes ahora. NUNCA abre órdenes.">🔎 Analizar ahora (simulacro)</button>
+  <button class="btn" id="b-pausa">⏸ Pausar órdenes</button>
+</header>
+<div class="aviso" id="aviso"></div>
+
+<section class="kpis">
+  <div class="kpi"><div class="k">BTCUSD (bid)</div><div class="v num" id="k-precio">—</div><div class="s num" id="k-ask">ask —</div></div>
+  <div class="kpi"><div class="k">Spread</div><div class="v num" id="k-spread">—</div><div class="s">máx. 80 USD</div></div>
+  <div class="kpi"><div class="k">Balance</div><div class="v num" id="k-balance">—</div><div class="s" id="k-cuenta">—</div></div>
+  <div class="kpi"><div class="k">Equity</div><div class="v num" id="k-equity">—</div><div class="s">&nbsp;</div></div>
+  <div class="kpi"><div class="k">PnL hoy (Mesa)</div><div class="v num" id="k-pnl">—</div><div class="s">stop diario −1 %</div></div>
+  <div class="kpi"><div class="k">Operaciones hoy</div><div class="v num" id="k-ops">—</div><div class="s" id="k-pos">posiciones —</div></div>
+</section>
+
+<section class="sala" aria-label="Sala de agentes">
+  <div class="pared">
+    <div class="reloj-pared" aria-hidden="true"><i class="h" id="rh"></i><i class="m" id="rm"></i><i class="sg" id="rs"></i></div>
+    <div class="tablero">
+      <div class="t1">BTCUSD · último ciclo <span id="tb-hora">—</span></div>
+      <div class="precio num" id="tb-precio">—</div>
+      <div class="t2" id="tb-estado">Esperando primer ciclo…</div>
+      <div class="tuberia" id="tuberia" aria-label="Progreso del ciclo"></div>
+    </div>
+    <div class="sello" id="sello">—<small>&nbsp;</small></div>
+  </div>
+  <div class="puestos" id="puestos"></div>
+  <div class="confeti" id="confeti"></div>
+</section>
+
+<section class="inferior">
+  <div style="display:grid;gap:14px;align-content:start">
+    <div class="card decision">
+      <h3>Decisión del Jefe</h3>
+      <div class="accion ESPERAR" id="d-accion">—</div>
+      <div class="medidor" aria-hidden="true"><div class="relleno" id="d-relleno" style="width:0"></div><div class="umbral" id="d-umbral" style="left:70%"></div></div>
+      <div class="medidor-et num"><span>Confianza <b id="d-conf">—</b>/100</span><span>umbral 70</span></div>
+      <dl class="grid2" id="d-datos"></dl>
+    </div>
+    <div class="card">
+      <h3>Posiciones propias (magic 7700000)</h3>
+      <div id="posiciones" class="vacio">—</div>
+    </div>
+  </div>
+  <div style="display:grid;gap:14px;align-content:start;min-width:0">
+    <div class="card">
+      <h3>Historial de decisiones</h3>
+      <div class="tabla-scroll"><table><thead><tr><th>Hora</th><th>Acción</th><th>Conf.</th><th>Precio</th><th>Ejecución</th><th>Motivo</th></tr></thead><tbody id="historial"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Log en vivo</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</section>
+<footer>Panel local de solo lectura (127.0.0.1). «Analizar ahora» corre un simulacro que nunca abre órdenes. Las órdenes reales solo salen del ciclo horario y de los filtros duros.</footer>
+
+<aside class="cajon" id="cajon" aria-live="polite">
+  <button class="btn cerrar" id="cajon-cerrar">✕</button>
+  <h2 id="cj-nombre">—</h2>
+  <div class="func" id="cj-func"></div>
+  <div class="estado" id="cj-estado"></div>
+  <p id="cj-resumen" style="font-weight:600;margin:12px 0 4px"></p>
+  <ul id="cj-lineas"></ul>
+  <div class="meta" id="cj-meta"></div>
+</aside>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TZ = "America/El_Salvador";
+const ESTADOS = {
+  en_espera: ["⏳","En espera"], trabajando: ["⚙️","Trabajando…"], listo: ["✅","Listo"],
+  alerta: ["⚠️","Alerta"], veto: ["⛔","Veto"], error: ["❌","Error"], omitido: ["➖","Omitido"]
+};
+const PIN = {alerta:"!", veto:"⛔", error:"✖"};
+// Apariencia de cada agente: piel, pelo, camisa, accesorio (dibujos originales)
+const LOOK = {
+  radar:      {piel:"#e8b48a", pelo:"#2b1d14", camisa:"#3d6fb6", acc:"auriculares", icono:"📡"},
+  noticias:   {piel:"#c98e62", pelo:"#121212", camisa:"#7a5bb0", acc:"periodico",   icono:"📰"},
+  sentimiento:{piel:"#f1c7a3", pelo:"#b5642c", camisa:"#2f9c8f", acc:"termometro",  icono:"🌡️"},
+  graficos:   {piel:"#8d5a3b", pelo:"#1b1b1b", camisa:"#c27a2c", acc:"velas",       icono:"📈"},
+  esceptico:  {piel:"#e2a87e", pelo:"#8a8a8a", camisa:"#5a6270", acc:"gafas",       icono:"🧐"},
+  jefe:       {piel:"#d59a6e", pelo:"#3a2a1e", camisa:"#e9e9ee", acc:"corbata",     icono:"👔"},
+};
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function fmt(n, d=2){ return (n==null||n==="")?"—":Number(n).toLocaleString("es-SV",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function hora(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d)?String(iso).slice(11,16):d.toLocaleTimeString("es-SV",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}); }
+
+// ---------- personaje SVG (solo contenido estático, sin datos del servidor) ----------
+function personaSVG(clave){
+  const L = LOOK[clave];
+  const acc = {
+    auriculares:`<path d="M47 50 a17 17 0 0 1 34 0" fill="none" stroke="#222" stroke-width="3.5"/><rect x="43" y="48" width="7" height="11" rx="3" fill="#333"/><rect x="78" y="48" width="7" height="11" rx="3" fill="#333"/>`,
+    periodico:`<g transform="translate(14 92) rotate(-8)"><rect width="26" height="17" rx="1.5" fill="#efe9da"/><rect x="3" y="3" width="20" height="3" fill="#444"/><rect x="3" y="8" width="9" height="6" fill="#999"/><rect x="14" y="8" width="9" height="1.6" fill="#999"/><rect x="14" y="11" width="9" height="1.6" fill="#999"/></g>`,
+    termometro:`<g transform="translate(22 78)"><rect x="3" width="6" height="22" rx="3" fill="#ddd"/><rect x="4.5" y="8" width="3" height="13" fill="#dc3c3d"/><circle cx="6" cy="24" r="5" fill="#dc3c3d"/></g>`,
+    velas:``,
+    gafas:`<g fill="none" stroke="#111" stroke-width="2"><circle cx="58" cy="53" r="5.2"/><circle cx="70" cy="53" r="5.2"/><path d="M63.2 53h1.6"/></g><g transform="translate(14 88) rotate(-25)"><circle cx="7" cy="7" r="6" fill="rgba(180,220,255,.35)" stroke="#888" stroke-width="2.5"/><rect x="11" y="11" width="10" height="3.2" rx="1.5" transform="rotate(45 11 11)" fill="#6b4f36"/></g>`,
+    corbata:`<path d="M64 71 l-4 4 l4 20 l4 -20 z" fill="#b8312f"/><path d="M60.5 70 h7 l-3.5 4 z" fill="#8f2422"/>`,
+  }[L.acc];
+  const pantallaExtra = L.acc==="velas"
+    ? `<g class="lineas"><rect x="117" y="76" width="3" height="10" fill="#0aac23"/><rect x="123" y="72" width="3" height="12" fill="#dc3c3d"/><rect x="129" y="69" width="3" height="9" fill="#0aac23"/><rect x="135" y="66" width="3" height="11" fill="#0aac23"/><rect x="141" y="70" width="3" height="8" fill="#dc3c3d"/><rect x="117" y="92" width="3" height="8" fill="#0aac23"/><rect x="129" y="90" width="3" height="10" fill="#dc3c3d"/></g>`
+    : `<g class="lineas" fill="#5aa0ff"><rect x="115" y="68" width="26" height="2.4" rx="1"/><rect x="115" y="73" width="18" height="2.4" rx="1" opacity=".7"/><rect x="115" y="78" width="30" height="2.4" rx="1"/><rect x="115" y="83" width="14" height="2.4" rx="1" opacity=".7"/><rect x="115" y="88" width="24" height="2.4" rx="1"/><rect x="115" y="93" width="20" height="2.4" rx="1" opacity=".7"/><rect x="115" y="98" width="28" height="2.4" rx="1"/></g>`;
+  return `
+<svg viewBox="0 0 160 150" role="img" aria-label="${clave}">
+  <defs><clipPath id="clip-${clave}"><rect x="112" y="64" width="38" height="30" rx="2"/></clipPath></defs>
+  <ellipse cx="80" cy="146" rx="74" ry="5" fill="rgba(0,0,0,.35)"/>
+  <rect x="44" y="62" width="40" height="46" rx="9" fill="#2a2e36"/>
+  <g class="persona">
+    <line x1="64" y1="30" x2="64" y2="37" stroke="#555" stroke-width="2"/>
+    <circle class="bombilla" cx="64" cy="27" r="4.2"/>
+    <g class="cuerpo"><rect x="45" y="70" width="38" height="36" rx="13" fill="${L.camisa}"/></g>
+    ${L.acc==="corbata"?acc:""}
+    <circle cx="64" cy="52" r="15" fill="${L.piel}"/>
+    <path d="M49 50 a15 15 0 0 1 30 0 q-6 -7 -15 -6 q-9 -1 -15 6z" fill="${L.pelo}"/>
+    <g class="ojos"><circle cx="58.5" cy="53" r="1.8" fill="#1a1a1a"/><circle cx="69.5" cy="53" r="1.8" fill="#1a1a1a"/></g>
+    <path d="M60 59 q4 3 8 0" fill="none" stroke="#6b3a2a" stroke-width="1.5" stroke-linecap="round"/>
+    ${["auriculares","gafas"].includes(L.acc)?acc.split("<g transform")[0]:""}
+    <rect class="brazo i" x="45" y="78" width="9" height="24" rx="4.5" fill="${L.camisa}" stroke="rgba(0,0,0,.18)"/>
+    <rect class="brazo d" x="74" y="78" width="9" height="24" rx="4.5" fill="${L.camisa}" stroke="rgba(0,0,0,.18)"/>
+  </g>
+  <rect x="4" y="104" width="152" height="9" rx="3" fill="#7a5a3c"/>
+  <rect x="10" y="113" width="140" height="28" rx="2" fill="#5b4330"/>
+  <rect x="14" y="117" width="132" height="2" fill="rgba(255,255,255,.06)"/>
+  <path d="M50 104 l4 -14 h20 l4 14 z" fill="#c9ccd2"/><circle cx="64" cy="97" r="2.6" fill="#8fa0b5"/>
+  <rect x="108" y="60" width="46" height="38" rx="4" fill="#2b2f36"/>
+  <rect class="pantalla" x="112" y="64" width="38" height="30" rx="2"/>
+  <g clip-path="url(#clip-${clave})">${pantallaExtra}</g>
+  <rect x="128" y="98" width="6" height="6" fill="#2b2f36"/><rect x="120" y="102" width="22" height="3" rx="1.5" fill="#2b2f36"/>
+  ${["periodico","termometro"].includes(L.acc)?acc:""}
+  ${L.acc==="gafas"?"<g transform"+acc.split("<g transform")[1]:""}
+  <text x="131" y="112" font-size="0">${L.icono}</text>
+</svg>`;
+}
+
+// ---------- construir la sala ----------
+const vistos = {};          // último estado visto por rol (para disparar animaciones de transición)
+let rolesDef = [];
+function construir(defs){
+  rolesDef = defs;
+  const cont = $("puestos"); cont.textContent = "";
+  const tub = $("tuberia"); tub.textContent = "";
+  defs.forEach((r, i) => {
+    const a = el("div","agente en_espera " + r.clave); a.id = "ag-"+r.clave; a.style.gridArea = r.clave; a.tabIndex = 0;
+    a.setAttribute("role","button"); a.setAttribute("aria-label", r.nombre + ": ver detalle");
+    const g = el("div","globo viejo"); g.id = "gl-"+r.clave; g.textContent = "Esperando el próximo ciclo…";
+    const pin = el("div","pin"); pin.id = "pin-"+r.clave;
+    const fig = el("div"); fig.innerHTML = personaSVG(r.clave);   // SVG estático propio
+    const placa = el("div","placa");
+    placa.append(el("b", null, LOOK[r.clave].icono + " " + r.nombre), el("span", null, r.funcion));
+    const est = el("div","estado"); est.id = "es-"+r.clave; placa.append(est);
+    a.append(g, pin, fig, placa);
+    a.addEventListener("click", () => abrirCajon(r.clave));
+    a.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); abrirCajon(r.clave);} });
+    cont.append(a);
+    if(i) tub.append(el("span","l"));
+    const n = el("span","n", String(i+1)); n.id = "tb-"+r.clave; n.title = r.nombre; tub.append(n);
+  });
+}
+
+// ---------- render ----------
+let ultimo = null, cajonRol = null, ultimoSello = null;
+function pintarAgentes(vivo){
+  const activo = vivo && vivo.estado === "en_curso";
+  rolesDef.forEach(r => {
+    const d = vivo && vivo.roles ? vivo.roles[r.clave] : null;
+    const estado = d ? d.estado : "en_espera";
+    const a = $("ag-"+r.clave), g = $("gl-"+r.clave);
+    const previo = vistos[r.clave];
+    a.className = "agente " + r.clave + " " + estado;
+    if(previo === "trabajando" && ["listo","alerta"].includes(estado)){ a.classList.add("salto"); setTimeout(()=>a.classList.remove("salto"),700); }
+    vistos[r.clave] = estado;
+    $("pin-"+r.clave).textContent = PIN[estado] || "";
+    const [ic, et] = ESTADOS[estado] || ["•", estado];
+    const es = $("es-"+r.clave); es.className = "estado " + estado; es.textContent = ic + " " + et;
+    $("tb-"+r.clave).className = "n " + estado;
+    g.className = "globo " + estado + ((!activo && d && d.resumen) ? " viejo" : "");
+    if(estado === "trabajando"){
+      g.textContent = ""; const p = el("span","puntos"); p.append(el("i"),el("i"),el("i")); g.append(p);
+    } else if(d && d.resumen){
+      g.textContent = (estado==="en_espera"?"":"") + d.resumen;
+    } else if(activo){
+      g.textContent = "Espero mi turno…";
+    } else {
+      g.textContent = "Esperando el próximo ciclo…";
+    }
+  });
+  if(cajonRol) abrirCajon(cajonRol, true);
+}
+
+function pintarTablero(vivo, cuenta){
+  if(cuenta && cuenta.bid){ $("tb-precio").textContent = fmt(cuenta.bid); }
+  if(!vivo){ return; }
+  $("tb-hora").textContent = hora(vivo.inicio) + (vivo.simulacro ? " (simulacro)" : "");
+  const s = $("sello");
+  if(vivo.estado === "en_curso"){
+    const enCurso = rolesDef.find(r => vivo.roles[r.clave].estado === "trabajando");
+    $("tb-estado").textContent = "Ciclo en curso" + (enCurso ? " — trabajando: " + enCurso.nombre : "…");
+    return;
+  }
+  if(vivo.estado === "error"){ $("tb-estado").textContent = "El ciclo falló: " + (vivo.error||""); return; }
+  const dec = vivo.decision || {};
+  $("tb-estado").textContent = "Ciclo terminado · " + (dec.motivo_ejecucion || "");
+  const firma = vivo.ciclo_id + (dec.accion||"");
+  s.className = "sello " + (dec.accion==="COMPRA"?"compra":dec.accion==="VENTA"?"venta":"");
+  s.textContent = dec.accion || "—";
+  s.append(el("small", null, dec.accion ? ("confianza " + dec.confianza + (vivo.simulacro?" · simulacro":"")) : " "));
+  if(ultimoSello !== null && ultimoSello !== firma){
+    s.classList.add("nuevo");
+    if(dec.accion==="COMPRA"||dec.accion==="VENTA") confeti(dec.accion==="COMPRA");
+  }
+  ultimoSello = firma;
+}
+
+function confeti(verde){
+  const c = $("confeti"); const cols = verde ? ["#0aac23","#7fe08f","#fbb315","#efefef"] : ["#dc3c3d","#f18a59","#fbb315","#efefef"];
+  for(let i=0;i<70;i++){ const p=el("i"); p.style.left=Math.random()*100+"%"; p.style.background=cols[i%cols.length];
+    p.style.animationDelay=(Math.random()*.5)+"s"; p.style.animationDuration=(1.4+Math.random())+"s"; c.append(p); setTimeout(()=>p.remove(),3200); }
+}
+
+function pintarCabecera(cuenta){
+  const ahora = Date.now();
+  const latido = cuenta && cuenta.latido ? (ahora - new Date(cuenta.latido).getTime())/1000 : Infinity;
+  const vivo = latido < 40;
+  const pm = $("p-modo"); const modo = cuenta ? cuenta.modo : "—";
+  pm.className = "pill " + (modo==="demo"?"modo-demo":modo==="real"?"modo-real":"");
+  pm.lastChild.textContent = "MODO " + String(modo).toUpperCase().replace("_"," ") + (cuenta && cuenta.pausado ? " · PAUSADO" : "");
+  const ps = $("p-servicio"); ps.className = "pill " + (vivo?"ok":"bad"); ps.lastChild.textContent = vivo ? "Servicio en línea" : "Servicio detenido";
+  const pt = $("p-mt5"); const ok = cuenta && cuenta.mt5_ok;
+  pt.className = "pill " + (ok?"ok":"bad"); pt.lastChild.textContent = ok ? ("MT5 " + (cuenta.demo?"DEMO":"REAL")) : "MT5 sin conexión";
+  const av = $("aviso");
+  if(!vivo){ av.style.display="block"; av.textContent = "⛔ El servicio no da señales de vida. Ábrelo con INICIAR_MESA.bat o la tarea MesaTradingBTC. Lo que ves es el último estado guardado."; }
+  else if(cuenta && cuenta.pausado){ av.style.display="block"; av.textContent = "⏸ Órdenes en pausa: los agentes siguen analizando y avisando, pero no se abre ninguna orden."; }
+  else av.style.display="none";
+  $("b-pausa").textContent = cuenta && cuenta.pausado ? "▶ Reanudar órdenes" : "⏸ Pausar órdenes";
+  $("b-pausa").disabled = !vivo; $("b-analizar").disabled = !vivo || pendiente;
+}
+
+function pintarKPIs(c){
+  if(!c || !c.mt5_ok) return;
+  $("k-precio").textContent = fmt(c.bid); $("k-ask").textContent = "ask " + fmt(c.ask);
+  $("k-spread").textContent = fmt(c.spread,0) + " USD";
+  $("k-balance").textContent = fmt(c.balance); $("k-cuenta").textContent = (c.demo?"cuenta DEMO":"cuenta REAL") + " · " + (c.moneda||"");
+  $("k-equity").textContent = fmt(c.equity);
+  const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"") + fmt(c.pnl_hoy);
+  $("k-ops").textContent = (c.ops_hoy ?? "—") + " / " + (c.max_ops_dia ?? 3);
+  $("k-pos").textContent = "posiciones abiertas: " + (c.posiciones ? c.posiciones.length : 0) + " / 1";
+  const cont = $("posiciones"); cont.textContent = "";
+  if(!c.posiciones || !c.posiciones.length){ cont.className="vacio"; cont.textContent = "Sin posiciones abiertas."; return; }
+  cont.className = "";
+  const t = el("table"); const h = el("tr"); ["Ticket","Lado","Vol.","Entrada","SL","TP","PnL"].forEach(x=>h.append(el("th",null,x)));
+  const th = el("thead"); th.append(h); t.append(th); const tb = el("tbody");
+  c.posiciones.forEach(p=>{ const r=el("tr"); [p.ticket,p.lado,p.volumen,fmt(p.precio),fmt(p.sl),fmt(p.tp),(p.pnl>0?"+":"")+fmt(p.pnl)].forEach(v=>r.append(el("td","num",String(v)))); tb.append(r); });
+  t.append(tb); cont.append(t);
+}
+
+function pintarDecision(vivo, cuenta){
+  const dec = vivo && vivo.decision;
+  const umbral = (cuenta && cuenta.min_confianza) || 70;
+  $("d-umbral").style.left = umbral + "%";
+  if(!dec){ return; }
+  const a = $("d-accion"); a.className = "accion " + (dec.accion||"ESPERAR"); a.textContent = (dec.accion||"—") + (vivo.simulacro?"  (simulacro)":"");
+  const conf = Number(dec.confianza)||0;
+  $("d-relleno").style.width = Math.max(0,Math.min(100,conf)) + "%";
+  $("d-relleno").style.background = conf >= umbral ? "var(--good)" : "var(--work)";
+  $("d-conf").textContent = conf;
+  const dl = $("d-datos"); dl.textContent = "";
+  const add=(k,v)=>{ dl.append(el("dt",null,k), el("dd","num",v)); };
+  add("Hora", hora(dec.ts_local));
+  add("Precio", fmt(dec.precio));
+  if(dec.accion && dec.accion !== "ESPERAR"){ add("Entrada", fmt(dec.entrada)); add("Stop loss", fmt(dec.sl)); add("Take profit", fmt(dec.tp)); add("R:R efectivo", String(dec.rr)); }
+  add("Ejecución", dec.ejecutada ? ("✅ orden " + (dec.ticket||"")) : String(dec.motivo_ejecucion||"—"));
+}
+
+function pintarHistorial(filas){
+  const tb = $("historial"); tb.textContent = "";
+  if(!filas.length){ const r=el("tr"); const c=el("td","vacio","Sin decisiones todavía."); c.colSpan=6; r.append(c); tb.append(r); return; }
+  filas.forEach(f=>{
+    const r = el("tr");
+    const ac = el("td"); const sp = el("b","accion "+f.accion, f.accion); sp.style.fontSize="12.5px"; ac.append(sp);
+    if(String(f.modo).includes("simulacro")) ac.append(el("span",null," 🔎"));
+    const ej = f.ejecutada==="True" ? "✅ abierta" : (f.accion==="ESPERAR" ? "—" : "no ejecutada");
+    const mot = el("td","motivo", f.vetos ? ("Veto: "+f.vetos) : f.motivo); mot.title = (f.vetos?("Veto: "+f.vetos+"\n"):"") + f.motivo + "\n" + f.motivo_ejecucion;
+    r.append(el("td","num",hora(f.ts_local)), ac, el("td","num",f.confianza), el("td","num",fmt(f.precio)), el("td",null,ej), mot);
+    tb.append(r);
+  });
+}
+
+function pintarLog(lineas){
+  const box = $("log"); const abajo = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.textContent = "";
+  lineas.forEach(l=>{ const cls = /ERROR|Traceback/.test(l)?"err":/WARNING/.test(l)?"warn":""; box.append(el("div",cls,l)); });
+  if(abajo) box.scrollTop = box.scrollHeight;
+}
+
+function abrirCajon(clave, soloRefrescar){
+  if(!soloRefrescar){ cajonRol = clave; $("cajon").classList.add("abierto"); }
+  const r = rolesDef.find(x=>x.clave===clave); const d = ultimo && ultimo.vivo && ultimo.vivo.roles ? ultimo.vivo.roles[clave] : null;
+  $("cj-nombre").textContent = LOOK[clave].icono + " " + r.nombre;
+  $("cj-func").textContent = r.funcion + ({radar:" · determinista",graficos:" · determinista",esceptico:" · determinista",
+     noticias:" · reglas + LLM opcional",sentimiento:" · datos públicos",jefe:" · reglas + LLM (solo puede bajar la confianza)"}[clave]||"");
+  const estado = d ? d.estado : "en_espera"; const [ic,et] = ESTADOS[estado]||["•",estado];
+  const es = $("cj-estado"); es.className = "estado " + estado; es.textContent = ic + " " + et;
+  $("cj-resumen").textContent = d && d.resumen ? d.resumen : "Sin datos del último ciclo.";
+  const ul = $("cj-lineas"); ul.textContent = ""; (d && d.lineas || []).forEach(l=>ul.append(el("li",null,l)));
+  $("cj-meta").textContent = d && d.fin ? ("Terminó " + hora(d.fin) + " · " + d.ms + " ms") : "";
+}
+$("cajon-cerrar").onclick = () => { cajonRol = null; $("cajon").classList.remove("abierto"); };
+document.addEventListener("keydown", e => { if(e.key==="Escape") $("cajon-cerrar").click(); });
+
+// ---------- acciones ----------
+let pendiente = false;
+async function accion(nombre){
+  pendiente = true; $("b-analizar").disabled = true;
+  try{ await fetch("/api/"+nombre, {method:"POST", headers:{"X-Mesa":"1"}}); }catch(e){}
+  setTimeout(()=>{ pendiente=false; }, 4000);
+}
+$("b-analizar").onclick = () => accion("analizar");
+$("b-pausa").onclick = () => accion(ultimo && ultimo.cuenta && ultimo.cuenta.pausado ? "reanudar" : "pausa");
+
+// ---------- reloj y cuenta atrás ----------
+function relojes(){
+  const now = new Date();
+  const p = new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",minute:"numeric",second:"numeric",hour12:false}).formatToParts(now);
+  const v = k => Number(p.find(x=>x.type===k).value);
+  const h=v("hour")%12, m=v("minute"), s=v("second");
+  $("rh").style.transform=`rotate(${h*30+m/2}deg)`; $("rm").style.transform=`rotate(${m*6}deg)`; $("rs").style.transform=`rotate(${s*6}deg)`;
+  const c = ultimo && ultimo.cuenta;
+  if(c && c.proximo_ciclo){
+    const falta = Math.max(0, (new Date(c.proximo_ciclo) - now)/1000);
+    const hh = Math.floor(falta/3600), mm = Math.floor(falta%3600/60), ss = Math.floor(falta%60);
+    $("countdown").textContent = "Próximo ciclo " + hora(c.proximo_ciclo) + " · en " + (hh?hh+"h ":"") + String(mm).padStart(2,"0") + ":" + String(ss).padStart(2,"0");
+  }
+}
+setInterval(relojes, 1000);
+
+// ---------- bucle de datos ----------
+async function refrescar(){
+  try{
+    const r = await fetch("/api/estado", {cache:"no-store"}); const d = await r.json();
+    if(!rolesDef.length) construir(d.roles_def);
+    ultimo = d;
+    pintarCabecera(d.cuenta); pintarKPIs(d.cuenta); pintarAgentes(d.vivo); pintarTablero(d.vivo, d.cuenta);
+    pintarDecision(d.vivo, d.cuenta); pintarHistorial(d.decisiones||[]); pintarLog(d.log||[]);
+    if(d.vivo && d.vivo.estado==="en_curso") pendiente = false;
+  }catch(e){
+    $("p-servicio").className="pill bad"; $("p-servicio").lastChild.textContent="Panel sin conexión";
+  }
+}
+refrescar(); setInterval(refrescar, 1000); relojes();
+</script>
+</body>
+</html>

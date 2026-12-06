@@ -1,4 +1,4 @@
-"""CLI:  python -m mesa {servicio|ciclo|estado|test-telegram|prueba-demo}"""
+"""CLI:  python -m mesa {servicio|ciclo|estado|test-telegram|prueba-demo|panel}"""
 from __future__ import annotations
 
 import argparse
@@ -62,7 +62,7 @@ def prueba_demo(s, mt: MT5, tg: Telegram) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mesa")
-    ap.add_argument("cmd", choices=["servicio", "ciclo", "estado", "test-telegram", "prueba-demo"])
+    ap.add_argument("cmd", choices=["servicio", "ciclo", "estado", "test-telegram", "prueba-demo", "panel"])
     a = ap.parse_args(argv)
     s = load_settings()
     configurar_logs(s.log_dir)
@@ -70,6 +70,15 @@ def main(argv=None) -> int:
     if a.cmd == "servicio":
         _lk = _lock(s)  # noqa: F841  (mantener el handle abierto)
         servicio(s)
+        return 0
+    if a.cmd == "panel":
+        from .panel import crear_servidor
+        srv = crear_servidor(s.data_dir, s.log_dir, port=s.panel_port)
+        print(f"Panel (solo lectura) en http://127.0.0.1:{s.panel_port}  — Ctrl+C para salir")
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
         return 0
     if a.cmd == "test-telegram":
         mid = tg.enviar("🏦 Mesa BTC: prueba de conexión con Telegram ✅")

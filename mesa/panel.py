@@ -1,0 +1,128 @@
+"""Panel web local (http://127.0.0.1:8777): la sala de los 6 agentes.
+
+- Solo escucha en 127.0.0.1 y solo LEE archivos de data/ y logs/.
+- Las acciones (analizar en simulacro, pausar, reanudar) se dejan en data/orden_panel.json y las ejecuta
+  el bucle principal del servicio. No hay ninguna acción que abra o cierre operaciones.
+- Las peticiones POST exigen la cabecera X-Mesa (bloquea que otra web dispare acciones vía CSRF).
+"""
+from __future__ import annotations
+
+import csv
+import json
+import logging
+import threading
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .bitacora import ROLES, escribir_json
+
+log = logging.getLogger("mesa.panel")
+STATIC = Path(__file__).resolve().parent / "static"
+ACCIONES = ("analizar", "pausa", "reanudar")
+
+
+def _leer_json(p: Path, defecto):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return defecto
+
+
+def _cola(p: Path, n: int) -> list[str]:
+    if not p.exists():
+        return []
+    with p.open("rb") as f:
+        f.seek(0, 2)
+        tam = f.tell()
+        f.seek(max(0, tam - 64_000))
+        lineas = f.read().decode("utf-8", errors="replace").splitlines()
+    return lineas[-n:]
+
+
+def _decisiones(p: Path, n: int = 25) -> list[dict]:
+    if not p.exists():
+        return []
+    try:
+        with p.open(encoding="utf-8", newline="") as f:
+            filas = list(csv.DictReader(f))
+    except Exception:
+        return []
+    cols = ("ts_local", "modo", "accion", "confianza", "precio", "spread_usd", "vetos", "ejecutada",
+            "motivo_ejecucion", "motivo")
+    return [{k: r.get(k, "") for k in cols} for r in filas[-n:]][::-1]
+
+
+def estado_panel(data_dir: Path, log_dir: Path) -> dict:
+    return {
+        "ahora": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "roles_def": [{"clave": k, "nombre": n, "funcion": f} for k, n, f in ROLES],
+        "vivo": _leer_json(data_dir / "vivo.json", None),
+        "cuenta": _leer_json(data_dir / "panel.json", None),
+        "orden_pendiente": _leer_json(data_dir / "orden_panel.json", None),
+        "decisiones": _decisiones(data_dir / "decisiones.csv"),
+        "log": _cola(log_dir / "mesa.log", 40),
+    }
+
+
+def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port: int = 8777) -> ThreadingHTTPServer:
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):          # silencio en consola
+            pass
+
+        def _enviar(self, code: int, cuerpo: bytes, tipo: str):
+            self.send_response(code)
+            self.send_header("Content-Type", tipo)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def _json(self, code: int, obj):
+            self._enviar(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"),
+                         "application/json; charset=utf-8")
+
+        def do_GET(self):
+            if self.path in ("/", "/index.html"):
+                self._enviar(200, (STATIC / "panel.html").read_bytes(), "text/html; charset=utf-8")
+            elif self.path.startswith("/api/estado"):
+                self._json(200, estado_panel(data_dir, log_dir))
+            else:
+                self._json(404, {"error": "no encontrado"})
+
+        def do_POST(self):
+            if self.headers.get("X-Mesa") != "1":
+                return self._json(403, {"error": "falta cabecera X-Mesa"})
+            accion = self.path.rsplit("/", 1)[-1]
+            if not self.path.startswith("/api/") or accion not in ACCIONES:
+                return self._json(404, {"error": "acción desconocida"})
+            escribir_json(data_dir / "orden_panel.json",
+                          {"accion": accion, "t": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            self._json(202, {"ok": True, "accion": accion})
+
+    return ThreadingHTTPServer((host, port), H)
+
+
+def iniciar_en_hilo(data_dir: Path, log_dir: Path, port: int = 8777) -> ThreadingHTTPServer | None:
+    try:
+        srv = crear_servidor(data_dir, log_dir, port=port)
+    except OSError as e:
+        log.error("Panel no pudo abrir el puerto %s: %s", port, e)
+        return None
+    threading.Thread(target=srv.serve_forever, name="panel", daemon=True).start()
+    log.info("Panel en http://127.0.0.1:%s", port)
+    return srv
+
+
+def tomar_orden(data_dir: Path) -> str | None:
+    """Lo llama el bucle principal: devuelve la acción pendiente (y la consume)."""
+    p = data_dir / "orden_panel.json"
+    if not p.exists():
+        return None
+    o = _leer_json(p, {})
+    try:
+        p.unlink()
+    except OSError:
+        pass
+    a = o.get("accion") if isinstance(o, dict) else None
+    return a if a in ACCIONES else None

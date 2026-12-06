@@ -57,6 +57,9 @@ class Settings:
     llm_base_url: str = "https://api.deepseek.com"
     llm_model: str = "deepseek-chat"
     llm_timeout: float = 40.0
+    # Panel web local
+    panel_port: int = 8777
+    pausa_visual: float = 0.8         # segundos entre agentes, solo para que se vea el relevo en el panel
     # Rutas
     data_dir: Path = field(default_factory=lambda: ROOT / "data")
     log_dir: Path = field(default_factory=lambda: ROOT / "logs")
@@ -94,6 +97,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
         llm_api_key=os.getenv("LLM_API_KEY", "") or os.getenv("DEEPSEEK_API_KEY", ""),
         llm_base_url=os.getenv("LLM_BASE_URL", "https://api.deepseek.com"),
         llm_model=os.getenv("LLM_MODEL", "deepseek-chat"),
+        panel_port=_i("PANEL_PORT", 8777),
+        pausa_visual=_f("PANEL_PAUSA_VISUAL", 0.8),
     )
     # Topes de seguridad: el .env no puede aflojar los límites por encima del encargo.
     s.riesgo_pct = min(s.riesgo_pct, 0.25)

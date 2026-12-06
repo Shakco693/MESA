@@ -8,3 +8,8 @@ logs/
 data/*.csv
 data/state.json
 data/*.lock
+data/vivo.json
+data/panel.json
+data/eventos.jsonl
+data/orden_panel.json
+data/*.tmp
