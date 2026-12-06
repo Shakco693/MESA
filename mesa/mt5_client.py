@@ -127,7 +127,7 @@ class MT5:
 
     def resumen_dia(self, hoy_local, simbolo: str | None = None) -> dict:
         """ops_hoy: entradas de hoy de `simbolo` (None = todos). PnL hoy y balance al inicio del día: GLOBALES
-        (todos los instrumentos propios), porque el stop diario −1 % es de toda la Mesa."""
+        (todos los instrumentos propios), porque el stop diario (−0,75 %) es de toda la Mesa."""
         deals = [d for d in self._deals_propios() if self._dia_local(d.time) == hoy_local]
         ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN and (simbolo is None or d.symbol == simbolo))
         realizado = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
@@ -136,6 +136,33 @@ class MT5:
         bal = self.cuenta().balance
         return {"ops_hoy": ops, "realizado": realizado, "flotante": flotante, "pnl_hoy": realizado + flotante,
                 "balance_inicio_dia": bal - realizado}
+
+    def riesgo_abierto_usd(self) -> float:
+        """Pérdida (USD) si saltan los SL de TODAS las posiciones propias. Un SL ya en ganancia cuenta 0;
+        una posición sin SL cuenta como riesgo infinito (bloquea abrir más)."""
+        total = 0.0
+        for p in self.posiciones_propias_todas():
+            if not p.sl:
+                return float("inf")
+            info = self.mt5.symbol_info(p.symbol)
+            lado = 1 if p.type == self.mt5.POSITION_TYPE_BUY else -1
+            dist = max(0.0, (p.price_open - p.sl) * lado)
+            total += dist * p.volume / info.trade_tick_size * info.trade_tick_value
+        return total
+
+    def perdidas_seguidas_hoy(self, hoy_local) -> int:
+        """Racha final de posiciones propias cerradas HOY (todas) con resultado neto < 0."""
+        netos: dict[int, list] = {}
+        for d in self._deals_propios():
+            if self._dia_local(d.time) != hoy_local or d.entry == self.mt5.DEAL_ENTRY_IN:
+                continue
+            r = netos.setdefault(d.position_id, [d.time, 0.0])
+            r[0] = max(r[0], d.time)
+            r[1] += d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
+        racha = 0
+        for _, neto in sorted(netos.values()):
+            racha = racha + 1 if neto < 0 else 0
+        return racha
 
     # -------------------------------------------------------------- órdenes
     def _filling(self, symbol: str | None = None) -> int:

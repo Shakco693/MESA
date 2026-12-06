@@ -34,7 +34,7 @@ def test_env_no_puede_subir_topes_ni_anadir_simbolos(monkeypatch, tmp_path):
 
 def test_limites_siguen_topados(monkeypatch, tmp_path):
     s = _env(monkeypatch, tmp_path)
-    assert (s.max_posiciones, s.max_ops_dia, s.stop_diario_pct, s.riesgo_pct) == (1, 3, 1.0, 0.25)
+    assert (s.max_posiciones, s.max_ops_dia, s.stop_diario_pct, s.riesgo_pct) == (1, 3, 0.75, 0.25)
 
 
 def test_spread_por_instrumento_en_filtro_duro():

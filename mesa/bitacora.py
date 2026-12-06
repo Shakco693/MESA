@@ -80,7 +80,7 @@ class Bitacora:
         `r["datos"]` (dict) lleva los mismos valores en forma estructurada, solo para el panel.
         Para marcar alerta/veto: r["estado_final"] = "alerta" | "veto"."""
         r = self.d["roles"][clave]
-        r.update(estado="trabajando", inicio=_iso(), resumen="", lineas=[], datos={}, ms=None)
+        r.update(estado="trabajando", inicio=_iso(), resumen="", lineas=[], datos={}, ms=None, causa="", tipo_alerta="")
         self._guardar()
         self._evento(rol=clave, estado="trabajando", simbolo=self.d["simbolo"])
         t0 = time.perf_counter()

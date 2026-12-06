@@ -351,6 +351,7 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
     <div class="hb sys">
       <span class="lbl">System status</span>
       <span class="sysbadge idle" id="sys" role="status"><span class="dot"></span><span id="sys-t">—</span></span>
+      <span id="sys-d" style="display:block;max-width:340px;font:11px var(--mono);color:var(--muted,#9aa);white-space:normal;margin-top:3px"></span>
     </div>
     <div class="hb acts">
       <button class="btn pri" id="b-analizar" title="Corre los 6 agentes ahora. NUNCA abre órdenes.">▸ ANALIZAR (SIMULACRO)</button>
@@ -903,8 +904,13 @@ function sistema(d){
   if(v && v.estado==="error") return ["bad","SYSTEM ERROR","El último ciclo falló"];
   const acc = v && v.decision && v.decision.accion;
   if(acc==="COMPRA"||acc==="VENTA") return ["ok","OPPORTUNITY DETECTED",""];
-  if(v && v.roles && Object.values(v.roles).some(r=>["alerta","veto"].includes(r.estado))) return ["warn","RISK DETECTED",""];
-  return ["idle","WAITING",""];
+  // RISK DETECTED solo con un riesgo concreto (noticia de alto impacto, veto); el contexto (sentimiento, cruce H4) no lo enciende
+  const alertas = v && v.roles ? Object.entries(v.roles).filter(([k,r])=>["alerta","veto"].includes(r.estado)) : [];
+  const riesgos = alertas.filter(([k,r])=>r.estado==="veto" || r.tipo_alerta==="riesgo" || !r.tipo_alerta);
+  const contexto = alertas.filter(([k,r])=>r.tipo_alerta==="contexto");
+  const causa = l => l.map(([k,r])=>k.toUpperCase()+": "+(r.causa||r.resumen||r.estado)).join(" · ");
+  if(riesgos.length) return ["warn","RISK DETECTED",causa(riesgos)];
+  return ["idle","WAITING",contexto.length?"Contexto (no veta): "+causa(contexto):""];
 }
 function pintarCabecera(d){
   const c = d.cuenta, v = d.vivo;
@@ -918,7 +924,7 @@ function pintarCabecera(d){
     setChip("p-agentes", v.estado==="en_curso"?"proc":n===6?"ok":"warn", "AGENTES "+n+"/6"); }
   else setChip("p-agentes","","AGENTES —");
   const [cls, txt, det] = sistema(d);
-  $("sys").className = "sysbadge "+cls; $("sys-t").textContent = txt; $("sys").title = det;
+  $("sys").className = "sysbadge "+cls; $("sys-t").textContent = txt; $("sys").title = det; $("sys-d").textContent = det||"";
   // precio
   const symH = (v && v.simbolo) || (c && c.simbolo) || "BTCUSD";
   const ins = c && c.instrumentos ? c.instrumentos.find(i=>i.simbolo===symH) : null;

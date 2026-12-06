@@ -34,6 +34,12 @@ class Contexto:
     pnl_hoy: float             # realizado + flotante de posiciones propias, USD
     balance_inicio_dia: float
     tiene_sl_tp: bool = True
+    # cartera (todos los instrumentos propios, magic de la Mesa)
+    posiciones_globales: int = 0
+    ops_hoy_global: int = 0
+    perdidas_seguidas_hoy: int = 0
+    riesgo_abierto_usd: float = 0.0    # pérdida si saltan TODOS los SL abiertos (0 si el SL ya está en ganancia)
+    riesgo_nuevo_usd: float = 0.0      # pérdida si salta el SL de la orden propuesta
 
 
 @dataclass(frozen=True)
@@ -43,6 +49,15 @@ class Limites:
     max_posiciones: int = 1
     max_ops_dia: int = 3
     stop_diario_pct: float = 1.0
+    max_posiciones_global: int = 2
+    max_ops_dia_global: int = 6
+    max_perdidas_seguidas: int = 3
+    max_riesgo_abierto_pct: float = 0.50
+
+
+def riesgo_abierto_excedido(c: "Contexto", lim: "Limites") -> bool:
+    return c.balance_inicio_dia > 0 and (c.riesgo_abierto_usd + c.riesgo_nuevo_usd
+                                         > c.balance_inicio_dia * lim.max_riesgo_abierto_pct / 100.0 + 1e-9)
 
 
 def stop_diario_alcanzado(pnl_hoy: float, balance_inicio_dia: float, stop_pct: float) -> bool:
@@ -73,6 +88,15 @@ def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
         return False, f"{c.ops_hoy} operaciones hoy (máx {lim.max_ops_dia})"
     if stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct):
         return False, f"stop diario: PnL hoy {c.pnl_hoy:.2f} <= -{lim.stop_diario_pct}%"
+    if c.posiciones_globales >= lim.max_posiciones_global:
+        return False, f"cartera: {c.posiciones_globales} posiciones abiertas (máx {lim.max_posiciones_global})"
+    if c.ops_hoy_global >= lim.max_ops_dia_global:
+        return False, f"cartera: {c.ops_hoy_global} operaciones hoy (máx {lim.max_ops_dia_global})"
+    if c.perdidas_seguidas_hoy >= lim.max_perdidas_seguidas:
+        return False, f"cartera: {c.perdidas_seguidas_hoy} pérdidas seguidas hoy (máx {lim.max_perdidas_seguidas})"
+    if riesgo_abierto_excedido(c, lim):
+        return False, (f"cartera: riesgo abierto {c.riesgo_abierto_usd + c.riesgo_nuevo_usd:.2f} USD "
+                       f"> {lim.max_riesgo_abierto_pct}% del balance")
     return True, "ok"
 
 
@@ -96,4 +120,13 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
         {"filtro": f"Stop diario −{lim.stop_diario_pct}% no alcanzado",
          "ok": not stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct),
          "detalle": f"PnL hoy {c.pnl_hoy:+.2f}"},
+        {"filtro": f"Posiciones de la cartera < {lim.max_posiciones_global}",
+         "ok": c.posiciones_globales < lim.max_posiciones_global, "detalle": str(c.posiciones_globales)},
+        {"filtro": f"Operaciones de la cartera hoy < {lim.max_ops_dia_global}",
+         "ok": c.ops_hoy_global < lim.max_ops_dia_global, "detalle": str(c.ops_hoy_global)},
+        {"filtro": f"Pérdidas seguidas hoy < {lim.max_perdidas_seguidas}",
+         "ok": c.perdidas_seguidas_hoy < lim.max_perdidas_seguidas, "detalle": str(c.perdidas_seguidas_hoy)},
+        {"filtro": f"Riesgo abierto ≤ {lim.max_riesgo_abierto_pct}% (con la orden nueva)",
+         "ok": not riesgo_abierto_excedido(c, lim),
+         "detalle": f"{c.riesgo_abierto_usd + c.riesgo_nuevo_usd:.2f} USD"},
     ]

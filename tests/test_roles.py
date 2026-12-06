@@ -144,7 +144,7 @@ def test_config_topes_no_relajables(monkeypatch, tmp_path):
         monkeypatch.setenv(k, v)
     s = load_settings(tmp_path / "no.env")
     assert (s.riesgo_pct, s.max_ops_dia, s.max_posiciones, s.min_confianza, s.max_spread_usd, s.stop_diario_pct,
-            s.min_rr) == (0.25, 3, 1, 70, 80.0, 1.0, 1.5)
+            s.min_rr) == (0.25, 3, 1, 70, 80.0, 0.75, 1.5)
 
 
 def test_config_modo_por_defecto(monkeypatch, tmp_path):

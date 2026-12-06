@@ -45,7 +45,7 @@ class Settings:
     riesgo_pct: float = 0.25          # % del balance por operación
     max_posiciones: int = 1           # POR instrumento
     max_ops_dia: int = 3              # POR instrumento
-    stop_diario_pct: float = 1.0      # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
+    stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     min_rr: float = 1.5
     # Horario (hora El Salvador)
     hora_inicio: int = 7
@@ -93,7 +93,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         riesgo_pct=_f("RIESGO_PCT", 0.25),
         max_posiciones=_i("MAX_POSICIONES", 1),
         max_ops_dia=_i("MAX_OPS_DIA", 3),
-        stop_diario_pct=_f("STOP_DIARIO_PCT", 1.0),
+        stop_diario_pct=_f("STOP_DIARIO_PCT", 0.75),
         min_rr=_f("MIN_RR", 1.5),
         hora_inicio=_i("HORA_INICIO", 7),
         hora_fin=_i("HORA_FIN", 22),
@@ -116,7 +116,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.riesgo_pct = min(s.riesgo_pct, 0.25)
     s.max_posiciones = min(s.max_posiciones, 1)
     s.max_ops_dia = min(s.max_ops_dia, 3)
-    s.stop_diario_pct = min(s.stop_diario_pct, 1.0)
+    s.stop_diario_pct = min(s.stop_diario_pct, 0.75)   # política de cartera QUANT MASTER
     s.max_spread_usd = min(s.max_spread_usd, 80.0)
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)

@@ -131,6 +131,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "ext_atr": round(r.ext_atr, 2)}
             if r.cruce_h4:
                 b["estado_final"] = "alerta"
+                b["tipo_alerta"], b["causa"] = "contexto", f"cruce EMA H4 {'alcista' if r.cruce_h4 > 0 else 'bajista'} en {sym}"
         # 2 Noticias
         with bit.rol("noticias") as b:
             if sym not in CRIPTO:
@@ -160,6 +161,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                      if ult else None)}
             if inf_n.alto_impacto:
                 b["estado_final"] = "alerta"
+                b["tipo_alerta"], b["causa"] = "riesgo", f"noticia de alto impacto: {inf_n.motivo_impacto}"
             b["datos"]["aplica"] = sym in CRIPTO
             if sym not in CRIPTO:
                 b["resumen"] = f"No aplica a {sym}: mis fuentes (CoinDesk, Cointelegraph, Decrypt) son solo cripto"
@@ -184,6 +186,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "extremo": inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80)}
             if inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80):
                 b["estado_final"] = "alerta"
+                b["tipo_alerta"], b["causa"] = "contexto", f"sentimiento extremo (Fear & Greed {inf_s.fng}): solo contexto, no veta"
                 b["lineas"].append("Sentimiento extremo: penaliza operar con la multitud")
             b["datos"]["aplica"] = sym in CRIPTO
             if sym not in CRIPTO:
@@ -267,7 +270,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
                                spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
                                ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
-                               balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0)
+                               balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
+                               posiciones_globales=len(mt.posiciones_propias_todas()),
+                               ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
+                               perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
+                               riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd)
                 ok, motivo = puede_operar(ctx, limites(s, cap))
                 if ok and dep["estado"] == "SOLO_ANALIZA":
                     ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
@@ -302,6 +309,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     else:
                         fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
                 b["estado_final"] = "alerta"
+                b["tipo_alerta"], b["causa"] = "senal", f"{dec.accion} {sym}: {ejecucion}"
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
             b["resumen"] = f"{dec.accion} · confianza {dec.confianza}" + (f" · {ejecucion}" if ejecucion != "—" else "")
