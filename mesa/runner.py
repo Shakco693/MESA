@@ -648,6 +648,17 @@ def servicio(s) -> None:
             if time.time() - ultimo_recorte >= 3600:
                 ultimo_recorte = time.time()
                 recortar_eventos(s.data_dir / "eventos.jsonl")
+                if mt is not None:
+                    try:
+                        from . import vigilancia
+                        estado_v = vigilancia.revisar(s, mt, tg)
+                        loc_v = datetime.now(ZoneInfo(s.tz_local))
+                        semana = loc_v.strftime("%G-W%V")
+                        if loc_v.weekday() == 0 and loc_v.hour >= 8 and est.d.get("informe_semana") != semana:
+                            tg.enviar(vigilancia.informe(estado_v))
+                            est["informe_semana"] = semana
+                    except Exception as e:
+                        log.warning("Vigilancia falló: %s", e)
             if time.time() - ultima_foto >= 10:
                 escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
                 ultima_foto = time.time()

@@ -1,0 +1,123 @@
+"""Vigilancia de las estrategias en vivo (research/instrumentos/VIGILANCIA.md): reglas de corte + informe semanal."""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+from . import estrategia_f2 as f2
+
+log = logging.getLogger("mesa.vigilancia")
+# despliegue de la estrategia por instrumento: 2026-12-06 ~15:12 hora servidor (la orden de prueba de las 08:00 queda fuera)
+INICIO_SERVIDOR = datetime(2026, 12, 6, 15, 0, tzinfo=timezone.utc)   # epoch MT5 = hora de servidor
+RESULTADOS = Path(__file__).resolve().parent.parent / "research" / "instrumentos" / "resultados.json"
+
+
+def referencia_is(sym: str, familia: str) -> dict:
+    try:
+        c = json.loads(RESULTADOS.read_text(encoding="utf-8"))[sym]["candidatos"][familia]["IS"]
+        return {"r_medio": c["r_medio"], "dd_r": c["dd_r"]}
+    except Exception:
+        return {"r_medio": None, "dd_r": 0.0}
+
+
+def metricas(rs: list[float]) -> dict:
+    r = np.array(rs, dtype=float)
+    if len(r) == 0:
+        return {"n": 0, "total_r": 0.0, "r_medio": 0.0, "t": 0.0, "dd_r": 0.0, "racha": 0}
+    eq = np.cumsum(r)
+    dd = float((np.maximum.accumulate(np.concatenate([[0.0], eq]))[1:] - eq).max())
+    racha = mx = 0
+    for x in r:
+        racha = racha + 1 if x < 0 else 0
+        mx = max(mx, racha)
+    sd = r.std(ddof=1) if len(r) > 1 else 0.0
+    return {"n": int(len(r)), "total_r": round(float(r.sum()), 2), "r_medio": round(float(r.mean()), 3),
+            "t": round(float(r.mean() / sd * np.sqrt(len(r))), 2) if sd > 0 else 0.0, "dd_r": round(dd, 2), "racha": mx}
+
+
+def regla_corte(m: dict, dd_is: float) -> str | None:
+    limite_dd = max(2 * dd_is, 6.0)
+    if m["dd_r"] > limite_dd:
+        return f"caída máxima {m['dd_r']} R > {limite_dd:g} R"
+    if m["n"] >= 10 and m["r_medio"] < 0 and m["t"] < -1.5:
+        return f"{m['n']} operaciones con R medio {m['r_medio']} (t {m['t']})"
+    if m["racha"] > 8:
+        return f"racha de {m['racha']} pérdidas seguidas"
+    return None
+
+
+def operaciones_vivo(mt, sym: str) -> list[float]:
+    """R de cada posición propia CERRADA del instrumento desde el despliegue."""
+    m5 = mt.mt5
+    from datetime import timedelta
+    deals = m5.history_deals_get(INICIO_SERVIDOR, datetime.now(timezone.utc) + timedelta(days=2)) or []
+    inicio = INICIO_SERVIDOR.timestamp()
+    pos: dict[int, dict] = {}
+    for d in deals:
+        if d.magic != mt.s.magic or d.symbol != sym or d.time < inicio:
+            continue
+        p = pos.setdefault(d.position_id, {"neto": 0.0, "entrada": None, "cerrada": False})
+        p["neto"] += d.profit + d.swap + d.commission
+        if d.entry == m5.DEAL_ENTRY_IN:
+            p["entrada"] = d
+        elif d.entry in (m5.DEAL_ENTRY_OUT, m5.DEAL_ENTRY_OUT_BY):
+            p["cerrada"] = True
+    info = m5.symbol_info(sym)
+    out = []
+    for pid, p in sorted(pos.items(), key=lambda kv: kv[1]["entrada"].time if kv[1]["entrada"] else 0):
+        if not p["cerrada"] or p["entrada"] is None:
+            continue
+        ords = m5.history_orders_get(position=pid) or []
+        sl = next((o.sl for o in sorted(ords, key=lambda o: o.time_setup) if o.sl), 0.0)
+        e = p["entrada"]
+        riesgo = abs(e.price - sl) * e.volume / info.trade_tick_size * info.trade_tick_value if sl else 0.0
+        if riesgo > 0:
+            out.append(p["neto"] / riesgo)
+        else:
+            log.warning("Vigilancia %s: posición %s sin SL inicial conocido; no se puede medir en R", sym, pid)
+    return out
+
+
+def revisar(s, mt, tg) -> dict:
+    """Aplica las reglas de corte a cada instrumento activo. Devuelve el estado para el informe."""
+    dep = json.loads(f2.DESPLIEGUE.read_text(encoding="utf-8"))
+    estado, cambios = {}, False
+    for sym in s.simbolos:
+        d = dep.get(sym) or {"estado": "SOLO_ANALIZA", "familia": None}
+        fam = d.get("familia")
+        if d["estado"] not in ("INCUBACION", "VALIDADA") or not fam:
+            estado[sym] = {"dep": d, "m": None, "ref": None}
+            continue
+        m = metricas(operaciones_vivo(mt.para(sym), sym))
+        ref = referencia_is(sym, fam)
+        estado[sym] = {"dep": d, "m": m, "ref": ref}
+        motivo = regla_corte(m, ref["dd_r"])
+        if motivo:
+            dep[sym] = {**d, "estado": "SOLO_ANALIZA", "estado_anterior": d["estado"], "corte": motivo,
+                        "fecha_corte": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            cambios = True
+            log.warning("Vigilancia: %s %s pasa a SOLO_ANALIZA (%s)", sym, fam, motivo)
+            tg.enviar(f"🛑 Mesa — {sym}: la estrategia {fam} pasa a SOLO ANALIZA por la regla de corte: {motivo}. "
+                      "Reactivarla es decisión tuya.")
+    if cambios:
+        f2.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
+    return estado
+
+
+def informe(estado: dict) -> str:
+    lineas = ["📋 Mesa — informe semanal de estrategias (solo operaciones propias desde el 6-dic)"]
+    for sym, e in estado.items():
+        d = e["dep"]
+        if e["m"] is None:
+            lineas.append(f"• {sym}: {d['estado']}" + (f" (cortada: {d['corte']})" if d.get("corte") else ""))
+            continue
+        m, ref = e["m"], e["ref"]
+        lineas.append(f"• {sym}: {d.get('familia')} {d['estado']} · {m['n']} ops · {m['total_r']:+} R "
+                      f"(media {m['r_medio']:+}, prueba {ref['r_medio']:+}) · caída {m['dd_r']} R "
+                      f"(corte {max(2 * ref['dd_r'], 6):g}) · racha {m['racha']} (corte 9)")
+    lineas.append("Sin ventaja demostrada: es incubación en demo.")
+    return "\n".join(lineas)
