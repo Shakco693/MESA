@@ -190,6 +190,26 @@ td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:elli
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda svg{width:22px;height:12px;overflow:visible}
 .graf{position:relative;width:100%;height:300px}
+/* puntuación y gráficos por instrumento */
+.multi{margin:0 18px 14px}
+.multi > h3{margin:0 0 4px;font-size:14px} .multi > p{margin:0 0 8px;font-size:12px;color:var(--text-2)}
+.multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.multi-grid{grid-template-columns:1fr}}
+.mcel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.mcel .mh{display:flex;align-items:baseline;gap:8px;font-size:13px} .mcel .mh .px{color:var(--text-2)} .mcel .mh .st{margin-left:auto;font-size:11.5px;color:var(--text-2)}
+.graf.mini{height:200px}
+.vt{margin-top:8px;font-size:12px}
+.vt .vb{position:relative;height:14px;border-radius:4px;background:rgba(156,156,156,.15);margin:3px 0 1px;overflow:hidden}
+.vt .vb i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
+.vt .vb b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text)}
+.vt .ve{display:flex;justify-content:space-between;font-size:11px;color:var(--text-2)}
+.vt ul{list-style:none;padding:0;margin:6px 0 0} .vt li{display:flex;gap:6px;padding:1px 0;line-height:1.35}
+.vt li .p{min-width:78px;font-weight:600;font-size:11px;font-variant-numeric:tabular-nums}
+.vt .c-up{color:var(--good)} .vt .c-dn{color:var(--critical)} .vt .c-0{color:var(--text-2)}
+.vt .nota{color:var(--text-2);margin-top:5px}
+.ins .sc{margin-top:6px;font-size:11.5px;display:flex;gap:10px;align-items:center}
+.ins .sc .bar{flex:1;height:6px;border-radius:3px;background:rgba(156,156,156,.18);position:relative;overflow:hidden}
+.ins .sc .bar i{position:absolute;top:0;bottom:0;border-radius:3px}
 .graf svg{width:100%;height:100%;display:block;overflow:visible}
 .graf .grid line{stroke:#2a2d32;stroke-width:1}
 .graf .eje text{fill:var(--text-2);font-size:10.5px;font-family:system-ui,sans-serif}
@@ -249,6 +269,11 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <div class="kpi"><div class="k">Operaciones hoy</div><div class="v num" id="k-ops">—</div><div class="s" id="k-pos">posiciones —</div></div>
 </section>
 <section class="instr" id="instr" aria-label="Instrumentos"></section>
+<section class="multi" aria-label="Gráfico y puntuación por instrumento">
+  <h3>Gráfico y puntuación de los agentes por instrumento</h3>
+  <p>Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 del gráfico grande). Debajo, cuántos puntos (de 100) da cada agente a COMPRA o VENTA; si la estrategia no da señal, el Jefe abre por consenso con ≥ 65 a favor y margen ≥ 45.</p>
+  <div class="multi-grid" id="multi"></div>
+</section>
 
 <section class="sala" aria-label="Sala de agentes">
   <div class="pared">
@@ -479,6 +504,12 @@ function pintarInstrumentos(cuenta, vivo){
     else if(u && u.estado) ult.append(document.createTextNode("Sin ciclo: "+u.estado+" ("+hora(u.t_estado)+")"));
     else ult.append(document.createTextNode("Aún sin ciclo"));
     b.append(ult);
+    const vv = i.votos;
+    if(vv && vv.votos){ const sc = el("div","sc");
+      const bar = el("div","bar"); const ic=el("i"); ic.style.left="0"; ic.style.width=Math.min(50,(vv.compra||0)/2)+"%"; ic.style.background="var(--good)";
+      const iv=el("i"); iv.style.right="0"; iv.style.width=Math.min(50,(vv.venta||0)/2)+"%"; iv.style.background="var(--critical)"; bar.append(ic,iv);
+      sc.append(el("span","num","COMPRA "+(vv.compra||0)), bar, el("span","num","VENTA "+(vv.venta||0)));
+      b.append(sc); }
   });
 }
 
@@ -664,9 +695,13 @@ function ticksBonitos(min, max, n){
   return out;
 }
 function dibujarGrafico(){
-  const box = $("graf"); [...box.querySelectorAll("svg")].forEach(x=>x.remove());
-  const tip = $("g-tip"); tip.style.display = "none";
   $("g-titulo").textContent = symSel + " · velas " + tfSel + (grafico ? "" : " (sin datos aún)");
+  dibujarEn($("graf"), $("g-tip"), grafico, symSel, $("g-tabla"));
+  dibujarMulti();
+}
+function dibujarEn(box, tip, grafico, symSel, tablaEl){
+  [...box.querySelectorAll("svg")].forEach(x=>x.remove());
+  tip.style.display = "none";
   const dgG = grafico && grafico.digitos!=null ? grafico.digitos : 2, dgEje = dgG > 3 ? dgG - 1 : 0;
   const ins = instrumento(ultimo && ultimo.cuenta, symSel);
   if(!grafico || !grafico[tfSel] || !grafico[tfSel].velas.length) return;
@@ -746,7 +781,47 @@ function dibujarGrafico(){
   const t=el("table"), hd=el("tr"); ["Fecha","Apertura","Máx.","Mín.","Cierre","EMA20","EMA80"].forEach(h=>hd.append(el("th",null,h)));
   const th=el("thead"); th.append(hd); t.append(th); const tb=el("tbody");
   V.slice(-15).reverse().forEach(v=>{ const r=el("tr"); [fechaLarga(v[0]),fmt(v[1],dgG),fmt(v[2],dgG),fmt(v[3],dgG),fmt(v[4],dgG),v[5]==null?"—":fmt(v[5],dgG),v[6]==null?"—":fmt(v[6],dgG)].forEach(c=>r.append(el("td","num",c))); tb.append(r); });
-  t.append(tb); const gt=$("g-tabla"); gt.textContent=""; gt.append(t);
+  if(tablaEl){ t.append(tb); tablaEl.textContent=""; tablaEl.append(t); }
+}
+// ---------- los 4 instrumentos: mini gráfico + puntuación ----------
+const graficosTodos = {};
+function pintarVotos(box, v){
+  box.textContent = "";
+  if(!v || !v.votos){ box.append(el("div","nota", v && v.motivo ? v.motivo : "Sin puntuación todavía (esperando un ciclo con el mercado abierto).")); return; }
+  const barra = (nombre, pts, color) => { const w = el("div"); const vb = el("div","vb"); const f = el("i");
+    f.style.width = Math.min(100,pts)+"%"; f.style.background = color; const m = el("b"); m.style.left = (v.umbral||65)+"%"; vb.append(f,m);
+    const ve = el("div","ve"); ve.append(el("span",null,nombre+" "+pts+"/100"), el("span",null,"mínimo "+(v.umbral||65))); w.append(vb,ve); return w; };
+  box.append(barra("COMPRA", v.compra||0, "var(--good)"), barra("VENTA", v.venta||0, "var(--critical)"));
+  const ul = el("ul");
+  v.votos.forEach(x=>{ const li = el("li");
+    li.append(el("span","p "+(x.lado>0?"c-up":x.lado<0?"c-dn":"c-0"), (x.lado? "+"+x.puntos+" " : "0 ")+(x.lado>0?"COMPRA":x.lado<0?"VENTA":"neutral")),
+              el("span",null, x.agente+": "+x.razon)); ul.append(li); });
+  box.append(ul);
+  const nota = v.estrategia_aplica ? "La estrategia del instrumento dio señal; la votación es informativa."
+             : v.lado ? ("Consenso "+(v.lado>0?"COMPRA":"VENTA")+" "+v.favor+" a favor / "+v.contra+" en contra. "+(v.motivo||""))
+             : (v.motivo || ("Sin consenso: "+v.favor+" a favor / "+v.contra+" en contra."));
+  box.append(el("div","nota", nota + (v.t ? " · ciclo de las "+hora(v.t) : "") + (v.activo===false ? " · modo consenso apagado" : "")));
+}
+function dibujarMulti(){
+  const cont = $("multi"); const cuenta = ultimo && ultimo.cuenta; if(!cuenta || !cuenta.instrumentos) return;
+  $("m-tf").textContent = tfSel;
+  cuenta.instrumentos.forEach(i=>{
+    let c = document.getElementById("m-"+i.simbolo);
+    if(!c){ c = el("div","mcel"); c.id = "m-"+i.simbolo;
+      const h = el("div","mh"); h.append(el("b",null,i.nombre), el("span","px num",""), el("span","st",""));
+      const g = el("div","graf mini"); const tp = el("div","tooltip"); tp.setAttribute("role","status"); g.append(tp);
+      c.append(h, g, el("div","vt")); cont.append(c); }
+    c.querySelector(".px").textContent = i.bid!=null ? fmt(i.bid, i.digitos ?? 2) : "—";
+    c.querySelector(".st").textContent = (i.abierto ? "abierto" : "mercado cerrado") + (i.posiciones ? " · "+i.posiciones+" posición" : "");
+    const g = c.querySelector(".graf"), gd = graficosTodos[i.simbolo];
+    if(g.clientWidth) dibujarEn(g, g.querySelector(".tooltip"), gd, i.simbolo, null);
+    pintarVotos(c.querySelector(".vt"), i.votos);
+  });
+}
+async function cargarTodos(){
+  const cuenta = ultimo && ultimo.cuenta; const sims = (cuenta && cuenta.simbolos) || ["BTCUSD","GOLD","US100Cash","EURUSD"];
+  await Promise.all(sims.map(async s=>{ try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(s),{cache:"no-store"}); graficosTodos[s] = await r.json(); }catch(e){} }));
+  dibujarMulti();
 }
 async function cargarGrafico(){
   const pedido = symSel;
@@ -763,6 +838,7 @@ function elegirTF(tf){ tfSel=tf; $("g-h4").setAttribute("aria-pressed", tf==="H4
 $("g-h4").onclick=()=>elegirTF("H4"); $("g-h1").onclick=()=>elegirTF("H1");
 window.addEventListener("resize", ()=>dibujarGrafico());
 cargarGrafico(); setInterval(cargarGrafico, 30000);
+setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000); setInterval(()=>{ const c=ultimo&&ultimo.cuenta; if(c&&c.instrumentos) c.instrumentos.forEach(i=>{ const e=document.getElementById("m-"+i.simbolo); if(e) pintarVotos(e.querySelector(".vt"), i.votos); }); }, 5000);
 
 refrescar(); setInterval(refrescar, 1000); relojes();
 </script>
