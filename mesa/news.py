@@ -1,4 +1,5 @@
-"""Rol 2: Noticias. Titulares cripto de RSS públicos + clasificación (LLM opcional, palabras clave siempre)."""
+"""Rol 2: Noticias. Titulares de RSS públicos POR INSTRUMENTO + calendario económico (ForexFactory) +
+clasificación (LLM opcional, palabras clave siempre). Todo dato es real; si una fuente falla se dice."""
 from __future__ import annotations
 
 import logging
@@ -19,7 +20,36 @@ FUENTES = {
     "Cointelegraph": "https://cointelegraph.com/rss",
     "Decrypt": "https://decrypt.co/feed",
 }
-UA = {"User-Agent": "mesa-trading-btc/0.1 (+rss reader)"}
+_YH = "https://feeds.finance.yahoo.com/rss/2.0/headline?region=US&lang=en-US&s="
+FUENTES_POR_SIMBOLO = {
+    "BTCUSD": FUENTES,
+    "GOLD": {"Investing (materias primas)": "https://www.investing.com/rss/news_11.rss",
+             "Yahoo (oro)": _YH + "GC=F,GLD", "FXStreet": "https://www.fxstreet.com/rss/news"},
+    "US100Cash": {"CNBC Markets": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+                  "MarketWatch": "https://feeds.content.dowjones.io/public/rss/mw_marketpulse",
+                  "Investing (bolsa)": "https://www.investing.com/rss/news_25.rss", "Yahoo (Nasdaq)": _YH + "^NDX,QQQ"},
+    "EURUSD": {"FXStreet": "https://www.fxstreet.com/rss/news", "Investing (forex)": "https://www.investing.com/rss/news_1.rss",
+               "Yahoo (EUR/USD)": _YH + "EURUSD=X"},
+}
+# FXStreet cubre todo el mercado: para el oro solo se toman sus titulares de oro
+FILTRO_FUENTE = {("GOLD", "FXStreet"): r"\bgold\b|xau",
+                 ("EURUSD", "FXStreet"): r"eur/usd|eurusd|\beuro\b|\becb\b|\bfed\b|fomc|\bdollar\b|\busd\b|lagarde|powell"}
+UA = {"User-Agent": "mesa-trading-btc/0.2 (+rss reader)"}
+
+# Calendario económico (ForexFactory, semana actual). Divisas que mueven cada instrumento.
+CALENDARIO_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+DIVISAS = {"BTCUSD": ("USD",), "GOLD": ("USD",), "US100Cash": ("USD",), "EURUSD": ("USD", "EUR")}
+VENTANA_ANTES_MIN, VENTANA_DESPUES_MIN = 60, 30     # veto de alto impacto: 60 min antes a 30 min después del dato
+
+# Sesgo por reglas: titulares que nombran el activo y dicen hacia dónde va (sube/baja). (patrón, dirección)
+ACTIVO = {
+    "BTCUSD": [(r"bitcoin|\bbtc\b|crypto", 1)],
+    "GOLD": [(r"\bgold\b|xau|bullion", 1)],
+    "US100Cash": [(r"nasdaq|tech stocks|wall street|\bstocks?\b|s&p|\bequities\b", 1)],
+    "EURUSD": [(r"eur/usd|eurusd|\beuro\b", 1), (r"\bdollar\b|\busd\b|greenback", -1)],
+}
+SUBE = r"\b(rises?|rising|rall(y|ies)|gains?|jumps?|surges?|climbs?|soars?|rebounds?|advances?|higher|record high|bullish)\b"
+BAJA = r"\b(falls?|falling|drops?|slides?|slumps?|plunges?|declines?|lower|tumbles?|sinks?|retreats?|bearish|sell-?off)\b"
 
 # Alto impacto = eventos que mueven BTC de golpe. Lista corta a propósito (evitar vetos por ruido).
 PATRONES_ALTO_IMPACTO = [
@@ -27,6 +57,12 @@ PATRONES_ALTO_IMPACTO = [
     r"\betf\b.*\b(approv|reject|den(y|ies)|outflow|inflow)", r"\bfomc\b", r"\bfed\b.*\b(rate|hike|cut)",
     r"\brate (hike|cut|decision)\b", r"\bcpi\b", r"\bbankrupt", r"\binsolven", r"\bhalts? withdrawals?\b",
     r"\bban(s|ned)?\b.*\b(crypto|bitcoin)", r"\bemergency\b", r"\bliquidations?\b.*\b(billion|\$\d)",
+]
+# Macro (todos los instrumentos no cripto): decisiones de tipos, datos clave, shocks
+PATRONES_MACRO = [
+    r"\bfomc\b", r"\bfed\b.*\b(rate|hike|cut|decision)", r"\becb\b.*\b(rate|hike|cut|decision)",
+    r"\b(us|u\.s\.|fed|ecb|eurozone)\b.*\brate (hike|cut|decision)\b", r"\bcpi\b.*\b(jump|surge|hotter|cooler|beat|miss)", r"\bnonfarm|\bnfp\b.*\b(beat|miss|surge|plunge)",
+    r"\bemergency\b", r"\bflash crash\b", r"\bcircuit breaker", r"\bdefault(s|ed)?\b.*\b(us|government|treasury)",
 ]
 
 
@@ -47,6 +83,12 @@ class InformeNoticias:
     recientes: list[Titular] = field(default_factory=list)   # últimos 48 h (contexto para el panel)
     resumen: str = ""
     fuente_clasificacion: str = "reglas"
+    simbolo: str = "BTCUSD"
+    fuentes_ok: list[str] = field(default_factory=list)
+    fuentes_mal: list[str] = field(default_factory=list)
+    eventos: list[dict] = field(default_factory=list)       # calendario: próximos de alto impacto (24 h)
+    calendario_ok: bool = False
+    sesgo_razon: str = ""
 
 
 def parse_rss(xml_text: str, fuente: str) -> list[Titular]:
@@ -60,24 +102,36 @@ def parse_rss(xml_text: str, fuente: str) -> list[Titular]:
         d = it.findtext("pubDate") or ""
         try:
             f = parsedate_to_datetime(d)
-            f = f if f.tzinfo else f.replace(tzinfo=timezone.utc)
         except Exception:
-            continue
+            try:                               # Investing.com: "2026-12-05 13:18:22" (GMT)
+                f = datetime.fromisoformat(d.strip())
+            except Exception:
+                continue
+        f = f if f.tzinfo else f.replace(tzinfo=timezone.utc)
         if t:
             out.append(Titular(t, fuente, f.astimezone(timezone.utc), (it.findtext("link") or "").strip()))
     return out
 
 
-def descargar(horas: float = 6.0, ahora: datetime | None = None) -> list[Titular]:
+def descargar(horas: float = 6.0, ahora: datetime | None = None, simbolo: str = "BTCUSD",
+              estado: dict | None = None) -> list[Titular]:
     ahora = ahora or datetime.now(timezone.utc)
     todos: list[Titular] = []
-    for nombre, url in FUENTES.items():
+    for nombre, url in FUENTES_POR_SIMBOLO.get(simbolo, FUENTES).items():
         try:
             r = requests.get(url, timeout=12, headers=UA)
             r.raise_for_status()
-            todos += parse_rss(r.text, nombre)
+            ts = parse_rss(r.text, nombre)
+            filtro = FILTRO_FUENTE.get((simbolo, nombre))
+            if filtro:
+                ts = [x for x in ts if re.search(filtro, x.titulo.lower())]
+            todos += ts
+            if estado is not None:
+                estado.setdefault("ok", []).append(nombre)
         except Exception as e:
-            log.warning("RSS %s falló: %s", nombre, str(e)[:120])
+            log.warning("RSS %s (%s) falló: %s", nombre, simbolo, str(e)[:120])
+            if estado is not None:
+                estado.setdefault("mal", []).append(nombre)
     lim = ahora - timedelta(hours=horas)
     vistos, out = set(), []
     for t in sorted(todos, key=lambda x: x.fecha, reverse=True):
@@ -88,18 +142,111 @@ def descargar(horas: float = 6.0, ahora: datetime | None = None) -> list[Titular
     return out
 
 
-def impacto_por_reglas(titulares: list[Titular], horas: float = 2.0, ahora: datetime | None = None) -> tuple[bool, str]:
+def calendario() -> list[dict]:
+    """Eventos de la semana (ForexFactory). Lanza excepción si la fuente falla (no se inventa)."""
+    r = requests.get(CALENDARIO_URL, timeout=12, headers=UA)
+    r.raise_for_status()
+    out = []
+    for e in r.json():
+        try:
+            f = datetime.fromisoformat(e["date"]).astimezone(timezone.utc)
+        except Exception:
+            continue
+        out.append({"titulo": e.get("title", ""), "divisa": e.get("country", ""), "impacto": e.get("impact", ""),
+                    "fecha": f, "prevision": e.get("forecast", ""), "anterior": e.get("previous", "")})
+    return out
+
+
+CALENDARIO_CACHE_H = 1.0
+CALENDARIO_ESPERA_FALLO_MIN = 30          # tras un fallo (p. ej. 429) no se reintenta antes: la fuente limita las consultas
+_ULTIMO_FALLO: dict = {}
+
+
+def calendario_cacheado(ruta, ahora: datetime | None = None) -> tuple[list[dict] | None, str]:
+    """Calendario con copia en disco (la fuente limita las consultas). Devuelve (eventos, origen) o (None, motivo).
+    Si la descarga falla usa la última copia REAL guardada si tiene < 3 días, indicando su hora."""
+    import json
+    from pathlib import Path
+    ahora = ahora or datetime.now(timezone.utc)
+    ruta = Path(ruta)
+    previo = None
+    try:
+        previo = json.loads(ruta.read_text(encoding="utf-8"))
+        t_prev = datetime.fromisoformat(previo["t"])
+    except Exception:
+        previo, t_prev = None, None
+    def desde(d):
+        return [{**e, "fecha": datetime.fromisoformat(e["fecha"])} for e in d["eventos"]]
+    if previo and (ahora - t_prev).total_seconds() < CALENDARIO_CACHE_H * 3600:
+        return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC)"
+    f = _ULTIMO_FALLO.get("t")
+    if f and (ahora - f).total_seconds() < CALENDARIO_ESPERA_FALLO_MIN * 60:
+        if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
+            return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC)"
+        return None, f"calendario no disponible ({_ULTIMO_FALLO.get('motivo', '')}); reintento a las {f + timedelta(minutes=CALENDARIO_ESPERA_FALLO_MIN):%H:%M} UTC"
+    try:
+        ev = calendario()
+        _ULTIMO_FALLO.clear()
+        ruta.write_text(json.dumps({"t": ahora.isoformat(timespec="seconds"),
+                                    "eventos": [{**e, "fecha": e["fecha"].isoformat()} for e in ev]}, ensure_ascii=False),
+                        encoding="utf-8")
+        return ev, f"ForexFactory ({ahora:%H:%M} UTC)"
+    except Exception as e:
+        log.warning("Calendario falló: %s", str(e)[:120])
+        _ULTIMO_FALLO.update(t=ahora, motivo=("la fuente limita las consultas (429)" if "429" in str(e) else str(e)[:60]))
+        if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
+            return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC; la descarga falló)"
+        return None, f"calendario no disponible ({str(e)[:60]})"
+
+
+def impacto_calendario(eventos: list[dict], simbolo: str, ahora: datetime) -> tuple[bool, str, list[dict]]:
+    """(veto, motivo, próximos de alto impacto en 24 h) para las divisas del instrumento."""
+    div = DIVISAS.get(simbolo, ("USD",))
+    altos = [e for e in eventos if e["impacto"] == "High" and e["divisa"] in div]
+    prox = sorted([e for e in altos if ahora - timedelta(minutes=VENTANA_DESPUES_MIN) <= e["fecha"] <= ahora + timedelta(hours=24)],
+                  key=lambda e: e["fecha"])
+    for e in prox:
+        mins = (e["fecha"] - ahora).total_seconds() / 60
+        if -VENTANA_DESPUES_MIN <= mins <= VENTANA_ANTES_MIN:
+            cuando = f"en {mins:.0f} min" if mins >= 0 else f"hace {-mins:.0f} min"
+            return True, f"calendario: {e['divisa']} {e['titulo']} ({cuando})", prox
+    return False, "", prox
+
+
+def sesgo_por_reglas(titulares: list[Titular], simbolo: str) -> tuple[float, str]:
+    """+1 alcista .. −1 bajista según titulares que nombran el activo y su dirección. 0 si no hay evidencia."""
+    pts, usados = 0, 0
+    for t in titulares:
+        low = t.titulo.lower()
+        s = 1 if re.search(SUBE, low) else -1 if re.search(BAJA, low) else 0
+        if not s:
+            continue
+        for pat, dirn in ACTIVO.get(simbolo, []):
+            if re.search(pat, low):
+                pts += s * dirn
+                usados += 1
+                break
+    if usados == 0:
+        return 0.0, "ningún titular reciente indica dirección para el activo"
+    return max(-1.0, min(1.0, pts / max(usados, 3))), f"{usados} titulares con dirección (neto {pts:+d})"
+
+
+def impacto_por_reglas(titulares: list[Titular], horas: float = 2.0, ahora: datetime | None = None,
+                       simbolo: str = "BTCUSD") -> tuple[bool, str]:
     ahora = ahora or datetime.now(timezone.utc)
     lim = ahora - timedelta(hours=horas)
+    patrones = PATRONES_ALTO_IMPACTO if simbolo == "BTCUSD" else PATRONES_MACRO
     for t in titulares:
         if t.fecha < lim:
             continue
         low = t.titulo.lower()
-        for pat in PATRONES_ALTO_IMPACTO:
+        for pat in patrones:
             if re.search(pat, low):
                 return True, f"{t.fuente}: {t.titulo[:110]}"
     return False, ""
 
+
+NOMBRE_ACTIVO = {"BTCUSD": "BTCUSD (bitcoin)", "GOLD": "oro (XAUUSD)", "US100Cash": "Nasdaq 100", "EURUSD": "EURUSD"}
 
 SISTEMA = (
     "Eres el analista de noticias de una mesa de trading de BTCUSD. Recibes titulares recientes con su antigüedad. "
@@ -110,16 +257,27 @@ SISTEMA = (
 )
 
 
-def analizar(settings, ahora: datetime | None = None) -> InformeNoticias:
+def analizar(settings, ahora: datetime | None = None, simbolo: str = "BTCUSD", eventos: list[dict] | None = None) -> InformeNoticias:
+    """eventos: calendario ya descargado (None = no disponible: se informa, no se inventa)."""
     ahora = ahora or datetime.now(timezone.utc)
-    todos = descargar(48.0, ahora)
+    est: dict = {}
+    todos = descargar(96.0, ahora, simbolo, est)        # 96 h: contexto también en fin de semana
     tit = [t for t in todos if t.fecha >= ahora - timedelta(hours=6)]
-    imp, mot = impacto_por_reglas(tit, 2.0, ahora)
-    inf = InformeNoticias(titulares=tit, recientes=todos[:8], alto_impacto=imp, motivo_impacto=mot,
-                          resumen=f"{len(tit)} titulares en 6h" + (f"; alerta: {mot}" if imp else ""))
+    imp, mot = impacto_por_reglas(tit, 2.0, ahora, simbolo)
+    inf = InformeNoticias(titulares=tit, recientes=todos[:8], alto_impacto=imp, motivo_impacto=mot, simbolo=simbolo,
+                          fuentes_ok=est.get("ok", []), fuentes_mal=est.get("mal", []))
+    if eventos is not None:
+        inf.calendario_ok = True
+        imp_c, mot_c, prox = impacto_calendario(eventos, simbolo, ahora)
+        inf.eventos = [{**e, "fecha": e["fecha"].isoformat()} for e in prox[:6]]
+        if imp_c and not inf.alto_impacto:
+            inf.alto_impacto, inf.motivo_impacto = True, mot_c
+    inf.sesgo, inf.sesgo_razon = sesgo_por_reglas(tit, simbolo)
+    inf.resumen = f"{len(tit)} titulares en 6h" + (f"; alerta: {inf.motivo_impacto}" if inf.alto_impacto else "")
     if tit and settings.llm_on:
         lineas = "\n".join(f"- hace {int((ahora - t.fecha).total_seconds() // 60)} min [{t.fuente}] {t.titulo}" for t in tit[:30])
-        j = pedir_json(settings, SISTEMA, lineas)
+        sistema = SISTEMA.replace("BTCUSD", NOMBRE_ACTIVO.get(simbolo, simbolo)).replace("mover BTC", "mover el activo")
+        j = pedir_json(settings, sistema, lineas)
         if j:
             inf.fuente_clasificacion = "llm+reglas"
             # El LLM puede AÑADIR una alerta, nunca quitar la de las reglas (más prudente).
@@ -128,6 +286,7 @@ def analizar(settings, ahora: datetime | None = None) -> InformeNoticias:
                 inf.motivo_impacto = inf.motivo_impacto or str(j.get("motivo", ""))[:160]
             try:
                 inf.sesgo = max(-1.0, min(1.0, float(j.get("sesgo", 0))))
+                inf.sesgo_razon = "clasificación LLM de los titulares"
             except (TypeError, ValueError):
                 pass
             inf.resumen = str(j.get("resumen", inf.resumen))[:240]

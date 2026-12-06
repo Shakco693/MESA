@@ -17,8 +17,8 @@ log = logging.getLogger("mesa.bitacora")
 
 ROLES = [
     ("radar", "Radar", "Precio, ATR y tendencias H1/H4/D1"),
-    ("noticias", "Noticias", "Titulares cripto y alertas de alto impacto"),
-    ("sentimiento", "Sentimiento", "Fear & Greed y funding rate"),
+    ("noticias", "Noticias", "Titulares por instrumento, calendario económico y alertas de alto impacto"),
+    ("sentimiento", "Sentimiento", "F&G y funding (BTC), VIX (Nasdaq/oro), índice dólar (oro/EURUSD)"),
     ("graficos", "Gráficos", "Donchian, Bollinger, estructura y niveles"),
     ("esceptico", "Escéptico", "Busca razones para NO operar"),
     ("jefe", "Jefe", "Decide y pasa los filtros duros"),

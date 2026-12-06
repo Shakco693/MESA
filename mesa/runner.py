@@ -34,7 +34,7 @@ def tope_spread(s, sym: str) -> float:
     return getattr(s, "max_spread", {}).get(sym, s.max_spread_usd)
 
 
-CRIPTO = ("BTCUSD",)      # Noticias y Sentimiento usan fuentes solo cripto
+CRIPTO = ("BTCUSD",)      # funding y F&G cripto solo aplican a BTC (Noticias y Sentimiento cubren los 4)
 
 
 def en_horario(s, ahora: datetime) -> bool:
@@ -135,16 +135,18 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if r.cruce_h4:
                 b["estado_final"] = "alerta"
                 b["tipo_alerta"], b["causa"] = "contexto", f"cruce EMA H4 {'alcista' if r.cruce_h4 > 0 else 'bajista'} en {sym}"
-        # 2 Noticias
+        # 2 Noticias (todos los instrumentos: RSS propios + calendario económico)
         with bit.rol("noticias") as b:
-            if sym not in CRIPTO:
-                inf_n = news.InformeNoticias(resumen=f"no aplica a {sym} (fuentes solo cripto)")
-            else:
-                try:
-                    inf_n = _cacheado("noticias", ahora, lambda: news.analizar(s, ahora))
-                except Exception as e:
-                    log.warning("Noticias falló: %s", e)
-                    inf_n = news.InformeNoticias(resumen="noticias no disponibles")
+            try:
+                ev, cal_origen = _cacheado("calendario", ahora,
+                                           lambda: news.calendario_cacheado(s.data_dir / "calendario.json", ahora))
+            except Exception as e:
+                ev, cal_origen = None, f"calendario no disponible ({str(e)[:60]})"
+            try:
+                inf_n = _cacheado(f"noticias_{sym}", ahora, lambda: news.analizar(s, ahora, sym, ev))
+            except Exception as e:
+                log.warning("Noticias %s falló: %s", sym, e)
+                inf_n = news.InformeNoticias(resumen="noticias no disponibles", simbolo=sym)
             ult = inf_n.recientes[0] if inf_n.recientes else None
             hace = f"último hace {(ahora - ult.fecha).total_seconds() / 3600:.0f} h" if ult else "sin titulares"
             if inf_n.alto_impacto:
@@ -156,45 +158,47 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             fuente = inf_n.titulares or inf_n.recientes
             b["lineas"] = [f"hace {(ahora - t.fecha).total_seconds() / 3600:.0f} h · [{t.fuente}] {t.titulo[:100]}"
                            for t in fuente[:6]] or ["sin titulares"]
-            b["lineas"].append(f"Clasificación: {inf_n.fuente_clasificacion}")
+            prox = [e for e in inf_n.eventos if datetime.fromisoformat(e["fecha"]) >= ahora][:3]
+            if not inf_n.calendario_ok:
+                b["lineas"].append(f"Calendario: {cal_origen}")
+            elif prox:
+                b["lineas"] += [f"Calendario: {e['divisa']} {e['titulo']} "
+                                f"{datetime.fromisoformat(e['fecha']).astimezone(ZoneInfo(s.tz_local)):%a %d %H:%M} (alto impacto)"
+                                for e in prox]
+            else:
+                b["lineas"].append(f"Calendario: sin datos de alto impacto en 24 h para {', '.join(news.DIVISAS.get(sym, ('USD',)))}")
+            b["lineas"].append(f"Sesgo de titulares: {inf_n.sesgo:+.2f} ({inf_n.sesgo_razon or '—'})")
+            b["lineas"].append(f"Fuentes: {', '.join(inf_n.fuentes_ok) or 'ninguna respondió'}"
+                               + (f" · fallaron: {', '.join(inf_n.fuentes_mal)}" if inf_n.fuentes_mal else "")
+                               + f" · clasificación: {inf_n.fuente_clasificacion}")
             b["datos"] = {"titulares_6h": len(inf_n.titulares), "alto_impacto": inf_n.alto_impacto,
-                          "motivo_impacto": inf_n.motivo_impacto, "sesgo": inf_n.sesgo,
+                          "motivo_impacto": inf_n.motivo_impacto, "sesgo": inf_n.sesgo, "sesgo_razon": inf_n.sesgo_razon,
                           "clasificacion": inf_n.fuente_clasificacion, "disponible": bool(inf_n.titulares or inf_n.recientes),
+                          "fuentes_ok": inf_n.fuentes_ok, "fuentes_mal": inf_n.fuentes_mal,
+                          "calendario": cal_origen if inf_n.calendario_ok else None, "eventos": inf_n.eventos, "aplica": True,
                           "ultimo": ({"titulo": ult.titulo, "fuente": ult.fuente, "fecha": ult.fecha.isoformat()}
                                      if ult else None)}
             if inf_n.alto_impacto:
                 b["estado_final"] = "alerta"
-                b["tipo_alerta"], b["causa"] = "riesgo", f"noticia de alto impacto: {inf_n.motivo_impacto}"
-            b["datos"]["aplica"] = sym in CRIPTO
-            if sym not in CRIPTO:
-                b["resumen"] = f"No aplica a {sym}: mis fuentes (CoinDesk, Cointelegraph, Decrypt) son solo cripto"
-                b["lineas"] = ["Sin fuente de noticias para este instrumento: no hay veto por noticias",
-                               "Ojo: tampoco hay calendario económico (NFP, IPC, FOMC)"]
-        # 3 Sentimiento
+                b["tipo_alerta"], b["causa"] = "riesgo", f"noticia/dato de alto impacto: {inf_n.motivo_impacto}"
+        # 3 Sentimiento (todos los instrumentos)
         with bit.rol("sentimiento") as b:
-            if sym not in CRIPTO:
-                inf_s = sentiment.InformeSentimiento(resumen=f"no aplica a {sym} (Fear & Greed y funding son cripto)")
-            else:
-                try:
-                    inf_s = _cacheado("sentimiento", ahora, lambda: sentiment.analizar(s))
-                except Exception as e:
-                    log.warning("Sentimiento falló: %s", e)
-                    inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
+            try:
+                inf_s = _cacheado(f"sentimiento_{sym}", ahora, lambda: sentiment.analizar(s, sym, mt))
+            except Exception as e:
+                log.warning("Sentimiento %s falló: %s", sym, e)
+                inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible", simbolo=sym, indicadores=[])
             b["resumen"] = inf_s.resumen
-            b["lineas"] = [f"Fear & Greed: {inf_s.fng if inf_s.fng is not None else '—'} {inf_s.fng_texto}",
-                           f"Funding BTCUSDT: {inf_s.funding*100:.4f}% ({inf_s.funding_fuente})" if inf_s.funding is not None
-                           else "Funding: sin datos"]
+            b["lineas"] = [f"{k}: {v}" for k, v in (inf_s.indicadores or [])] + \
+                          [f"Lectura: {'COMPRA' if inf_s.voto > 0 else 'VENTA' if inf_s.voto < 0 else 'neutral'} — {inf_s.voto_razon or '—'}"]
             b["datos"] = {"fng": inf_s.fng, "fng_texto": inf_s.fng_texto, "funding": inf_s.funding,
-                          "funding_fuente": inf_s.funding_fuente,
-                          "extremo": inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80)}
-            if inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80):
+                          "funding_fuente": inf_s.funding_fuente, "extremo": inf_s.extremo, "aplica": True,
+                          "voto": inf_s.voto, "voto_razon": inf_s.voto_razon,
+                          "indicadores": [list(x) for x in (inf_s.indicadores or [])]}
+            if inf_s.extremo:
                 b["estado_final"] = "alerta"
-                b["tipo_alerta"], b["causa"] = "contexto", f"sentimiento extremo (Fear & Greed {inf_s.fng}): solo contexto, no veta"
+                b["tipo_alerta"], b["causa"] = "contexto", f"sentimiento extremo en {sym}: {inf_s.voto_razon} (solo contexto, no veta)"
                 b["lineas"].append("Sentimiento extremo: penaliza operar con la multitud")
-            b["datos"]["aplica"] = sym in CRIPTO
-            if sym not in CRIPTO:
-                b["resumen"] = f"No aplica a {sym}: Fear & Greed y funding son indicadores cripto"
-                b["lineas"] = ["Sin ajuste de confianza por sentimiento para este instrumento"]
         # 4 Gráficos
         with bit.rol("graficos") as b:
             g = graficos(h1, PARAMS)
@@ -232,14 +236,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
                                     "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
             if True:                            # los agentes SIEMPRE puntúan (para el panel); operar sigue exigiendo consenso_activo
-                vs0 = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
+                vs0 = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
                 lado0, fav0, con0 = consenso.puntuar(vs0)
                 comp = sum(x.puntos for x in vs0 if x.lado > 0)
                 vent = sum(x.puntos for x in vs0 if x.lado < 0)
                 cons_info.update(compra=comp, venta=vent, lado=lado0, favor=fav0, contra=con0,
                                  votos=[{"agente": x.agente, "lado": x.lado, "puntos": x.puntos, "razon": x.razon} for x in vs0])
             if prop.accion == "ESPERAR" and consenso_activo(s):
-                vs = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
+                vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
                 pc = consenso.proponer(r, g, vs, horas)

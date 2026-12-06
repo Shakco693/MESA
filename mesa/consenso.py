@@ -33,7 +33,9 @@ def _t(x: int) -> str:
     return {1: "alcista", -1: "bajista", 0: "neutral"}[x]
 
 
-def votos(r: Radar, g: Graficos, sesgo_noticias: float | None, fng: int | None, funding: float | None) -> list[Voto]:
+def votos(r: Radar, g: Graficos, sesgo_noticias: float | None, fng: int | None, funding: float | None,
+          sent: tuple[int, str] | None = None) -> list[Voto]:
+    """sent: (lado, razón) del agente de Sentimiento del instrumento; si se da, sustituye la regla F&G/funding."""
     v = [
         Voto("Radar", r.tend_h1, 10, f"tendencia H1 {_t(r.tend_h1)} (precio vs EMA50/200)"),
         Voto("Radar", r.tend_h4, 15, f"tendencia H4 {_t(r.tend_h4)}"),
@@ -49,9 +51,11 @@ def votos(r: Radar, g: Graficos, sesgo_noticias: float | None, fng: int | None, 
     if sesgo_noticias is not None and abs(sesgo_noticias) >= 0.3:
         v.append(Voto("Noticias", 1 if sesgo_noticias > 0 else -1, 10, f"titulares con sesgo {sesgo_noticias:+.1f}"))
     else:
-        v.append(Voto("Noticias", 0, 10, "sin sesgo claro en noticias (o no aplica)"))
-    # Sentimiento: contexto contrario, peso pequeño (no veta)
-    if fng is not None and fng <= 25:
+        v.append(Voto("Noticias", 0, 10, "sin sesgo claro en los titulares"))
+    # Sentimiento: contexto, peso pequeño (no veta)
+    if sent is not None:
+        v.append(Voto("Sentimiento", int(sent[0]), 10, sent[1] or "sentimiento neutral"))
+    elif fng is not None and fng <= 25:
         v.append(Voto("Sentimiento", 1, 10, f"miedo extremo (F&G {fng}): contexto contrario favorece compras"))
     elif fng is not None and fng >= 75:
         v.append(Voto("Sentimiento", -1, 10, f"codicia extrema (F&G {fng}): contexto contrario favorece ventas"))

@@ -517,8 +517,8 @@ const ACENTO = {radar:"#2f8cff", noticias:"#b38cff", sentimiento:"#2fd3c7", graf
 // Qué hace cada rol en el motor real (mesa/runner.py · mesa/boss.py).
 const RESP = {
   radar:"Lee velas H1/H4/D1 de MT5 y calcula precio, spread, ATR, tendencias por temporalidad y la posición de las EMA20/80 en H4. Es determinista.",
-  noticias:"Descarga titulares cripto (RSS) de las últimas horas y detecta noticias de alto impacto. Clasificación por reglas (LLM opcional).",
-  sentimiento:"Consulta el índice Fear & Greed y el funding rate de BTCUSDT en Binance. Marca condiciones extremas (F&G ≤ 20 o ≥ 80).",
+  noticias:"Para cada instrumento descarga sus titulares (BTC: CoinDesk, Cointelegraph, Decrypt · Oro: Investing, Yahoo, FXStreet · Nasdaq: CNBC, MarketWatch, Investing, Yahoo · EURUSD: FXStreet, Investing, Yahoo) y el calendario económico (ForexFactory). Veta 60 min antes y 30 min después de un dato de alto impacto (NFP, IPC, FOMC, BCE). Sesgo por reglas (LLM opcional).",
+  sentimiento:"BTC: Fear & Greed cripto y funding BTCUSDT · Nasdaq: VIX · Oro: VIX e índice dólar USDX · EURUSD: índice dólar USDX (MT5). Es contexto: vota con 10 puntos y no veta.",
   graficos:"Calcula canal Donchian, bandas de Bollinger, estructura de máximos/mínimos y soporte/resistencia sobre H1. Es determinista.",
   esceptico:"Revisa la propuesta de la estrategia buscando razones para NO operar: spread, noticias de alto impacto, tendencia en contra y R:R insuficiente. Puede vetar.",
   jefe:"Consolida la propuesta, aplica el ajuste de confianza por sentimiento (y LLM si está activo, que solo puede bajarla) y pasa los filtros duros de riesgo antes de ejecutar."
@@ -658,12 +658,18 @@ function cuerpoAgente(clave, r){
     kv(dl,"Titulares 6 h", String(d.titulares_6h));
     kv(dl,"Alto impacto", d.alto_impacto ? tagEl("SÍ","dn") : tagEl("NO","up"));
     kv(dl,"Fuente datos", d.disponible ? d.clasificacion : tagEl("SIN DATOS","wr"));
+    if(d.sesgo!=null) kv(dl,"Sesgo titulares", tagEl((d.sesgo>0?"+":"")+Number(d.sesgo).toFixed(2), d.sesgo>=0.3?"up":d.sesgo<=-0.3?"dn":"fl"));
+    if(d.eventos && d.eventos.length){ const e=d.eventos.find(x=>new Date(x.fecha)>=new Date())||d.eventos[0];
+      kv(dl,"Próx. dato alto imp.", e.divisa+" "+e.titulo+" · "+new Date(e.fecha).toLocaleString("es-SV",{timeZone:TZ,weekday:"short",hour:"2-digit",minute:"2-digit"}), "wrap"); }
+    else kv(dl,"Calendario", d.calendario ? "sin datos de alto impacto en 24 h" : tagEl("SIN DATOS","wr"));
     if(d.ultimo) kv(dl,"Último titular", (hace(d.ultimo.fecha)+" · ["+d.ultimo.fuente+"] "+d.ultimo.titulo), "wrap");
   } else if(clave==="sentimiento" && tiene){
-    const g = el("div"); g.append(document.createTextNode(d.fng==null?"—":(d.fng+" · "+(d.fng_texto||""))));
-    kv(dl,"Fear & Greed", g);
-    if(d.fng!=null){ const ga=el("dd","wrap"); const bar=el("div","gauge"); const i=el("i"); i.style.left=Math.max(0,Math.min(100,d.fng))+"%"; bar.append(i); ga.append(bar); dl.append(ga); }
-    kv(dl,"Funding", d.funding==null?"sin datos":(d.funding*100).toFixed(4)+"% "+(d.funding_fuente?"· "+d.funding_fuente:""));
+    if(d.fng!=null){
+      kv(dl,"Fear & Greed", d.fng+" · "+(d.fng_texto||""));
+      const ga=el("dd","wrap"); const bar=el("div","gauge"); const i=el("i"); i.style.left=Math.max(0,Math.min(100,d.fng))+"%"; bar.append(i); ga.append(bar); dl.append(ga);
+      kv(dl,"Funding", d.funding==null?"sin datos":(d.funding*100).toFixed(4)+"% "+(d.funding_fuente?"· "+d.funding_fuente:""));
+    } else (d.indicadores||[]).forEach(([k,v])=>kv(dl,k,v,"wrap"));
+    if(d.voto!=null) kv(dl,"Lectura", tagEl(d.voto>0?"COMPRA":d.voto<0?"VENTA":"NEUTRAL", d.voto>0?"up":d.voto<0?"dn":"fl"));
     kv(dl,"Condición", d.extremo ? tagEl("EXTREMA","wr") : tagEl("NORMAL","up"));
   } else if(clave==="graficos" && tiene){
     const [x,c]=tend(d.estructura); kv(dl,"Estructura", tagEl(x,c));
