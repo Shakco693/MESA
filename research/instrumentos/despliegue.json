@@ -19,5 +19,11 @@
   "estado": "INCUBACION",
   "familia": "F2",
   "riesgo_pct": 0.1
+ },
+ "CONSENSO": {
+  "estado": "EXPERIMENTAL",
+  "familia": "CONSENSO",
+  "riesgo_pct": 0.1,
+  "nota": "modo consenso de agentes pedido por el usuario 2026-12-06; sin validación histórica; solo demo"
  }
 }

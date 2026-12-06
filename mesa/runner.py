@@ -14,6 +14,7 @@ from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error
 from .risk import Contexto, Limites, lotes, puede_operar
 from . import estrategia_f2 as f2
+from . import consenso
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 from .telegram import Telegram, formatear_senal
 
@@ -217,9 +218,23 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             else:
                 prop = proponer(r, g, PARAMS)
                 gatillo = "cruce EMA20/80 H4"
+            origen = dep.get("familia") or "legado"
+            if prop.accion == "ESPERAR" and consenso_activo(s):
+                vs = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
+                ult = (est.d.get("consenso_ultima") or {}).get(sym)
+                horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
+                pc = consenso.proponer(r, g, vs, horas)
+                fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs)[1:])
+                if pc.accion != "ESPERAR":
+                    prop, origen, gatillo = pc, consenso.FAMILIA, "consenso de agentes (experimental)"
+                else:
+                    prop.motivos = list(prop.motivos) + pc.motivos
             hubo = prop.accion != "ESPERAR"
             prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto,
-                             veto_tendencia=dep.get("familia") != "F2")
+                             veto_tendencia=origen not in ("F2", consenso.FAMILIA))
+            if origen == consenso.FAMILIA:
+                fila["estrategia"] = "CONSENSO EXPERIMENTAL"
+                dep = consenso_despliegue()
             chequeos = [f"{'✔' if spread <= cap else '✘'} spread {spread:g} ≤ {cap:g}",
                         f"{'✘' if inf_n.alto_impacto else '✔'} sin noticia de alto impacto"]
             if hubo:
@@ -260,7 +275,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
                 vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                             info.volume_min, info.volume_step, info.volume_max)
-                if vol <= 0 and dep["estado"] == "INCUBACION":
+                if vol <= 0 and dep["estado"] in ("INCUBACION", "EXPERIMENTAL"):
                     # en incubación se admite el lote mínimo si su riesgo no pasa del tope del usuario (RIESGO_PCT, máx. 0,25 %)
                     r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
                     if r_min <= cuenta.balance * s.riesgo_pct / 100:
@@ -285,9 +300,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 ejecucion = f"NO ejecutada ({motivo})"
                 if ok:
                     try:
-                        res = mt.abrir(lado, vol, d_sl, d_tp)
+                        res = mt.abrir(lado, vol, d_sl, d_tp,
+                                       comentario="mesa_consenso" if dep.get("familia") == consenso.FAMILIA else "mesa_btc")
                         fila.update(ticket=res["ticket"], ejecutada=True)
-                        if dep.get("familia") == "F2":
+                        if dep.get("familia") == consenso.FAMILIA:
+                            cu = dict(est.d.get("consenso_ultima", {}))
+                            cu[sym] = ahora.isoformat()
+                            est["consenso_ultima"] = cu
+                        elif dep.get("familia") == "F2":
                             ent = dict(est.d.get("f2_entrada", {}))
                             ent[sym] = str(e2.dia)
                             est["f2_entrada"] = ent
@@ -373,10 +393,22 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      [], r, g)
 
 
+def consenso_despliegue() -> dict:
+    d = f2.despliegue(consenso.FAMILIA)
+    return {**d, "familia": consenso.FAMILIA, "riesgo_pct": min(float(d.get("riesgo_pct", 0) or 0), consenso.RIESGO_PCT)}
+
+
+def consenso_activo(s) -> bool:
+    """Solo en DEMO, con CONSENSO=1 y si la vigilancia no lo cortó."""
+    return bool(getattr(s, "consenso", False)) and s.modo == "demo" and consenso_despliegue()["estado"] == "EXPERIMENTAL"
+
+
 def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
+        if str(getattr(p, "comment", "")).startswith("mesa_consenso"):
+            continue                       # las posiciones de consenso solo se gestionan con su SL/TP
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
         if acc["accion"] == "cerrar":

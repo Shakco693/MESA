@@ -50,8 +50,12 @@ def regla_corte(m: dict, dd_is: float) -> str | None:
     return None
 
 
-def operaciones_vivo(mt, sym: str) -> list[float]:
-    """R de cada posición propia CERRADA del instrumento desde el despliegue."""
+CONSENSO_COMENTARIO = "mesa_consenso"
+
+
+def operaciones_vivo(mt, sym: str, consenso: bool = False) -> list[float]:
+    """R de cada posición propia CERRADA del instrumento desde el despliegue.
+    consenso=False: solo las de la estrategia (excluye las de consenso); True: solo las de consenso."""
     m5 = mt.mt5
     from datetime import timedelta
     deals = m5.history_deals_get(INICIO_SERVIDOR, datetime.now(timezone.utc) + timedelta(days=2)) or []
@@ -70,6 +74,8 @@ def operaciones_vivo(mt, sym: str) -> list[float]:
     out = []
     for pid, p in sorted(pos.items(), key=lambda kv: kv[1]["entrada"].time if kv[1]["entrada"] else 0):
         if not p["cerrada"] or p["entrada"] is None:
+            continue
+        if str(getattr(p["entrada"], "comment", "")).startswith(CONSENSO_COMENTARIO) != consenso:
             continue
         ords = m5.history_orders_get(position=pid) or []
         sl = next((o.sl for o in sorted(ords, key=lambda o: o.time_setup) if o.sl), 0.0)
@@ -103,6 +109,21 @@ def revisar(s, mt, tg) -> dict:
             log.warning("Vigilancia: %s %s pasa a SOLO_ANALIZA (%s)", sym, fam, motivo)
             tg.enviar(f"🛑 Mesa — {sym}: la estrategia {fam} pasa a SOLO ANALIZA por la regla de corte: {motivo}. "
                       "Reactivarla es decisión tuya.")
+    # consenso experimental: todas sus operaciones (todos los instrumentos) con la regla de corte sin referencia IS
+    dc = dep.get("CONSENSO")
+    if dc and dc.get("estado") == "EXPERIMENTAL":
+        rs = []
+        for sym in s.simbolos:
+            rs += operaciones_vivo(mt.para(sym), sym, consenso=True)
+        m = metricas(rs)
+        estado["CONSENSO"] = {"dep": dc, "m": m, "ref": {"r_medio": 0.0, "dd_r": 0.0}}
+        motivo = regla_corte(m, 0.0)
+        if motivo:
+            dep["CONSENSO"] = {**dc, "estado": "SOLO_ANALIZA", "estado_anterior": dc["estado"], "corte": motivo,
+                               "fecha_corte": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            cambios = True
+            log.warning("Vigilancia: CONSENSO pasa a SOLO_ANALIZA (%s)", motivo)
+            tg.enviar(f"🛑 Mesa — el modo CONSENSO de agentes se apaga por la regla de corte: {motivo}. Reactivarlo es decisión tuya.")
     if cambios:
         f2.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
     return estado

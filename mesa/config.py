@@ -50,6 +50,7 @@ class Settings:
     # Horario (hora El Salvador)
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
+    consenso: bool = False            # CONSENSO=1: modo consenso experimental de agentes (solo demo)
     ciclo_seg: int = 0                # si es 10/15/20/30, analizan cada N SEGUNDOS (tiene prioridad sobre ciclo_min)
     hora_fin: int = 22
     tz_local: str = "America/El_Salvador"
@@ -99,6 +100,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         hora_fin=_i("HORA_FIN", 22),
         ciclo_min=_i("CICLO_MIN", 60),
         ciclo_seg=_i("CICLO_SEG", 0),
+        consenso=_i("CONSENSO", 0) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),
         mt5_login=_i("MT5_LOGIN", 0),
         mt5_password=os.getenv("MT5_PASSWORD", ""),
