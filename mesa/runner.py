@@ -15,6 +15,8 @@ from .mt5_client import MT5, MT5Error
 from .risk import Contexto, Limites, lotes, puede_operar
 from . import estrategia_f2 as f2
 from . import consenso
+from . import estrategia_pa as pa
+from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 from .telegram import Telegram, formatear_senal
 
@@ -219,6 +221,13 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 prop = proponer(r, g, PARAMS)
                 gatillo = "cruce EMA20/80 H4"
             origen = dep.get("familia") or "legado"
+            if sym == "BTCUSD":
+                if not simulacro and est.d.get("pa_abiertas"):
+                    try:
+                        gestionar_pa(s, mt, tg, est, ahora)
+                    except Exception as e:
+                        log.warning("PA gestión falló: %s", e)
+                prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
             cons_info = {"activo": consenso_activo(s), "umbral": consenso.UMBRAL, "margen": consenso.MARGEN,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
                                     "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
@@ -246,6 +255,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if origen == consenso.FAMILIA:
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
                 dep = consenso_despliegue()
+            if origen == "PA":
+                fila["estrategia"] = "PA ACTIVA"
+                dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
+                if prop.vetos:
+                    fila["pa"] = "vetada por escéptico: " + "; ".join(prop.vetos)
             chequeos = [f"{'✔' if spread <= cap else '✘'} spread {spread:g} ≤ {cap:g}",
                         f"{'✘' if inf_n.alto_impacto else '✔'} sin noticia de alto impacto"]
             if hubo:
@@ -286,7 +300,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
                 vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                             info.volume_min, info.volume_step, info.volume_max)
-                if vol <= 0 and dep["estado"] in ("INCUBACION", "EXPERIMENTAL"):
+                if vol <= 0 and dep["estado"] in ("INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
                     # en incubación se admite el lote mínimo si su riesgo no pasa del tope del usuario (RIESGO_PCT, máx. 0,25 %)
                     r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
                     if r_min <= cuenta.balance * s.riesgo_pct / 100:
@@ -301,7 +315,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
                                perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
                                riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd)
-                ok, motivo = puede_operar(ctx, limites(s, cap))
+                lim = limites(s, cap)
+                if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
+                    lim = _replace(lim, max_posiciones=2, max_ops_dia=6)
+                ok, motivo = puede_operar(ctx, lim)
                 if ok and dep["estado"] == "SOLO_ANALIZA":
                     ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                 if ok and vol <= 0:
@@ -312,8 +329,18 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 if ok:
                     try:
                         res = mt.abrir(lado, vol, d_sl, d_tp,
-                                       comentario="mesa_consenso" if dep.get("familia") == consenso.FAMILIA else "mesa_btc")
+                                       comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
+                                                   f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
+                        if dep.get("familia") == "PA":
+                            ab = dict(est.d.get("pa_abiertas", {}))
+                            ab[str(res["ticket"])] = {"patron": fila.get("pa_patron"), "entrada": res["precio"], "sl": res["sl"],
+                                                      "tp": res["tp"], "riesgo_usd": round(riesgo_usd, 2), "lado": lado,
+                                                      "t": ahora.isoformat()}
+                            est["pa_abiertas"] = ab
+                            tg.enviar(f"🟢 PA entrada BTCUSD {fila.get('pa_patron')} {'COMPRA' if lado > 0 else 'VENTA'} "
+                                      f"@ {n(res['precio'])} · SL {n(res['sl'])} · TP {n(res['tp'])} · riesgo {riesgo_usd:.2f} USD "
+                                      f"(1 R) · ticket {res['ticket']}")
                         if dep.get("familia") == consenso.FAMILIA:
                             cu = dict(est.d.get("consenso_ultima", {}))
                             cu[sym] = ahora.isoformat()
@@ -379,7 +406,7 @@ def _anotar_en_csv(s, sym: str, fila: dict, ahora: datetime, simulacro: bool) ->
     un ESPERAR idéntico al anterior, como mucho cada 5 min (evita ~11.000 filas/día iguales)."""
     if simulacro or segundos_ciclo(s) >= 60:
         return True
-    firma = f"{fila.get('accion')}|{fila.get('motivo')}|{fila.get('ejecutada')}"
+    firma = f"{fila.get('accion')}|{fila.get('motivo')}|{fila.get('ejecutada')}|{fila.get('pa')}"
     prev = _ULTIMA_FILA.get(sym)
     if fila.get("accion") == "ESPERAR" and prev and prev[1] == firma and (ahora - prev[0]).total_seconds() < CSV_ESPERAR_SEG:
         return False
@@ -404,6 +431,73 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      [], r, g)
 
 
+def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro=False):
+    """PA (acción del precio) BTCUSD. F2 tiene prioridad. Si PA no está ACTIVA (no aprobó el backtest), solo registra."""
+    dpa = pa.despliegue()
+    p = pa.ParamsPA(**dpa["params"])
+    if not (s.modo == "demo"):
+        fila["pa"] = "PA no opera fuera de demo"
+        return prop, origen, gatillo
+    try:
+        m15, m5 = mt.velas("M15", pa.VELAS_M15), mt.velas("M5", pa.VELAS_M5)
+        usadas = set(est.d.get("pa_usadas", []))
+        spa, mot = pa.evaluar_vivo(m15, m5, p, usadas)
+    except Exception as e:                                  # PA nunca tumba el ciclo
+        spa, mot = None, f"PA sin datos: {str(e)[:120]}"
+    activa = dpa["estado"] == "ACTIVA"
+    if spa is not None:
+        if not simulacro:
+            est["pa_usadas"] = (list(usadas) + [f"{spa.patron}|{spa.t}"])[-300:]
+        if not activa or spa.patron not in dpa["patrones"]:
+            mot = "SOMBRA (patrón no aprobó el backtest, no opera): " + mot
+        elif prop.accion != "ESPERAR":
+            mot = "F2 tiene prioridad: " + mot
+        else:
+            e = r.precio
+            tp = pa.objetivo(e, spa.stop, spa.lado, spread, p)
+            prop = Propuesta("COMPRA" if spa.lado > 0 else "VENTA", e, spa.stop, tp, confianza=80,
+                             rr=round(abs(tp - e) / abs(e - spa.stop), 2), radar=r, graficos=g,
+                             motivos=[f"PA {mot}"] + list(spa.evidencias))
+            origen, gatillo = "PA", f"PA {spa.patron} ({pa.NOMBRE[spa.patron]})"
+            fila["pa_patron"] = spa.patron
+    elif not activa:
+        mot = "SOMBRA: " + mot
+    fila["pa"] = mot
+    log.info("Ciclo PA BTCUSD: %s", mot)
+    return prop, origen, gatillo
+
+
+def gestionar_pa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime) -> None:
+    """Posiciones PA: break-even a 1 R, salida por tiempo a las 8 h; aviso de cierre con su R."""
+    p = pa.params_desplegados()
+    abiertas = dict(est.d.get("pa_abiertas", {}))
+    vivas = {str(x.ticket): x for x in mt.posiciones_propias() if str(getattr(x, "comment", "")).startswith("mesa_pa")}
+    for tk, x in vivas.items():
+        info = abiertas.get(tk)
+        lado = 1 if x.type == mt.mt5.POSITION_TYPE_BUY else -1
+        r_px = abs(x.price_open - info["sl"]) if info else abs(x.price_open - x.sl)
+        t_ab = datetime.fromisoformat(info["t"]) if info else None
+        if t_ab and (ahora - t_ab).total_seconds() >= p.max_horas * 3600:
+            mt.cerrar(x)
+            log.info("PA: #%s cerrada por tiempo (%g h)", tk, p.max_horas)
+            continue
+        precio = x.price_current
+        if r_px > 0 and (precio - x.price_open) * lado >= p.be_r * r_px and (x.sl - x.price_open) * lado < 0:
+            mt.modificar_sl(x, x.price_open)
+            log.info("PA: #%s a break-even", tk)
+    for tk, info in list(abiertas.items()):
+        if tk in vivas:
+            continue
+        neto = sum(d.profit + d.swap + d.commission for d in (mt.mt5.history_deals_get(position=int(tk)) or [])
+                   if d.magic == s.magic)
+        r_ = neto / info["riesgo_usd"] if info.get("riesgo_usd") else 0.0
+        tg.enviar(f"{'✅' if neto >= 0 else '🔴'} PA salida BTCUSD {info.get('patron')} ticket {tk}: "
+                  f"{neto:+.2f} USD = {r_:+.2f} R (entrada {info['entrada']}, SL {info['sl']}, TP {info['tp']})")
+        log.info("PA: #%s cerrada %+.2f USD (%+.2f R)", tk, neto, r_)
+        del abiertas[tk]
+    est["pa_abiertas"] = abiertas
+
+
 def consenso_despliegue() -> dict:
     d = f2.despliegue(consenso.FAMILIA)
     return {**d, "familia": consenso.FAMILIA, "riesgo_pct": min(float(d.get("riesgo_pct", 0) or 0), consenso.RIESGO_PCT)}
@@ -418,8 +512,8 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith("mesa_consenso"):
-            continue                       # las posiciones de consenso solo se gestionan con su SL/TP
+        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa")):
+            continue                       # consenso y PA tienen su propia gestión
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
         if acc["accion"] == "cerrar":

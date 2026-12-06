@@ -71,7 +71,8 @@ class MT5:
     # --------------------------------------------------------------- datos
     def velas(self, tf: str, n: int) -> pd.DataFrame:
         """Solo velas CERRADAS (desde la posición 1), índice = hora de servidor naive."""
-        tfm = {"H1": self.mt5.TIMEFRAME_H1, "H4": self.mt5.TIMEFRAME_H4, "D1": self.mt5.TIMEFRAME_D1}[tf]
+        tfm = {"M5": self.mt5.TIMEFRAME_M5, "M15": self.mt5.TIMEFRAME_M15, "H1": self.mt5.TIMEFRAME_H1,
+               "H4": self.mt5.TIMEFRAME_H4, "D1": self.mt5.TIMEFRAME_D1}[tf]
         r = self.mt5.copy_rates_from_pos(self.symbol, tfm, 1, n)
         if r is None or len(r) == 0:
             raise MT5Error(f"copy_rates {tf}: {self.mt5.last_error()}")

@@ -1,0 +1,21 @@
+{
+ "estado": "SOMBRA",
+ "simbolo": "BTCUSD",
+ "patrones": [],
+ "params": {
+  "n": 20,
+  "atr_n": 14,
+  "ret_tol": 0.2,
+  "ret_max": 8,
+  "margen_sl": 0.5,
+  "sl_min_atr": 1.0,
+  "sl_max_atr": 3.0,
+  "tp_r": 1.5,
+  "tp_min_spreads": 3.0,
+  "be_r": 1.0,
+  "max_horas": 8.0,
+  "confirm_m5": 3
+ },
+ "riesgo_pct": 0.1,
+ "nota": "decidido por research/pa/PROTOCOLO.md"
+}

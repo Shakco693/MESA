@@ -75,7 +75,9 @@ def operaciones_vivo(mt, sym: str, consenso: bool = False) -> list[float]:
     for pid, p in sorted(pos.items(), key=lambda kv: kv[1]["entrada"].time if kv[1]["entrada"] else 0):
         if not p["cerrada"] or p["entrada"] is None:
             continue
-        if str(getattr(p["entrada"], "comment", "")).startswith(CONSENSO_COMENTARIO) != consenso:
+        com = str(getattr(p["entrada"], "comment", ""))
+        es_cons, es_pa = com.startswith(CONSENSO_COMENTARIO), com.startswith("mesa_pa")
+        if (consenso and not es_cons) or (not consenso and (es_cons or es_pa)):
             continue
         ords = m5.history_orders_get(position=pid) or []
         sl = next((o.sl for o in sorted(ords, key=lambda o: o.time_setup) if o.sl), 0.0)
