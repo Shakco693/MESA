@@ -1,0 +1,58 @@
+{
+ "GOLD": {
+  "swap_long": -74.75,
+  "swap_short": 16.53,
+  "swap_mode": 1,
+  "swap_rollover3days": 3,
+  "trade_contract_size": 100.0,
+  "point": 0.01,
+  "digits": 2,
+  "trade_tick_value": 1.0,
+  "trade_tick_size": 0.01,
+  "spread_now": 0.53,
+  "mid": 3794.5950000000003,
+  "m15_desde": "2024-10-22 12:30:00"
+ },
+ "US100Cash": {
+  "swap_long": -4.87,
+  "swap_short": 0.65,
+  "swap_mode": 3,
+  "swap_rollover3days": 5,
+  "trade_contract_size": 1.0,
+  "point": 0.01,
+  "digits": 2,
+  "trade_tick_value": 0.01,
+  "trade_tick_size": 0.01,
+  "spread_now": 6.94,
+  "mid": 26887.54,
+  "m15_desde": "2024-10-21 06:30:00"
+ },
+ "EURUSD": {
+  "swap_long": -7.28,
+  "swap_short": 1.29,
+  "swap_mode": 1,
+  "swap_rollover3days": 3,
+  "trade_contract_size": 100000.0,
+  "point": 1e-05,
+  "digits": 5,
+  "trade_tick_value": 1.0,
+  "trade_tick_size": 1e-05,
+  "spread_now": 0.00031,
+  "mid": 1.082725,
+  "m15_desde": "2024-11-28 04:15:00"
+ },
+ "BTCUSD": {
+  "swap_long": -1729.15,
+  "swap_short": -1152.77,
+  "swap_mode": 1,
+  "swap_rollover3days": 7,
+  "trade_contract_size": 1.0,
+  "point": 0.01,
+  "digits": 2,
+  "trade_tick_value": 0.01,
+  "trade_tick_size": 0.01,
+  "spread_now": 40.0,
+  "mid": 46474.45,
+  "m15_desde": "2025-07-02 22:30:00"
+ }
+}
