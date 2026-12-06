@@ -89,3 +89,20 @@ def test_f6_smc_no_mira_al_futuro():
     ca = [(x["t_senal"], x["lado"]) for x in F6SMC().candidatos(m15) if x["t_senal"] <= corte]
     cb = [(x["t_senal"], x["lado"]) for x in F6SMC().candidatos(b) if x["t_senal"] <= corte]
     assert ca == cb and len(ca) > 0
+
+
+def test_r3_familias_no_miran_al_futuro():
+    import numpy as np
+    from research.instrumentos.familias_r3 import R1ReboteRegimen, R2Momentum60, R3DerivaSesion
+    rng = np.random.default_rng(5)
+    n = 24 * 700
+    c = 1500 + np.cumsum(rng.normal(0.01, 2, n))
+    idx = pd.date_range("2020-01-01", periods=n, freq="h")
+    h1 = pd.DataFrame({"open": c, "high": c + 1.5, "low": c - 1.5, "close": c + rng.normal(0, .5, n)}, index=idx)
+    corte = idx[n // 2]
+    b = h1.copy()
+    b.loc[b.index > corte, ["open", "high", "low", "close"]] *= 1.3
+    for F in (R1ReboteRegimen, R2Momentum60, R3DerivaSesion):
+        a = [(o.t_ent, o.lado) for o in simular(h1, F()).ops if o.t_ent <= corte]
+        bb = [(o.t_ent, o.lado) for o in simular(b, F()).ops if o.t_ent <= corte]
+        assert a == bb and len(a) > 0, F.nombre

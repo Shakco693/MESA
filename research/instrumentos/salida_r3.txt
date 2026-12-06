@@ -1,0 +1,42 @@
+
+=== GOLD  años IS planos/bajistas [2018, 2021, 2022]
+  R1  IS {'n': 680, 'pf': 0.78, 'r_medio': -0.137, 't': -2.94, 'dd_r': 94.8, 'win': 35.6, 'total_r': -93.1}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.196: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.76, 1.25: 0.76} | costes x1.5 0.7
+      riesgo del lote mínimo con el stop mediano reciente: 39.1 USD
+  R2  IS {'n': 35, 'pf': 0.53, 'r_medio': -0.189, 't': -1.39, 'dd_r': 8.0, 'win': 28.6, 'total_r': -6.6}
+      1 n>=60: NO | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.001: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.95, 1.25: 0.55} | costes x1.5 0.38
+      riesgo del lote mínimo con el stop mediano reciente: 88.1 USD
+  R3  IS {'n': 1604, 'pf': 0.88, 'r_medio': -0.034, 't': -2.04, 'dd_r': 74.8, 'win': 47.1, 'total_r': -55.2}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.067: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.88, 1.25: 0.88} | costes x1.5 0.72
+      riesgo del lote mínimo con el stop mediano reciente: 32.0 USD
+  => GOLD: ninguno aprueba; despliegue sin cambios ({'estado': 'INCUBACION', 'familia': 'F2', 'riesgo_pct': 0.1})
+
+=== US100Cash  años IS planos/bajistas [2018, 2022]
+  R1  IS {'n': 655, 'pf': 0.84, 'r_medio': -0.098, 't': -1.99, 'dd_r': 75.2, 'win': 36.8, 'total_r': -64.1}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.178: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.83, 1.25: 0.78} | costes x1.5 0.75
+      riesgo del lote mínimo con el stop mediano reciente: 2.8 USD
+  R2  IS {'n': 29, 'pf': 1.01, 'r_medio': 0.004, 't': 0.02, 'dd_r': 5.2, 'win': 41.4, 'total_r': 0.1}
+      1 n>=60: NO | 2 PF>=1.2 t>=2.3: NO | 3 R años planos 0.172: OK | 4 vecindad PF>=1: OK | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 1.46, 1.25: 1.73} | costes x1.5 0.77
+      riesgo del lote mínimo con el stop mediano reciente: 11.2 USD
+  R3  IS {'n': 1559, 'pf': 0.63, 'r_medio': -0.177, 't': -7.61, 'dd_r': 282.0, 'win': 42.0, 'total_r': -275.4}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.152: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.64, 1.25: 0.63} | costes x1.5 0.45
+      riesgo del lote mínimo con el stop mediano reciente: 2.5 USD
+  => US100Cash: ninguno aprueba; despliegue sin cambios ({'estado': 'INCUBACION', 'familia': 'F2', 'riesgo_pct': 0.1})
+
+=== EURUSD  años IS planos/bajistas [2018, 2019, 2021, 2022]
+  R1  IS {'n': 714, 'pf': 0.75, 'r_medio': -0.166, 't': -3.52, 'dd_r': 123.1, 'win': 31.4, 'total_r': -118.4}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.170: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.77, 1.25: 0.73} | costes x1.5 0.67
+      riesgo del lote mínimo con el stop mediano reciente: 2.4 USD
+  R2  IS {'n': 50, 'pf': 0.52, 'r_medio': -0.168, 't': -1.7, 'dd_r': 13.6, 'win': 24.0, 'total_r': -8.4}
+      1 n>=60: NO | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.083: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.55, 1.25: 0.84} | costes x1.5 0.46
+      riesgo del lote mínimo con el stop mediano reciente: 26.8 USD
+  => EURUSD: ninguno aprueba; despliegue sin cambios ({'estado': 'SOLO_ANALIZA', 'familia': None, 'riesgo_pct': 0.0, 'mejor_t': 'F4'})
+
+=== BTCUSD  años IS planos/bajistas [2022]
+  R1  IS {'n': 403, 'pf': 0.76, 'r_medio': -0.156, 't': -2.55, 'dd_r': 64.8, 'win': 33.7, 'total_r': -62.9}
+      1 n>=60: OK | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.116: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.61, 1.25: 0.82} | costes x1.5 0.62
+      riesgo del lote mínimo con el stop mediano reciente: 11.1 USD
+  R2  IS {'n': 12, 'pf': 0.41, 'r_medio': -0.291, 't': -1.21, 'dd_r': 3.6, 'win': 16.7, 'total_r': -3.5}
+      1 n>=60: NO | 2 PF>=1.2 t>=2.3: NO | 3 R años planos -0.209: NO | 4 vecindad PF>=1: NO | 5 costes x1.5 PF>=1.05: NO | vecindad {0.75: 0.94, 1.25: 0.67} | costes x1.5 0.38
+      riesgo del lote mínimo con el stop mediano reciente: 84.2 USD
+  => BTCUSD: ninguno aprueba; despliegue sin cambios ({'estado': 'INCUBACION', 'familia': 'F2', 'riesgo_pct': 0.1})

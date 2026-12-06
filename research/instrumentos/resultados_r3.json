@@ -1,0 +1,440 @@
+{
+ "GOLD": {
+  "R1": {
+   "IS": {
+    "n": 680,
+    "pf": 0.78,
+    "r_medio": -0.137,
+    "t": -2.94,
+    "dd_r": 94.8,
+    "win": 35.6,
+    "total_r": -93.1
+   },
+   "IS_largos": {
+    "n": 452,
+    "pf": 0.78,
+    "r_medio": -0.132,
+    "t": -2.35,
+    "dd_r": 61.4,
+    "win": 36.3,
+    "total_r": -59.6
+   },
+   "IS_cortos": {
+    "n": 228,
+    "pf": 0.78,
+    "r_medio": -0.147,
+    "t": -1.76,
+    "dd_r": 47.8,
+    "win": 34.2,
+    "total_r": -33.4
+   },
+   "vecindad_pf": {
+    "0.75": 0.76,
+    "1.25": 0.76
+   },
+   "pf_costes_x1.5": 0.7,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.196": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 39.1
+  },
+  "R2": {
+   "IS": {
+    "n": 35,
+    "pf": 0.53,
+    "r_medio": -0.189,
+    "t": -1.39,
+    "dd_r": 8.0,
+    "win": 28.6,
+    "total_r": -6.6
+   },
+   "IS_largos": {
+    "n": 17,
+    "pf": 0.71,
+    "r_medio": -0.117,
+    "t": -0.51,
+    "dd_r": 3.9,
+    "win": 23.5,
+    "total_r": -2.0
+   },
+   "IS_cortos": {
+    "n": 18,
+    "pf": 0.37,
+    "r_medio": -0.257,
+    "t": -1.64,
+    "dd_r": 5.0,
+    "win": 33.3,
+    "total_r": -4.6
+   },
+   "vecindad_pf": {
+    "0.75": 0.95,
+    "1.25": 0.55
+   },
+   "pf_costes_x1.5": 0.38,
+   "criterios": {
+    "1 n>=60": false,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.001": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 88.1
+  },
+  "R3": {
+   "IS": {
+    "n": 1604,
+    "pf": 0.88,
+    "r_medio": -0.034,
+    "t": -2.04,
+    "dd_r": 74.8,
+    "win": 47.1,
+    "total_r": -55.2
+   },
+   "IS_largos": {
+    "n": 1604,
+    "pf": 0.88,
+    "r_medio": -0.034,
+    "t": -2.04,
+    "dd_r": 74.8,
+    "win": 47.1,
+    "total_r": -55.2
+   },
+   "IS_cortos": {
+    "n": 0,
+    "pf": 0.0,
+    "r_medio": 0.0,
+    "t": 0.0,
+    "dd_r": 0.0,
+    "win": 0.0,
+    "total_r": 0.0
+   },
+   "vecindad_pf": {
+    "0.75": 0.88,
+    "1.25": 0.88
+   },
+   "pf_costes_x1.5": 0.72,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.067": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 32.0
+  }
+ },
+ "US100Cash": {
+  "R1": {
+   "IS": {
+    "n": 655,
+    "pf": 0.84,
+    "r_medio": -0.098,
+    "t": -1.99,
+    "dd_r": 75.2,
+    "win": 36.8,
+    "total_r": -64.1
+   },
+   "IS_largos": {
+    "n": 503,
+    "pf": 0.84,
+    "r_medio": -0.102,
+    "t": -1.85,
+    "dd_r": 60.4,
+    "win": 37.8,
+    "total_r": -51.1
+   },
+   "IS_cortos": {
+    "n": 152,
+    "pf": 0.87,
+    "r_medio": -0.085,
+    "t": -0.79,
+    "dd_r": 23.4,
+    "win": 33.6,
+    "total_r": -13.0
+   },
+   "vecindad_pf": {
+    "0.75": 0.83,
+    "1.25": 0.78
+   },
+   "pf_costes_x1.5": 0.75,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.178": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 2.8
+  },
+  "R2": {
+   "IS": {
+    "n": 29,
+    "pf": 1.01,
+    "r_medio": 0.004,
+    "t": 0.02,
+    "dd_r": 5.2,
+    "win": 41.4,
+    "total_r": 0.1
+   },
+   "IS_largos": {
+    "n": 15,
+    "pf": 1.56,
+    "r_medio": 0.185,
+    "t": 0.66,
+    "dd_r": 2.7,
+    "win": 53.3,
+    "total_r": 2.8
+   },
+   "IS_cortos": {
+    "n": 14,
+    "pf": 0.48,
+    "r_medio": -0.191,
+    "t": -1.17,
+    "dd_r": 4.7,
+    "win": 28.6,
+    "total_r": -2.7
+   },
+   "vecindad_pf": {
+    "0.75": 1.46,
+    "1.25": 1.73
+   },
+   "pf_costes_x1.5": 0.77,
+   "criterios": {
+    "1 n>=60": false,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos 0.172": true,
+    "4 vecindad PF>=1": true,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 11.2
+  },
+  "R3": {
+   "IS": {
+    "n": 1559,
+    "pf": 0.63,
+    "r_medio": -0.177,
+    "t": -7.61,
+    "dd_r": 282.0,
+    "win": 42.0,
+    "total_r": -275.4
+   },
+   "IS_largos": {
+    "n": 1559,
+    "pf": 0.63,
+    "r_medio": -0.177,
+    "t": -7.61,
+    "dd_r": 282.0,
+    "win": 42.0,
+    "total_r": -275.4
+   },
+   "IS_cortos": {
+    "n": 0,
+    "pf": 0.0,
+    "r_medio": 0.0,
+    "t": 0.0,
+    "dd_r": 0.0,
+    "win": 0.0,
+    "total_r": 0.0
+   },
+   "vecindad_pf": {
+    "0.75": 0.64,
+    "1.25": 0.63
+   },
+   "pf_costes_x1.5": 0.45,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.152": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 2.5
+  }
+ },
+ "EURUSD": {
+  "R1": {
+   "IS": {
+    "n": 714,
+    "pf": 0.75,
+    "r_medio": -0.166,
+    "t": -3.52,
+    "dd_r": 123.1,
+    "win": 31.4,
+    "total_r": -118.4
+   },
+   "IS_largos": {
+    "n": 213,
+    "pf": 0.77,
+    "r_medio": -0.148,
+    "t": -1.73,
+    "dd_r": 40.6,
+    "win": 31.9,
+    "total_r": -31.6
+   },
+   "IS_cortos": {
+    "n": 501,
+    "pf": 0.74,
+    "r_medio": -0.173,
+    "t": -3.07,
+    "dd_r": 87.9,
+    "win": 31.1,
+    "total_r": -86.8
+   },
+   "vecindad_pf": {
+    "0.75": 0.77,
+    "1.25": 0.73
+   },
+   "pf_costes_x1.5": 0.67,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.170": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 2.4
+  },
+  "R2": {
+   "IS": {
+    "n": 50,
+    "pf": 0.52,
+    "r_medio": -0.168,
+    "t": -1.7,
+    "dd_r": 13.6,
+    "win": 24.0,
+    "total_r": -8.4
+   },
+   "IS_largos": {
+    "n": 26,
+    "pf": 0.28,
+    "r_medio": -0.278,
+    "t": -2.69,
+    "dd_r": 8.8,
+    "win": 23.1,
+    "total_r": -7.2
+   },
+   "IS_cortos": {
+    "n": 24,
+    "pf": 0.85,
+    "r_medio": -0.049,
+    "t": -0.28,
+    "dd_r": 6.2,
+    "win": 25.0,
+    "total_r": -1.2
+   },
+   "vecindad_pf": {
+    "0.75": 0.55,
+    "1.25": 0.84
+   },
+   "pf_costes_x1.5": 0.46,
+   "criterios": {
+    "1 n>=60": false,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.083": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 26.8
+  }
+ },
+ "BTCUSD": {
+  "R1": {
+   "IS": {
+    "n": 403,
+    "pf": 0.76,
+    "r_medio": -0.156,
+    "t": -2.55,
+    "dd_r": 64.8,
+    "win": 33.7,
+    "total_r": -62.9
+   },
+   "IS_largos": {
+    "n": 203,
+    "pf": 0.83,
+    "r_medio": -0.103,
+    "t": -1.18,
+    "dd_r": 27.6,
+    "win": 36.5,
+    "total_r": -21.0
+   },
+   "IS_cortos": {
+    "n": 200,
+    "pf": 0.68,
+    "r_medio": -0.209,
+    "t": -2.44,
+    "dd_r": 43.9,
+    "win": 31.0,
+    "total_r": -41.9
+   },
+   "vecindad_pf": {
+    "0.75": 0.61,
+    "1.25": 0.82
+   },
+   "pf_costes_x1.5": 0.62,
+   "criterios": {
+    "1 n>=60": true,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.116": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 11.1
+  },
+  "R2": {
+   "IS": {
+    "n": 12,
+    "pf": 0.41,
+    "r_medio": -0.291,
+    "t": -1.21,
+    "dd_r": 3.6,
+    "win": 16.7,
+    "total_r": -3.5
+   },
+   "IS_largos": {
+    "n": 5,
+    "pf": 0.0,
+    "r_medio": -0.647,
+    "t": -3.94,
+    "dd_r": 3.2,
+    "win": 0.0,
+    "total_r": -3.2
+   },
+   "IS_cortos": {
+    "n": 7,
+    "pf": 0.9,
+    "r_medio": -0.037,
+    "t": -0.1,
+    "dd_r": 1.7,
+    "win": 28.6,
+    "total_r": -0.3
+   },
+   "vecindad_pf": {
+    "0.75": 0.94,
+    "1.25": 0.67
+   },
+   "pf_costes_x1.5": 0.38,
+   "criterios": {
+    "1 n>=60": false,
+    "2 PF>=1.2 t>=2.3": false,
+    "3 R años planos -0.209": false,
+    "4 vecindad PF>=1": false,
+    "5 costes x1.5 PF>=1.05": false
+   },
+   "aprueba_IS": false,
+   "riesgo_usd_lote_min": 84.2
+  }
+ }
+}
