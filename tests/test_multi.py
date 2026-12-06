@@ -113,3 +113,47 @@ def test_ciclo_mesa_salta_cerrados_y_no_repite(monkeypatch, tmp_path):
     assert hechos == {"BTCUSD", "US100Cash", "GOLD", "EURUSD"}
     inst = est.d["instrumentos"]
     assert inst["EURUSD"]["estado"] == "mercado cerrado" and inst["GOLD"]["accion"] == "ESPERAR"
+
+
+# ------------------------------------------------------- ciclo continuo (cada N min, 24 h)
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+
+def _sv(h, m, s_=0):
+    """Hora de El Salvador (UTC-6) -> datetime UTC."""
+    return datetime(2026, 12, 7, h, m, s_, tzinfo=timezone.utc) + timedelta(hours=6)
+
+
+def _s5():
+    return SimpleNamespace(ciclo_min=5, hora_inicio=0, hora_fin=23, tz_local="America/El_Salvador")
+
+
+def test_ciclo_cada_5_min_24h():
+    s = _s5()
+    ok, clave = runner.toca_ciclo(s, _sv(3, 7), "")
+    assert ok and clave == "2026-12-07 03:05"                   # madrugada: también analiza
+    assert not runner.toca_ciclo(s, _sv(3, 9), "2026-12-07 03:05")[0]   # mismo turno ya hecho
+    assert runner.toca_ciclo(s, _sv(3, 10, 1), "2026-12-07 03:05")[0]   # turno siguiente
+    assert not runner.toca_ciclo(s, _sv(4, 0, 5), "2026-12-07 03:55")[0]  # en punto: espera cierre de vela H1
+    assert runner.toca_ciclo(s, _sv(4, 0, 25), "2026-12-07 03:55")[0]
+
+
+def test_proximo_ciclo_5_min():
+    p = runner.proximo_ciclo(_s5(), _sv(3, 7, 40))
+    assert (p.hour, p.minute) == (3, 10)
+    p = runner.proximo_ciclo(_s5(), _sv(3, 57))
+    assert (p.hour, p.minute, p.second) == (4, 0, 20)
+
+
+def test_ciclo_min_invalido_vuelve_a_horario(monkeypatch, tmp_path):
+    assert _env(monkeypatch, tmp_path, CICLO_MIN="7").ciclo_min == 60
+    assert _env(monkeypatch, tmp_path, CICLO_MIN="5").ciclo_min == 5
+
+
+def test_panel_lee_solo_el_final_del_csv(tmp_path):
+    from mesa.panel import _decisiones
+    p = tmp_path / "decisiones.csv"
+    for i in range(500):
+        registrar(p, {"ts_utc": f"t{i}", "ts_local": f"l{i}", "simbolo": "GOLD", "accion": "ESPERAR"})
+    filas = _decisiones(p, 25)
+    assert len(filas) == 25 and filas[0]["ts_local"] == "l499" and filas[-1]["ts_local"] == "l475"

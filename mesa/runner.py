@@ -38,18 +38,26 @@ def en_horario(s, ahora: datetime) -> bool:
     return s.hora_inicio <= loc.hour <= s.hora_fin
 
 
-VENTANA_REINTENTO_MIN = 15    # si el ciclo falla, se reintenta hasta el minuto 15 de esa hora
+VENTANA_REINTENTO_MIN = 15    # ciclo horario: si falla, se reintenta hasta el minuto 15 de esa hora
+
+
+def minutos_ciclo(s) -> int:
+    m = int(getattr(s, "ciclo_min", 60) or 60)
+    return m if m in (5, 10, 15, 20, 30, 60) else 60
 
 
 def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
-    """¿Corresponde ejecutar el ciclo de esta hora? Devuelve (sí/no, clave de la hora)."""
+    """¿Corresponde ejecutar el ciclo ahora? Devuelve (sí/no, clave del turno).
+    Ciclo horario: clave 'YYYY-mm-dd HH', reintento hasta el minuto 15.
+    Ciclo de N min: clave 'YYYY-mm-dd HH:MM' (inicio del turno), reintento durante todo el turno."""
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
-    clave = loc.strftime("%Y-%m-%d %H")
+    m = minutos_ciclo(s)
+    clave = loc.strftime("%Y-%m-%d %H") if m >= 60 else loc.strftime("%Y-%m-%d %H:") + f"{loc.minute - loc.minute % m:02d}"
     if ultimo == clave or not en_horario(s, ahora):
         return False, clave
     if loc.minute == 0 and loc.second < 20:       # dar tiempo a que cierre la vela H1
         return False, clave
-    return loc.minute < VENTANA_REINTENTO_MIN, clave
+    return (loc.minute < VENTANA_REINTENTO_MIN) if m >= 60 else True, clave
 
 
 def _tend(t: int) -> str:
@@ -223,9 +231,17 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
                 fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
                 if not simulacro:
-                    msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
-                                                       inf_n.resumen, inf_s.resumen, digitos=dg))
-                    fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
+                    # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
+                    clave_av = f"{dec.accion}|{h4.index[-1]}"
+                    avisos = dict(est.d.get("avisos", {}))
+                    if fila.get("ejecutada") or avisos.get(sym) != clave_av:
+                        msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
+                                                           inf_n.resumen, inf_s.resumen, digitos=dg))
+                        avisos[sym] = clave_av
+                        est["avisos"] = avisos
+                        fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
+                    else:
+                        fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
                 b["estado_final"] = "alerta"
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
@@ -301,13 +317,15 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
 
 # --------------------------------------------------------------- servicio
 def proximo_ciclo(s, ahora: datetime) -> datetime:
-    """Próxima hora en punto (+20 s) dentro del horario, en hora local."""
+    """Próximo inicio de turno dentro del horario, en hora local (en punto: +20 s por el cierre de la vela H1)."""
     from datetime import timedelta
-    loc = ahora.astimezone(ZoneInfo(s.tz_local)).replace(minute=0, second=20, microsecond=0)
-    for _ in range(48):
-        loc += timedelta(hours=1)
+    m = minutos_ciclo(s)
+    loc = ahora.astimezone(ZoneInfo(s.tz_local)).replace(second=0, microsecond=0)
+    loc = loc.replace(minute=loc.minute - loc.minute % m)
+    for _ in range(48 * 60 // m):
+        loc += timedelta(minutes=m)
         if s.hora_inicio <= loc.hour <= s.hora_fin:
-            return loc
+            return loc.replace(second=20) if loc.minute == 0 else loc
     return loc
 
 
@@ -316,7 +334,8 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     ahora = datetime.now(timezone.utc)
     d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
          "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
-         "horario": f"{s.hora_inicio}:00–{s.hora_fin}:00", "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
+         "horario": "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59",
+         "ciclo_min": minutos_ciclo(s), "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
          "min_confianza": s.min_confianza, "magic": s.magic, "simbolo": s.symbol, "simbolos": list(s.simbolos),
          "max_ops_dia_instrumento": s.max_ops_dia}
     if mt is None:
@@ -459,15 +478,19 @@ def servicio(s) -> None:
     from .panel import iniciar_en_hilo, tomar_orden
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
     hechos: tuple[str, set] = ("", set())      # (hora, instrumentos ya analizados en esa hora)
+    cada = "cada hora" if minutos_ciclo(s) >= 60 else f"cada {minutos_ciclo(s)} min"
+    horario = "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59"
+    ultimo_recorte = time.time()
     tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Instrumentos: {', '.join(s.simbolos)}. "
-              f"Ciclos cada hora {s.hora_inicio}:00–{s.hora_fin}:00 (El Salvador)."
+              f"Análisis {cada}, {horario} (El Salvador)."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
         toca, clave = False, ""
         try:
             ahora = datetime.now(timezone.utc)
             toca, clave = toca_ciclo(s, ahora, est["ultimo_ciclo"])
-            if not toca and intentado == clave and est["ultimo_ciclo"] != clave and omitido_avisado != clave:
+            if (not toca and minutos_ciclo(s) >= 60 and intentado == clave and est["ultimo_ciclo"] != clave
+                    and omitido_avisado != clave):
                 omitido_avisado = clave           # pasó la ventana de reintento sin éxito
                 tg.enviar(f"⚠️ Mesa BTC: ciclo de las {clave[-2:]}:00 omitido (MT5 no respondió en 15 min).")
             if mt is None or (toca and not mt.viva()):
@@ -498,6 +521,9 @@ def servicio(s) -> None:
                             escribir_json(s.data_dir / "grafico.json", g)
                     except Exception as e:
                         log.warning("Gráfico %s no actualizado: %s", sym, e)
+            if time.time() - ultimo_recorte >= 3600:
+                ultimo_recorte = time.time()
+                recortar_eventos(s.data_dir / "eventos.jsonl")
             if time.time() - ultima_foto >= 10:
                 escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
                 ultima_foto = time.time()

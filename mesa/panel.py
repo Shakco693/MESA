@@ -43,11 +43,14 @@ def _cola(p: Path, n: int) -> list[str]:
 
 
 def _decisiones(p: Path, n: int = 25) -> list[dict]:
+    """Últimas `n` decisiones. Lee solo la cabecera y el final del archivo (crece cada pocos minutos)."""
     if not p.exists():
         return []
     try:
         with p.open(encoding="utf-8", newline="") as f:
-            filas = list(csv.DictReader(f))
+            cab = f.readline()
+        filas = list(csv.DictReader([cab] + _cola(p, n + 1)))
+        filas = [r for r in filas if r.get("ts_utc") != "ts_utc"]
     except Exception:
         return []
     cols = ("ts_local", "simbolo", "modo", "accion", "confianza", "precio", "spread_usd", "vetos", "ejecutada",

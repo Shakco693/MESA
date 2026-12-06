@@ -164,7 +164,8 @@ Protocolo:
 
 ## Multi-instrumento (desde 2026-12-06)
 
-- Cada hora, los 6 agentes hacen un ciclo para cada instrumento, uno tras otro. Los que tienen el mercado cerrado se saltan: el último tick tiene más de 15 min de antigüedad respecto al de BTCUSD (fin de semana, festivos, pausa diaria).
+- Con `CICLO_MIN=5` y horario `0–23`, los agentes analizan **cada 5 minutos, las 24 h** (configuración activa desde 2026-12-06). Analizar más seguido no crea más operaciones: la señal es el cruce EMA20/80 en velas H4 cerradas. Una señal repetida no se reenvía a Telegram.
+- En cada turno, los 6 agentes hacen un ciclo para cada instrumento, uno tras otro. Los que tienen el mercado cerrado se saltan: el último tick tiene más de 15 min de antigüedad respecto al de BTCUSD (fin de semana, festivos, pausa diaria).
 - Límites: **1 posición y 3 operaciones al día por instrumento**. Riesgo 0,25 % por operación, así que como máximo hay un 1 % en riesgo a la vez. El **stop diario de −1 % es global** y detiene los cuatro.
 - Spread máximo por instrumento (tope duro en `mesa/config.py`): BTCUSD 80, US100Cash 15, GOLD 1,0, EURUSD 0,0006.
 - **Noticias y Sentimiento solo aplican a BTCUSD**, porque sus fuentes son cripto. En los otros tres aparecen como "no aplica". No hay veto por noticias ni calendario económico (NFP, IPC, FOMC) para esos instrumentos.
