@@ -66,6 +66,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                            f"Tendencia H1 {_tend(r.tend_h1)} · H4 {_tend(r.tend_h4)} · D1 {_tend(r.tend_d1)}",
                            f"EMA20/80 H4: {'rápida arriba' if r.ema_h4 > 0 else 'rápida abajo'}"
                            + (f" · ¡CRUCE {'alcista' if r.cruce_h4 > 0 else 'bajista'}!" if r.cruce_h4 else " · sin cruce")]
+            b["datos"] = {"precio": round(r.precio, 2), "spread": round(spread, 2), "atr_h1": round(r.atr, 2),
+                          "atr_h4": round(r.atr_h4, 2), "tend_h1": r.tend_h1, "tend_h4": r.tend_h4,
+                          "tend_d1": r.tend_d1, "ema_h4": r.ema_h4, "cruce_h4": r.cruce_h4,
+                          "ext_atr": round(r.ext_atr, 2)}
             if r.cruce_h4:
                 b["estado_final"] = "alerta"
         # 2 Noticias
@@ -87,6 +91,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             b["lineas"] = [f"hace {(ahora - t.fecha).total_seconds() / 3600:.0f} h · [{t.fuente}] {t.titulo[:100]}"
                            for t in fuente[:6]] or ["sin titulares"]
             b["lineas"].append(f"Clasificación: {inf_n.fuente_clasificacion}")
+            b["datos"] = {"titulares_6h": len(inf_n.titulares), "alto_impacto": inf_n.alto_impacto,
+                          "motivo_impacto": inf_n.motivo_impacto, "sesgo": inf_n.sesgo,
+                          "clasificacion": inf_n.fuente_clasificacion, "disponible": bool(inf_n.titulares or inf_n.recientes),
+                          "ultimo": ({"titulo": ult.titulo, "fuente": ult.fuente, "fecha": ult.fecha.isoformat()}
+                                     if ult else None)}
             if inf_n.alto_impacto:
                 b["estado_final"] = "alerta"
         # 3 Sentimiento
@@ -100,6 +109,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             b["lineas"] = [f"Fear & Greed: {inf_s.fng if inf_s.fng is not None else '—'} {inf_s.fng_texto}",
                            f"Funding BTCUSDT: {inf_s.funding*100:.4f}% ({inf_s.funding_fuente})" if inf_s.funding is not None
                            else "Funding: sin datos"]
+            b["datos"] = {"fng": inf_s.fng, "fng_texto": inf_s.fng_texto, "funding": inf_s.funding,
+                          "funding_fuente": inf_s.funding_fuente,
+                          "extremo": inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80)}
             if inf_s.fng is not None and (inf_s.fng <= 20 or inf_s.fng >= 80):
                 b["estado_final"] = "alerta"
                 b["lineas"].append("Sentimiento extremo: penaliza operar con la multitud")
@@ -111,6 +123,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             b["lineas"] = [f"Donchian{PARAMS.donchian_n}: {g.dc_bajo:,.0f} – {g.dc_alto:,.0f}",
                            f"Bollinger: {g.bb_inf:,.0f} – {g.bb_sup:,.0f}" + (" (expansión)" if g.bb_expansion else ""),
                            f"Soporte {g.soporte:,.0f} | Resistencia {g.resistencia:,.0f}"]
+            b["datos"] = {"donchian_n": PARAMS.donchian_n, "dc_alto": round(g.dc_alto, 2), "dc_bajo": round(g.dc_bajo, 2),
+                          "ruptura": g.ruptura, "bb_sup": round(g.bb_sup, 2), "bb_inf": round(g.bb_inf, 2),
+                          "bb_expansion": g.bb_expansion, "estructura": g.estructura,
+                          "soporte": round(g.soporte, 2), "resistencia": round(g.resistencia, 2)}
         # 5 Escéptico
         with bit.rol("esceptico") as b:
             prop = proponer(r, g, PARAMS)
@@ -126,6 +142,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             else:
                 b["resumen"] = "Nada que objetar: no hay propuesta (sin gatillo)"
             b["lineas"] = chequeos + [m for m in prop.motivos[:4]]
+            filtros = [{"nombre": "Gatillo (cruce EMA20/80 H4)", "ok": hubo},
+                       {"nombre": f"Spread ≤ {s.max_spread_usd:.0f} USD", "ok": spread <= s.max_spread_usd},
+                       {"nombre": "Sin noticia de alto impacto", "ok": not inf_n.alto_impacto}]
+            if hubo:
+                filtros += [{"nombre": "A favor de tendencia H4/D1", "ok": not any("tendencia" in v for v in prop.vetos)},
+                            {"nombre": f"R:R efectivo ≥ {s.min_rr}", "ok": not any("R:R" in v for v in prop.vetos)}]
+            b["datos"] = {"hubo_propuesta": hubo, "propuesta": prop.accion, "vetos": list(prop.vetos),
+                          "motivos": list(prop.motivos), "filtros": filtros}
         # 6 Jefe (+ filtros duros y ejecución)
         with bit.rol("jefe") as b:
             dec: Decision = decidir(prop, inf_n, inf_s, spread, s)
@@ -178,6 +202,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             b["lineas"] = [f"Confianza reglas {dec.confianza_det} → final {dec.confianza} (mín. {s.min_confianza})",
                            f"LLM: {dec.llm}", f"Modo {s.modo}{' (PAUSADO)' if est['pausado'] else ''}"
                            + (" · SIMULACRO" if simulacro else "")]
+            b["datos"] = {"accion": dec.accion, "confianza": dec.confianza, "confianza_det": dec.confianza_det,
+                          "min_confianza": s.min_confianza, "llm": dec.llm, "motivo": dec.motivo,
+                          "vetos": list(dec.vetos), "entrada": round(dec.entrada, 2), "sl": round(dec.sl, 2),
+                          "tp": round(dec.tp, 2), "rr": dec.rr, "ejecucion": ejecucion, "simulacro": simulacro,
+                          "pausado": bool(est["pausado"])}
             if dec.accion != "ESPERAR":
                 b["lineas"].insert(0, f"Entrada {dec.entrada:,.2f} | SL {dec.sl:,.2f} | TP {dec.tp:,.2f} | R:R {dec.rr}")
                 b["lineas"].append(ejecucion)
@@ -186,7 +215,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
         raise
 
     bit.terminar(decision={k: fila.get(k) for k in ("accion", "confianza", "confianza_det", "entrada", "sl", "tp", "rr",
-                                                     "precio", "ejecutada", "ticket", "motivo_ejecucion", "ts_local")})
+                                                     "precio", "ejecutada", "ticket", "motivo_ejecucion", "ts_local",
+                                                     "motivo", "vetos")})
     registrar(s.data_dir / "decisiones.csv", fila)
     log.info("Ciclo %s%s: %s conf=%s (det %s) spread=%.0f vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"),
              " [simulacro]" if simulacro else "", dec.accion, dec.confianza, dec.confianza_det, spread, dec.vetos,

@@ -53,6 +53,19 @@ def _decisiones(p: Path, n: int = 25) -> list[dict]:
     return [{k: r.get(k, "") for k in cols} for r in filas[-n:]][::-1]
 
 
+def _eventos(p: Path, n: int = 160) -> list[dict]:
+    """Últimos eventos reales de los agentes (data/eventos.jsonl), del más antiguo al más reciente."""
+    out = []
+    for linea in _cola(p, n):
+        try:
+            e = json.loads(linea)
+        except ValueError:
+            continue
+        if isinstance(e, dict):
+            out.append(e)
+    return out
+
+
 def estado_panel(data_dir: Path, log_dir: Path) -> dict:
     return {
         "ahora": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -61,6 +74,7 @@ def estado_panel(data_dir: Path, log_dir: Path) -> dict:
         "cuenta": _leer_json(data_dir / "panel.json", None),
         "orden_pendiente": _leer_json(data_dir / "orden_panel.json", None),
         "decisiones": _decisiones(data_dir / "decisiones.csv"),
+        "eventos": _eventos(data_dir / "eventos.jsonl"),
         "log": _cola(log_dir / "mesa.log", 40),
     }
 

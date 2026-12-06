@@ -49,10 +49,27 @@ def _post(url, headers=None):
 
 def test_panel_sirve_html_y_estado(servidor):
     d, base = servidor
-    assert b"Sala de agentes" in urllib.request.urlopen(base + "/").read()
+    assert b"AI Trading Command Center" in urllib.request.urlopen(base + "/").read()
     est = json.loads(urllib.request.urlopen(base + "/api/estado").read())
     assert [r["clave"] for r in est["roles_def"]] == ["radar", "noticias", "sentimiento", "graficos", "esceptico", "jefe"]
-    assert est["vivo"] is None and est["decisiones"] == []
+    assert est["vivo"] is None and est["decisiones"] == [] and est["eventos"] == []
+
+
+def test_panel_expone_eventos_reales_y_datos(servidor):
+    d, base = servidor
+    b = Bitacora(d)
+    with b.rol("radar") as r:
+        r["resumen"] = "BTC 44k"
+        r["datos"] = {"precio": 44000.0, "tend_h4": -1}
+    b.terminar(decision={"accion": "ESPERAR"})
+    with (d / "eventos.jsonl").open("a", encoding="utf-8") as f:
+        f.write("linea rota" + chr(10))                                  # se ignora sin romper
+    est = json.loads(urllib.request.urlopen(base + "/api/estado").read())
+    assert est["vivo"]["roles"]["radar"]["datos"] == {"precio": 44000.0, "tend_h4": -1}
+    assert est["vivo"]["roles"]["noticias"]["datos"] == {}
+    ev = est["eventos"]
+    assert [e.get("estado") for e in ev] == ["trabajando", "listo", "terminado"]
+    assert ev[1]["rol"] == "radar" and ev[1]["resumen"] == "BTC 44k" and ev[-1]["fin"] is True
 
 
 def test_panel_post_exige_cabecera_y_accion_valida(servidor):

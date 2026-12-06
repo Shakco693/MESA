@@ -41,7 +41,8 @@ class Bitacora:
         self.d = {
             "ciclo_id": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
             "inicio": _iso(), "fin": None, "estado": "en_curso", "simulacro": simulacro,
-            "roles": {k: {"nombre": n, "funcion": f, "estado": "en_espera", "resumen": "", "lineas": []}
+            "roles": {k: {"nombre": n, "funcion": f, "estado": "en_espera", "resumen": "", "lineas": [],
+                          "datos": {}}
                       for k, n, f in ROLES},
             "decision": None, "error": None,
         }
@@ -57,9 +58,10 @@ class Bitacora:
     @contextmanager
     def rol(self, clave: str):
         """Uso: `with bit.rol("radar") as r: r["resumen"] = ...; r["lineas"].append(...)`.
+        `r["datos"]` (dict) lleva los mismos valores en forma estructurada, solo para el panel.
         Para marcar alerta/veto: r["estado_final"] = "alerta" | "veto"."""
         r = self.d["roles"][clave]
-        r.update(estado="trabajando", inicio=_iso(), resumen="", lineas=[], ms=None)
+        r.update(estado="trabajando", inicio=_iso(), resumen="", lineas=[], datos={}, ms=None)
         self._guardar()
         self._evento(rol=clave, estado="trabajando")
         t0 = time.perf_counter()
