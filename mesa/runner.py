@@ -219,12 +219,23 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 prop = proponer(r, g, PARAMS)
                 gatillo = "cruce EMA20/80 H4"
             origen = dep.get("familia") or "legado"
+            cons_info = {"activo": consenso_activo(s), "umbral": consenso.UMBRAL, "margen": consenso.MARGEN,
+                         "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
+                                    "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
+            if consenso_activo(s):
+                vs0 = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
+                lado0, fav0, con0 = consenso.puntuar(vs0)
+                comp = sum(x.puntos for x in vs0 if x.lado > 0)
+                vent = sum(x.puntos for x in vs0 if x.lado < 0)
+                cons_info.update(compra=comp, venta=vent, lado=lado0, favor=fav0, contra=con0,
+                                 votos=[{"agente": x.agente, "lado": x.lado, "puntos": x.puntos, "razon": x.razon} for x in vs0])
             if prop.accion == "ESPERAR" and consenso_activo(s):
                 vs = consenso.votos(r, g, inf_n.sesgo if sym in CRIPTO else None, inf_s.fng, inf_s.funding)
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
                 pc = consenso.proponer(r, g, vs, horas)
                 fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs)[1:])
+                cons_info["motivo"] = pc.motivos[0]
                 if pc.accion != "ESPERAR":
                     prop, origen, gatillo = pc, consenso.FAMILIA, "consenso de agentes (experimental)"
                 else:
@@ -253,7 +264,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 filtros += [{"nombre": "A favor de tendencia H4/D1", "ok": not any("tendencia" in v for v in prop.vetos)},
                             {"nombre": f"R:R efectivo ≥ {s.min_rr}", "ok": not any("R:R" in v for v in prop.vetos)}]
             b["datos"] = {"hubo_propuesta": hubo, "propuesta": prop.accion, "vetos": list(prop.vetos),
-                          "motivos": list(prop.motivos), "filtros": filtros}
+                          "motivos": list(prop.motivos), "filtros": filtros, "consenso": cons_info, "origen": origen}
         # 6 Jefe (+ filtros duros y ejecución)
         with bit.rol("jefe") as b:
             dec: Decision = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym)

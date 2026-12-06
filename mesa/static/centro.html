@@ -230,6 +230,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* ============ ZONA INFERIOR ============ */
 .bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;padding:14px 16px 16px}
 .filtros{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.votos .vb{position:relative;height:16px;border-radius:4px;background:rgba(140,149,164,.15);margin:4px 0 2px;overflow:hidden}
+.votos .vb i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
+.votos .vb b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text,#e7eaef)}
+.votos .ve{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted,#8c95a4)}
+.votos ul{list-style:none;padding:0;margin:6px 0 0;font-size:12px} .votos li{display:flex;gap:6px;padding:1px 0}
+.votos li .p{min-width:76px;font:600 11px var(--mono)} .votos .nota{font-size:12px;margin-top:6px}
 .fbtn,.tab{height:24px;padding:0 9px;border-radius:5px;border:1px solid var(--line-2);background:transparent;color:var(--text-2);font:600 10.5px var(--mono);letter-spacing:.5px}
 .fbtn[aria-pressed="true"],.tab[aria-selected="true"]{background:var(--panel-3);color:var(--text);border-color:#46505f}
 select.fbtn{padding:0 6px;background:var(--panel)}
@@ -401,6 +407,7 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
     </div>
     <div class="dec-grid" id="dec-grid"></div>
     <div class="dec-cols">
+      <div class="sec"><div class="lbl">Votación de agentes (consenso experimental)</div><div id="dec-votos" class="votos">—</div></div>
       <div class="sec"><div class="lbl">Motivo de la decisión</div><div class="porque" id="dec-porque">—</div></div>
       <div class="sec"><div class="lbl"><span class="c-ok">✔</span> Filtros superados</div><ul id="dec-ok"></ul></div>
       <div class="sec"><div class="lbl"><span class="c-bad">✘</span> Filtros rechazados</div><ul id="dec-no"></ul></div>
@@ -662,6 +669,7 @@ function cuerpoAgente(clave, r){
     const fl = filtrosEsceptico(r);
     if(fl.length){ const ul=el("ul","fl-list"); fl.forEach(f=>{ const li=el("li"); li.append(el("i",f.ok?"c-ok":"c-bad",f.ok?"✔":"✘"), el("span",null,f.nombre)); ul.append(li); }); box.append(ul); }
     if(tiene) kv(dl,"Vetos", d.vetos && d.vetos.length ? tagEl(String(d.vetos.length),"dn") : tagEl("0","up"));
+    if(tiene && d.consenso && d.consenso.votos) kv(dl,"Consenso", tagEl("COMPRA "+d.consenso.compra+" · VENTA "+d.consenso.venta+" (mín "+d.consenso.umbral+")", d.consenso.lado>0?"up":d.consenso.lado<0?"dn":"fl"));
   }
   if(dl.childNodes.length){ if(clave==="esceptico") box.append(dl); else box.prepend(dl); }
   if(!tiene && clave!=="esceptico"){ const ul=el("ul","fl-list"); (r.lineas||[]).slice(0,3).forEach(l=>ul.append(el("li",null,l))); box.append(ul); }
@@ -824,6 +832,7 @@ function pintarDecision(vivo){
   if(v.jd && v.jd.llm==="veto") li(con,"⛔","c-bad","LLM del Jefe recomendó esperar");
   if(!pro.childNodes.length) pro.append(el("li","vacio","Ninguno en este ciclo"));
   if(!con.childNodes.length) con.append(el("li","vacio","Ninguno en este ciclo"));
+  pintarVotos(v.ed && v.ed.consenso);
   // motivo
   const p = $("dec-porque"); p.textContent = "";
   if(!vivo){ p.textContent = "Aún no hay ciclos registrados."; return; }
@@ -831,12 +840,31 @@ function pintarDecision(vivo){
   if(vivo.estado==="error"){ p.textContent = "El ciclo falló: "+(vivo.error||"error desconocido")+". No se tomó ninguna decisión."; return; }
   const rech = v.filtros.filter(f=>!f.ok).map(f=>f.nombre.toLowerCase());
   let txt;
-  if(v.code==="WAIT") txt = "No existe una oportunidad suficientemente válida: la estrategia (cruce EMA20/80 en H4) no dio gatillo en la última vela H4 cerrada, así que no hay propuesta que evaluar.";
+  if(v.code==="WAIT") txt = "No existe una oportunidad suficientemente válida: la estrategia del instrumento no dio señal" + (v.ed && v.ed.consenso && v.ed.consenso.activo ? " y la votación de agentes no alcanza el consenso mínimo (ver votación)." : ".");
   else if(v.code==="NO TRADE") txt = "Hubo propuesta pero fue descartada" + (rech.length?(" porque falla: "+rech.join(", ")+"."):".");
   else txt = (dec.ejecutada ? "Todos los filtros superados: se abrió la orden." : "Señal válida para la estrategia, pero no se ejecutó: "+(dec.motivo_ejecucion||"filtros duros")+".");
   p.append(el("div",null,txt));
   const mot = dec.motivo || (v.jd && v.jd.motivo);
   if(mot){ const m=el("div","nota"); m.textContent = "Motor: "+mot; p.append(m); }
+}
+
+function pintarVotos(c){
+  const box = $("dec-votos"); box.textContent = "";
+  if(!c){ box.textContent = "Sin datos de votación en este ciclo."; return; }
+  if(!c.activo || c.votos==null){ box.append(el("div","nota", c.motivo || "Modo consenso apagado.")); return; }
+  const barra = (nombre, pts, color) => {
+    const w = el("div"); const vb = el("div","vb"); const f = el("i"); f.style.width = Math.min(100,pts)+"%"; f.style.background = color;
+    const t = el("b"); t.style.left = c.umbral+"%"; t.title = "mínimo "+c.umbral; vb.append(f,t);
+    const ve = el("div","ve"); ve.append(el("span",null,nombre+" "+pts+"/100"), el("span",null,"mínimo "+c.umbral));
+    w.append(vb, ve); return w; };
+  box.append(barra("COMPRA", c.compra||0, "var(--ok)"), barra("VENTA", c.venta||0, "var(--bad)"));
+  const ul = el("ul");
+  (c.votos||[]).forEach(x=>{ const li = el("li"); const lado = x.lado>0?"COMPRA":x.lado<0?"VENTA":"neutral";
+    li.append(el("span","p "+(x.lado>0?"c-ok":x.lado<0?"c-bad":"c-idle"), (x.lado?"+"+x.puntos+" ":"0 ")+lado),
+              el("span",null, x.agente+": "+x.razon)); ul.append(li); });
+  box.append(ul);
+  box.append(el("div","nota", c.lado ? ("Consenso "+(c.lado>0?"COMPRA":"VENTA")+" "+c.favor+" a favor / "+c.contra+" en contra (margen mínimo "+c.margen+"). "+(c.motivo||""))
+                                    : (c.motivo || ("Sin consenso: "+c.favor+" a favor / "+c.contra+" en contra."))));
 }
 
 // ================= ACTIVITY LOG (eventos reales de data/eventos.jsonl) =================
