@@ -13,7 +13,8 @@ from .config import NOMBRE
 from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error
 from .risk import Contexto, Limites, lotes, puede_operar
-from .strategy import VENTANA, Params, esceptico, graficos, proponer, radar
+from . import estrategia_f2 as f2
+from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 from .telegram import Telegram, formatear_senal
 
 log = logging.getLogger("mesa.runner")
@@ -202,9 +203,20 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "soporte": round(g.soporte, dg), "resistencia": round(g.resistencia, dg)}
         # 5 Escéptico
         with bit.rol("esceptico") as b:
-            prop = proponer(r, g, PARAMS)
+            dep = f2.despliegue(sym)
+            fila["estrategia"] = f"{dep.get('familia') or '—'} {dep['estado']}"
+            if dep.get("familia") == "F2":
+                e2 = f2.calcular(mt.velas("H1", f2.VELAS_H1), mt.dia_servidor())
+                if not simulacro:
+                    _gestionar_f2(s, mt, e2, sym, n)
+                prop = _propuesta_f2(e2, r, g, est, sym)
+                gatillo = "F2 régimen EMA50/200 D1"
+            else:
+                prop = proponer(r, g, PARAMS)
+                gatillo = "cruce EMA20/80 H4"
             hubo = prop.accion != "ESPERAR"
-            prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto)
+            prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto,
+                             veto_tendencia=dep.get("familia") != "F2")
             chequeos = [f"{'✔' if spread <= cap else '✘'} spread {spread:g} ≤ {cap:g}",
                         f"{'✘' if inf_n.alto_impacto else '✔'} sin noticia de alto impacto"]
             if hubo:
@@ -215,7 +227,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             else:
                 b["resumen"] = "Nada que objetar: no hay propuesta (sin gatillo)"
             b["lineas"] = chequeos + [m for m in prop.motivos[:4]]
-            filtros = [{"nombre": "Gatillo (cruce EMA20/80 H4)", "ok": hubo},
+            chequeos.insert(0, f"Estrategia {fila['estrategia']}" + (" — sin ventaja demostrada" if dep["estado"] != "VALIDADA" else ""))
+            filtros = [{"nombre": f"Gatillo ({gatillo})", "ok": hubo},
                        {"nombre": f"Spread ≤ {cap:g}" + (" USD" if sym == "BTCUSD" else ""), "ok": spread <= cap},
                        {"nombre": "Sin noticia de alto impacto", "ok": not inf_n.alto_impacto}]
             if hubo:
@@ -241,8 +254,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 lado = 1 if dec.accion == "COMPRA" else -1
                 info, cuenta = mt.info(), mt.cuenta()
                 d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
-                vol = lotes(cuenta.balance, s.riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
+                riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
+                vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                             info.volume_min, info.volume_step, info.volume_max)
+                if vol <= 0 and dep["estado"] == "INCUBACION":
+                    # en incubación se admite el lote mínimo si su riesgo no pasa del tope del usuario (RIESGO_PCT, máx. 0,25 %)
+                    r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
+                    if r_min <= cuenta.balance * s.riesgo_pct / 100:
+                        vol = info.volume_min
                 riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
                 dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
                 ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
@@ -250,6 +269,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
                                balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0)
                 ok, motivo = puede_operar(ctx, limites(s, cap))
+                if ok and dep["estado"] == "SOLO_ANALIZA":
+                    ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                 if ok and vol <= 0:
                     ok, motivo = False, "el lote mínimo excede el riesgo permitido"
                 if simulacro:
@@ -259,6 +280,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     try:
                         res = mt.abrir(lado, vol, d_sl, d_tp)
                         fila.update(ticket=res["ticket"], ejecutada=True)
+                        if dep.get("familia") == "F2":
+                            ent = dict(est.d.get("f2_entrada", {}))
+                            ent[sym] = str(e2.dia)
+                            est["f2_entrada"] = ent
                         ejecucion = (f"ORDEN ABIERTA {sym} ticket {res['ticket']} @ {n(res['precio'])} "
                                      f"SL {n(res['sl'])} TP {n(res['tp'])}")
                     except MT5Error as e:
@@ -321,6 +346,40 @@ def _anotar_en_csv(s, sym: str, fila: dict, ahora: datetime, simulacro: bool) ->
         return False
     _ULTIMA_FILA[sym] = (ahora, firma)
     return True
+
+
+def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
+    lado = e2.senal
+    if lado == 0:
+        return Propuesta("ESPERAR", confianza=0, motivos=[f"sin gatillo: {e2.motivo()}"], radar=r, graficos=g)
+    if not e2.vigente:
+        return Propuesta("ESPERAR", confianza=0, motivos=[
+            f"señal del día {e2.dia.date()} caducada: {e2.motivo()}, pero ya pasaron {e2.velas_desde_cierre} velas H1 "
+            f"desde el cierre (máx. {f2.MAX_RETRASO_H1}); entrar ahora sería a otro precio"], radar=r, graficos=g)
+    if est.d.get("f2_entrada", {}).get(sym) == str(e2.dia):
+        return Propuesta("ESPERAR", confianza=0, motivos=[f"la señal del día {e2.dia.date()} ya se operó"], radar=r, graficos=g)
+    entrada = r.precio
+    return Propuesta("COMPRA" if lado > 0 else "VENTA", entrada, entrada - lado * f2.SL_ATR * e2.atr,
+                     entrada + lado * f2.TP_ATR * e2.atr, f2.CONFIANZA, f2.TP_ATR / f2.SL_ATR,
+                     [f"F2: {e2.motivo()}", f"stop chandelier {f2.SL_ATR:g} ATR22 D1 ({e2.atr:,.5g}), TP seguridad {f2.TP_ATR:g} ATR"],
+                     [], r, g)
+
+
+def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
+    """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
+    import pandas as pd
+    for p in mt.posiciones_propias():
+        lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
+        acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
+        if acc["accion"] == "cerrar":
+            res = mt.cerrar(p)
+            log.info("F2 %s: cerrada #%s @ %s (%s)", sym, p.ticket, res.get("precio"), acc["motivo"])
+        else:
+            sl = acc["sl"]
+            mejora = (sl > p.sl) if lado > 0 else (p.sl == 0 or sl < p.sl)
+            if mejora and abs(sl - p.sl) >= 10 * mt.info().trade_tick_size:
+                mt.modificar_sl(p, sl)
+                log.info("F2 %s: stop #%s %s -> %s (extremo %s)", sym, p.ticket, n(p.sl), n(sl), n(acc["extremo"]))
 
 
 # --------------------------------------------------------------- comandos
@@ -416,7 +475,9 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
         hoy = ahora.astimezone(ZoneInfo(s.tz_local)).date()
         for sym in s.simbolos:
             m = mt.para(sym)
+            dep_i = f2.despliegue(sym)
             fila = {"simbolo": sym, "nombre": NOMBRE.get(sym, sym), "max_spread": tope_spread(s, sym),
+                    "estrategia": dep_i.get("familia"), "estado_estrategia": dep_i["estado"],
                     "ultimo": ultimos.get(sym)}
             try:
                 ti, inf = m.tick(), m.info()
@@ -542,7 +603,9 @@ def servicio(s) -> None:
     cada = texto_ciclo(s)
     horario = "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59"
     ultimo_recorte = time.time()
-    tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Instrumentos: {', '.join(s.simbolos)}. "
+    estr = ", ".join(f"{x} {f2.despliegue(x).get('familia') or ''} {f2.despliegue(x)['estado']}".replace("  ", " ")
+                     for x in s.simbolos)
+    tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
               f"Análisis {cada}, {horario} (El Salvador)."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:

@@ -84,11 +84,25 @@ class Resultado:
         return pd.DataFrame([{"t": o.t_ent, "lado": o.lado, "r": o.r, "motivo": o.motivo} for o in self.ops])
 
 
-def simular(h1: pd.DataFrame, estrategia, coste: float = 1.0) -> Resultado:
-    """estrategia.decisiones(h1) -> dict {indice H1 de ejecución: función(op_abierta) -> Accion}."""
-    spread, slip, sw_l, sw_c = SPREAD * coste, SLIP * coste, SWAP_LARGO * coste, SWAP_CORTO * coste
+@dataclass
+class Costes:
+    spread: float = SPREAD
+    slip: float = SLIP
+    swap_largo: float = SWAP_LARGO          # precio por noche (negativo = cobro)
+    swap_corto: float = SWAP_CORTO
+    dia_triple: int | None = DIA_TRIPLE     # weekday de Python de la noche triple (None = sin triple)
+    precio_ref: float | None = None         # si se da, el swap se escala con close/precio_ref (protocolo v2)
+
+
+def simular(h1: pd.DataFrame, estrategia, coste: float = 1.0, cfg: Costes | None = None) -> Resultado:
+    """estrategia.decisiones(h1) -> dict {indice de vela de ejecución: función(op_abierta) -> Accion}.
+    Sirve para cualquier marco de ejecución (H1, M15...)."""
+    cfg = cfg or Costes()
+    spread, slip = cfg.spread * coste, cfg.slip * coste
+    sw_l, sw_c = min(cfg.swap_largo, 0.0) * coste, min(cfg.swap_corto, 0.0) * coste   # el swap positivo no se acredita
     idx = h1.index
     o, hi, lo = h1["open"].to_numpy(), h1["high"].to_numpy(), h1["low"].to_numpy()
+    cl = h1["close"].to_numpy()
     dec = estrategia.decisiones(h1)
     cierre_forzado = getattr(estrategia, "cierre_forzado", None)   # hora servidor
     res = Resultado()
@@ -103,8 +117,9 @@ def simular(h1: pd.DataFrame, estrategia, coste: float = 1.0) -> Resultado:
     for i in range(1, len(h1)):
         # swap al cruzar la medianoche de servidor con la posición abierta
         if pos is not None and idx[i].date() != idx[i - 1].date():
-            noches = 3 if idx[i - 1].weekday() == DIA_TRIPLE else 1
-            pos.swap += (sw_l if pos.lado > 0 else sw_c) * noches
+            noches = 3 if cfg.dia_triple is not None and idx[i - 1].weekday() == cfg.dia_triple else 1
+            escala = cl[i - 1] / cfg.precio_ref if cfg.precio_ref else 1.0
+            pos.swap += (sw_l if pos.lado > 0 else sw_c) * noches * escala
         # cierre forzado intradía
         if pos is not None and cierre_forzado is not None and idx[i].hour >= cierre_forzado \
                 and pos.t_ent.date() == idx[i].date():

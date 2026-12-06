@@ -166,6 +166,25 @@ class MT5:
             raise MT5Error(f"order_send: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
         return {"ticket": r.order, "deal": r.deal, "precio": r.price, "volumen": r.volume, "sl": sl, "tp": tp}
 
+    def dia_servidor(self, referencia: str = "BTCUSD"):
+        """Fecha de hoy según el reloj del servidor: el tick más reciente entre este símbolo y BTCUSD (24/7).
+        Con el mercado cerrado, el último tick del símbolo es viejo y daría la fecha del viernes."""
+        import datetime as _dt
+        ts = [t.time for t in (self.mt5.symbol_info_tick(self.symbol), self.mt5.symbol_info_tick(referencia)) if t is not None]
+        if not ts:
+            raise MT5Error(f"dia_servidor: sin ticks ({self.mt5.last_error()})")
+        return _dt.datetime.fromtimestamp(max(ts), tz=_dt.timezone.utc).date()   # epoch MT5 = hora servidor
+
+    def modificar_sl(self, pos, sl: float) -> None:
+        """Mueve el SL de una posición PROPIA (mantiene el TP)."""
+        if pos.magic != self.s.magic:
+            raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
+        dig = self.mt5.symbol_info(pos.symbol).digits
+        r = self.mt5.order_send({"action": self.mt5.TRADE_ACTION_SLTP, "symbol": pos.symbol, "position": pos.ticket,
+                                 "sl": round(sl, dig), "tp": pos.tp, "magic": self.s.magic})
+        if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
+            raise MT5Error(f"modificar SL {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+
     def cerrar(self, pos) -> dict:
         if pos.magic != self.s.magic:
             raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")

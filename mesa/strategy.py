@@ -196,7 +196,7 @@ def proponer(r: Radar, g: Graficos, p: Params = Params()) -> Propuesta:
 
 # ------------------------------------------------------------ Rol 5: Escéptico
 def esceptico(prop: Propuesta, spread_usd: float, max_spread: float = 80.0, min_rr: float = 1.5,
-              noticia_alto_impacto: bool = False) -> Propuesta:
+              noticia_alto_impacto: bool = False, veto_tendencia: bool = True) -> Propuesta:
     """Busca razones para NO operar. Los vetos son duros: la acción pasa a ESPERAR."""
     if prop.accion == "ESPERAR":
         return prop
@@ -207,7 +207,7 @@ def esceptico(prop: Propuesta, spread_usd: float, max_spread: float = 80.0, min_
         v.append(f"spread {spread_usd:g} > {max_spread:g}")
     if noticia_alto_impacto:
         v.append("noticia de alto impacto reciente")
-    if r is not None and (r.tend_h4 == -lado or r.tend_d1 == -lado):
+    if veto_tendencia and r is not None and (r.tend_h4 == -lado or r.tend_d1 == -lado):
         v.append("contra tendencia (H4/D1)")
     # R:R efectivo descontando el spread (se paga al entrar)
     riesgo = abs(prop.entrada - prop.sl) + spread_usd

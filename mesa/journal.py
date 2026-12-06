@@ -12,7 +12,7 @@ COLUMNAS = [
     "ts_utc", "ts_local", "simbolo", "modo", "cuenta_demo", "precio", "spread_usd", "atr_h1", "atr_h4",
     "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
     "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
-    "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo",
+    "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia",
 ]
 
 

@@ -1,0 +1,23 @@
+{
+ "GOLD": {
+  "estado": "INCUBACION",
+  "familia": "F2",
+  "riesgo_pct": 0.1
+ },
+ "US100Cash": {
+  "estado": "INCUBACION",
+  "familia": "F2",
+  "riesgo_pct": 0.1
+ },
+ "EURUSD": {
+  "estado": "SOLO_ANALIZA",
+  "familia": null,
+  "riesgo_pct": 0.0,
+  "mejor_t": "F4"
+ },
+ "BTCUSD": {
+  "estado": "INCUBACION",
+  "familia": "F2",
+  "riesgo_pct": 0.1
+ }
+}

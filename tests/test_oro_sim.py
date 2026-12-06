@@ -71,3 +71,21 @@ def test_familias_no_miran_al_futuro():
         a = [(o.t_ent, o.lado) for o in simular(h1, F()).ops if o.t_ent <= corte]
         b = [(o.t_ent, o.lado) for o in simular(h1b, F()).ops if o.t_ent <= corte]
         assert a == b, F.nombre
+
+
+def test_f6_smc_no_mira_al_futuro():
+    import numpy as np
+    from research.oro.familias import F6SMC
+    rng = np.random.default_rng(7)
+    n = 96 * 400
+    c = 2000 + np.cumsum(rng.standard_t(2, n) * 1.2 + 0.02)
+    idx = pd.date_range("2025-01-01", periods=n, freq="15min")
+    h = c + np.abs(rng.normal(0, 1, n)); lo = c - np.abs(rng.normal(0, 1, n))
+    m15 = pd.DataFrame({"open": np.r_[c[0], c[:-1]], "high": np.maximum(h, np.r_[c[0], c[:-1]]),
+                        "low": np.minimum(lo, np.r_[c[0], c[:-1]]), "close": c}, index=idx)
+    corte = idx[n // 2]
+    b = m15.copy()
+    b.loc[b.index > corte, ["open", "high", "low", "close"]] *= 1.2
+    ca = [(x["t_senal"], x["lado"]) for x in F6SMC().candidatos(m15) if x["t_senal"] <= corte]
+    cb = [(x["t_senal"], x["lado"]) for x in F6SMC().candidatos(b) if x["t_senal"] <= corte]
+    assert ca == cb and len(ca) > 0
