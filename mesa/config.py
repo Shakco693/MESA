@@ -50,6 +50,7 @@ class Settings:
     # Horario (hora El Salvador)
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
+    ciclo_seg: int = 0                # si es 10/15/20/30, analizan cada N SEGUNDOS (tiene prioridad sobre ciclo_min)
     hora_fin: int = 22
     tz_local: str = "America/El_Salvador"
     # MT5
@@ -97,6 +98,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         hora_inicio=_i("HORA_INICIO", 7),
         hora_fin=_i("HORA_FIN", 22),
         ciclo_min=_i("CICLO_MIN", 60),
+        ciclo_seg=_i("CICLO_SEG", 0),
         mt5_path=os.getenv("MT5_PATH", ""),
         mt5_login=_i("MT5_LOGIN", 0),
         mt5_password=os.getenv("MT5_PASSWORD", ""),
@@ -119,6 +121,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)
     s.ciclo_min = s.ciclo_min if s.ciclo_min in (5, 10, 15, 20, 30, 60) else 60
+    s.ciclo_seg = s.ciclo_seg if s.ciclo_seg in (10, 15, 20, 30) else 0
     pedidos = [x.strip() for x in os.getenv("SIMBOLOS", ",".join(TOPE_SPREAD)).split(",") if x.strip()]
     s.simbolos = [x for x in pedidos if x in TOPE_SPREAD] or ["BTCUSD"]
     s.max_spread = {k: v for k, v in TOPE_SPREAD.items()}

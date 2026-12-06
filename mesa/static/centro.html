@@ -457,7 +457,7 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
     <div class="tabpane" id="t-log" role="tabpanel"><div class="log" id="log"></div></div>
   </section>
 </div>
-<footer>Panel local de solo lectura (127.0.0.1). «Analizar» corre un simulacro que nunca abre órdenes. Las órdenes solo salen del ciclo horario y de los filtros duros del motor. Todo lo que se muestra proviene de data/vivo.json, data/eventos.jsonl, data/panel.json y data/decisiones.csv.</footer>
+<footer>Panel local de solo lectura (127.0.0.1). «Analizar» corre un simulacro que nunca abre órdenes. Las órdenes solo salen del ciclo automático y de los filtros duros del motor. Todo lo que se muestra proviene de data/vivo.json, data/eventos.jsonl, data/panel.json y data/decisiones.csv.</footer>
 
 <div class="velo" id="velo"></div>
 <aside class="cajon" id="cajon" aria-live="polite" aria-label="Detalle del agente">
@@ -942,7 +942,7 @@ function pintarCabecera(d){
 
 function pintarKPIs(c){
   if(!c) return;
-  $("k-horario").textContent = c.horario || "—"; $("k-umbral").textContent = c.min_confianza!=null ? c.min_confianza+"/100" : "—";
+  $("k-horario").textContent = (c.horario || "—") + (c.ciclo_texto ? " · " + c.ciclo_texto : ""); $("k-umbral").textContent = c.min_confianza!=null ? c.min_confianza+"/100" : "—";
   if(!c.mt5_ok) return;
   $("k-balance").textContent = fmt(c.balance)+" "+(c.moneda||""); $("k-equity").textContent = fmt(c.equity);
   const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"")+fmt(c.pnl_hoy); pnl.className = "v "+(c.pnl_hoy>0?"c-ok":c.pnl_hoy<0?"c-bad":"");

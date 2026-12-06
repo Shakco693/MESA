@@ -157,3 +157,55 @@ def test_panel_lee_solo_el_final_del_csv(tmp_path):
         registrar(p, {"ts_utc": f"t{i}", "ts_local": f"l{i}", "simbolo": "GOLD", "accion": "ESPERAR"})
     filas = _decisiones(p, 25)
     assert len(filas) == 25 and filas[0]["ts_local"] == "l499" and filas[-1]["ts_local"] == "l475"
+
+
+# ------------------------------------------------------- ciclo cada 30 s
+def _s30():
+    return SimpleNamespace(ciclo_min=5, ciclo_seg=30, hora_inicio=0, hora_fin=23, tz_local="America/El_Salvador",
+                           pausa_visual=0.8)
+
+
+def test_ciclo_cada_30_seg():
+    s = _s30()
+    assert runner.segundos_ciclo(s) == 30 and runner.texto_ciclo(s) == "cada 30 s"
+    ok, clave = runner.toca_ciclo(s, _sv(3, 7, 12), "")
+    assert ok and clave == "2026-12-07 03:07:00"
+    assert not runner.toca_ciclo(s, _sv(3, 7, 29), "2026-12-07 03:07:00")[0]
+    ok, clave = runner.toca_ciclo(s, _sv(3, 7, 31), "2026-12-07 03:07:00")
+    assert ok and clave == "2026-12-07 03:07:30"
+    assert not runner.toca_ciclo(s, _sv(4, 0, 5), "2026-12-07 03:59:30")[0]     # vela H1 recién cerrada
+    assert runner.toca_ciclo(s, _sv(4, 0, 21), "2026-12-07 03:59:30")[0]
+    assert runner.pausa_efectiva(s) <= 0.15
+
+
+def test_proximo_ciclo_30_seg():
+    p = runner.proximo_ciclo(_s30(), _sv(3, 7, 12))
+    assert (p.minute, p.second) == (7, 30)
+    p = runner.proximo_ciclo(_s30(), _sv(3, 59, 45))
+    assert (p.hour, p.minute, p.second) == (4, 0, 20)
+
+
+def test_ciclo_seg_invalido_se_ignora(monkeypatch, tmp_path):
+    assert _env(monkeypatch, tmp_path, CICLO_SEG="3").ciclo_seg == 0
+    assert _env(monkeypatch, tmp_path, CICLO_SEG="30").ciclo_seg == 30
+
+
+def test_fuentes_externas_cacheadas_5_min():
+    runner._CACHE.clear()
+    llamadas = []
+    f = lambda: llamadas.append(1) or len(llamadas)          # noqa: E731
+    t0 = _sv(3, 0)
+    assert runner._cacheado("x", t0, f) == 1
+    assert runner._cacheado("x", t0 + timedelta(seconds=290), f) == 1
+    assert runner._cacheado("x", t0 + timedelta(seconds=301), f) == 2
+
+
+def test_csv_no_repite_esperar_cada_30_s():
+    runner._ULTIMA_FILA.clear()
+    s, t0 = _s30(), _sv(3, 0)
+    esp = {"accion": "ESPERAR", "motivo": "sin gatillo", "ejecutada": False}
+    assert runner._anotar_en_csv(s, "GOLD", esp, t0, False)
+    assert not runner._anotar_en_csv(s, "GOLD", esp, t0 + timedelta(seconds=30), False)
+    assert runner._anotar_en_csv(s, "GOLD", {**esp, "motivo": "otro"}, t0 + timedelta(seconds=60), False)
+    assert runner._anotar_en_csv(s, "GOLD", {**esp, "motivo": "otro"}, t0 + timedelta(seconds=400), False)
+    assert runner._anotar_en_csv(s, "GOLD", {"accion": "COMPRA", "motivo": "x"}, t0 + timedelta(seconds=410), False)

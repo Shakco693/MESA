@@ -46,18 +46,52 @@ def minutos_ciclo(s) -> int:
     return m if m in (5, 10, 15, 20, 30, 60) else 60
 
 
+def segundos_ciclo(s) -> int:
+    """Duración del turno en segundos: CICLO_SEG (10/15/20/30) si está puesto; si no, CICLO_MIN * 60."""
+    seg = int(getattr(s, "ciclo_seg", 0) or 0)
+    return seg if seg in (10, 15, 20, 30) else minutos_ciclo(s) * 60
+
+
+def texto_ciclo(s) -> str:
+    seg = segundos_ciclo(s)
+    return "cada hora" if seg >= 3600 else (f"cada {seg} s" if seg < 60 else f"cada {seg // 60} min")
+
+
+def pausa_efectiva(s) -> float:
+    """Con turnos de segundos el relevo visual se acorta para que el ciclo de 4 instrumentos quepa en el turno."""
+    return min(s.pausa_visual, 0.15) if segundos_ciclo(s) < 60 else s.pausa_visual
+
+
 def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
     """¿Corresponde ejecutar el ciclo ahora? Devuelve (sí/no, clave del turno).
     Ciclo horario: clave 'YYYY-mm-dd HH', reintento hasta el minuto 15.
     Ciclo de N min: clave 'YYYY-mm-dd HH:MM' (inicio del turno), reintento durante todo el turno."""
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
     m = minutos_ciclo(s)
-    clave = loc.strftime("%Y-%m-%d %H") if m >= 60 else loc.strftime("%Y-%m-%d %H:") + f"{loc.minute - loc.minute % m:02d}"
+    seg = segundos_ciclo(s)
+    if seg < 60:
+        clave = loc.strftime("%Y-%m-%d %H:%M:") + f"{loc.second - loc.second % seg:02d}"
+    else:
+        clave = loc.strftime("%Y-%m-%d %H") if m >= 60 else loc.strftime("%Y-%m-%d %H:") + f"{loc.minute - loc.minute % m:02d}"
     if ultimo == clave or not en_horario(s, ahora):
         return False, clave
     if loc.minute == 0 and loc.second < 20:       # dar tiempo a que cierre la vela H1
         return False, clave
     return (loc.minute < VENTANA_REINTENTO_MIN) if m >= 60 else True, clave
+
+
+CACHE_EXTERNO_SEG = 300     # noticias y sentimiento: como mucho 1 consulta a internet cada 5 min
+_CACHE: dict[str, tuple[datetime, object]] = {}
+
+
+def _cacheado(nombre: str, ahora: datetime, fn):
+    """Reutiliza el último resultado real de una fuente externa durante CACHE_EXTERNO_SEG (los fallos no se guardan)."""
+    hit = _CACHE.get(nombre)
+    if hit and 0 <= (ahora - hit[0]).total_seconds() < CACHE_EXTERNO_SEG:
+        return hit[1]
+    val = fn()
+    _CACHE[nombre] = (ahora, val)
+    return val
 
 
 def _tend(t: int) -> str:
@@ -102,7 +136,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 inf_n = news.InformeNoticias(resumen=f"no aplica a {sym} (fuentes solo cripto)")
             else:
                 try:
-                    inf_n = news.analizar(s, ahora)
+                    inf_n = _cacheado("noticias", ahora, lambda: news.analizar(s, ahora))
                 except Exception as e:
                     log.warning("Noticias falló: %s", e)
                     inf_n = news.InformeNoticias(resumen="noticias no disponibles")
@@ -136,7 +170,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 inf_s = sentiment.InformeSentimiento(resumen=f"no aplica a {sym} (Fear & Greed y funding son cripto)")
             else:
                 try:
-                    inf_s = sentiment.analizar(s)
+                    inf_s = _cacheado("sentimiento", ahora, lambda: sentiment.analizar(s))
                 except Exception as e:
                     log.warning("Sentimiento falló: %s", e)
                     inf_s = sentiment.InformeSentimiento(resumen="sentimiento no disponible")
@@ -264,11 +298,29 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
     bit.terminar(decision={k: fila.get(k) for k in ("accion", "confianza", "confianza_det", "entrada", "sl", "tp", "rr",
                                                      "precio", "ejecutada", "ticket", "motivo_ejecucion", "ts_local",
                                                      "motivo", "vetos", "simbolo")})
-    registrar(s.data_dir / "decisiones.csv", fila)
+    if _anotar_en_csv(s, sym, fila, ahora, simulacro):
+        registrar(s.data_dir / "decisiones.csv", fila)
     log.info("Ciclo %s %s%s: %s conf=%s (det %s) spread=%g vetos=%s | %s", loc.strftime("%Y-%m-%d %H:%M"), sym,
              " [simulacro]" if simulacro else "", dec.accion, dec.confianza, dec.confianza_det, spread, dec.vetos,
              fila["motivo_ejecucion"])
     return fila
+
+
+_ULTIMA_FILA: dict[str, tuple[datetime, str]] = {}
+CSV_ESPERAR_SEG = 300
+
+
+def _anotar_en_csv(s, sym: str, fila: dict, ahora: datetime, simulacro: bool) -> bool:
+    """Ciclos de segundos: una señal, un cambio de motivo o una ejecución se anotan siempre;
+    un ESPERAR idéntico al anterior, como mucho cada 5 min (evita ~11.000 filas/día iguales)."""
+    if simulacro or segundos_ciclo(s) >= 60:
+        return True
+    firma = f"{fila.get('accion')}|{fila.get('motivo')}|{fila.get('ejecutada')}"
+    prev = _ULTIMA_FILA.get(sym)
+    if fila.get("accion") == "ESPERAR" and prev and prev[1] == firma and (ahora - prev[0]).total_seconds() < CSV_ESPERAR_SEG:
+        return False
+    _ULTIMA_FILA[sym] = (ahora, firma)
+    return True
 
 
 # --------------------------------------------------------------- comandos
@@ -319,6 +371,15 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
 def proximo_ciclo(s, ahora: datetime) -> datetime:
     """Próximo inicio de turno dentro del horario, en hora local (en punto: +20 s por el cierre de la vela H1)."""
     from datetime import timedelta
+    seg = segundos_ciclo(s)
+    if seg < 60:
+        loc = ahora.astimezone(ZoneInfo(s.tz_local)).replace(microsecond=0)
+        loc = loc.replace(second=loc.second - loc.second % seg)
+        for _ in range(48 * 3600 // seg):
+            loc += timedelta(seconds=seg)
+            if s.hora_inicio <= loc.hour <= s.hora_fin:
+                return loc.replace(second=20) if (loc.minute, loc.second) == (0, 0) else loc
+        return loc
     m = minutos_ciclo(s)
     loc = ahora.astimezone(ZoneInfo(s.tz_local)).replace(second=0, microsecond=0)
     loc = loc.replace(minute=loc.minute - loc.minute % m)
@@ -335,7 +396,7 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
          "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
          "horario": "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59",
-         "ciclo_min": minutos_ciclo(s), "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
+         "ciclo_min": minutos_ciclo(s), "ciclo_seg": segundos_ciclo(s), "ciclo_texto": texto_ciclo(s), "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
          "min_confianza": s.min_confianza, "magic": s.magic, "simbolo": s.symbol, "simbolos": list(s.simbolos),
          "max_ops_dia_instrumento": s.max_ops_dia}
     if mt is None:
@@ -478,7 +539,7 @@ def servicio(s) -> None:
     from .panel import iniciar_en_hilo, tomar_orden
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
     hechos: tuple[str, set] = ("", set())      # (hora, instrumentos ya analizados en esa hora)
-    cada = "cada hora" if minutos_ciclo(s) >= 60 else f"cada {minutos_ciclo(s)} min"
+    cada = texto_ciclo(s)
     horario = "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59"
     ultimo_recorte = time.time()
     tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Instrumentos: {', '.join(s.simbolos)}. "
@@ -489,7 +550,7 @@ def servicio(s) -> None:
         try:
             ahora = datetime.now(timezone.utc)
             toca, clave = toca_ciclo(s, ahora, est["ultimo_ciclo"])
-            if (not toca and minutos_ciclo(s) >= 60 and intentado == clave and est["ultimo_ciclo"] != clave
+            if (not toca and segundos_ciclo(s) >= 3600 and intentado == clave and est["ultimo_ciclo"] != clave
                     and omitido_avisado != clave):
                 omitido_avisado = clave           # pasó la ventana de reintento sin éxito
                 tg.enviar(f"⚠️ Mesa BTC: ciclo de las {clave[-2:]}:00 omitido (MT5 no respondió en 15 min).")
@@ -500,7 +561,7 @@ def servicio(s) -> None:
             if toca:
                 if hechos[0] != clave:
                     hechos = (clave, set())
-                ciclo_mesa(s, mt, tg, est, ahora, pausa_visual=s.pausa_visual, hechos=hechos[1])
+                ciclo_mesa(s, mt, tg, est, ahora, pausa_visual=pausa_efectiva(s), hechos=hechos[1])
                 est["ultimo_ciclo"] = clave      # solo se marca cuando TODOS los instrumentos terminaron bien
                 ultima_foto = 0.0
             orden = tomar_orden(s.data_dir)
