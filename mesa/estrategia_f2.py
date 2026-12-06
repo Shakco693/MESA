@@ -21,7 +21,7 @@ RAPIDA, LENTA, ATR_N, EXTREMO_N = 50, 200, 22, 20
 SL_ATR, TP_ATR = 3.0, 10.0
 CONFIANZA = 80                     # la regla de la estrategia se cumplió; sentimiento/noticias pueden bajarla
 VELAS_H1 = 20_000                  # ~3 años: el arranque de la EMA200 D1 queda despreciable
-MAX_RETRASO_H1 = 3                 # velas H1 de retraso admitidas para entrar con la señal del día
+MAX_RETRASO_H1 = 23                # velas H1 de retraso admitidas (un día): un reinicio no hace perder la señal diaria
 DESPLIEGUE = Path(__file__).resolve().parent.parent / "research" / "instrumentos" / "despliegue.json"
 
 
@@ -48,7 +48,7 @@ class EstadoF2:
 
     @property
     def vigente(self) -> bool:
-        """La simulación entra a la apertura siguiente al cierre del día; en vivo se admite hasta 3 velas H1 de retraso
+        """La simulación entra a la apertura siguiente al cierre del día; en vivo se admite hasta MAX_RETRASO_H1 (23) velas H1 de retraso
         (reinicios, cortes). Más tarde sería otra operación (otro precio) y no se entra."""
         return self.velas_desde_cierre <= MAX_RETRASO_H1
 

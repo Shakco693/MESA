@@ -82,7 +82,7 @@ def test_gestionar_f2_mueve_stop_solo_a_favor():
     assert movidos == [100.0]                                  # nunca se aleja
 
 
-def test_senal_caduca_tras_3_velas_h1(tmp_path):
+def test_senal_caduca_tras_23_velas_h1(tmp_path):
     e = SimpleNamespace(senal=-1, dia=pd.Timestamp("2026-12-05"), atr=3000.0, motivo=lambda: "nuevo mínimo",
                         vigente=False, velas_desde_cierre=7)
     p = runner._propuesta_f2(e, SimpleNamespace(precio=46000.0), None, Estado(tmp_path / "s.json"), "BTCUSD")
@@ -93,3 +93,6 @@ def test_senal_caduca_tras_3_velas_h1(tmp_path):
     assert e2.velas_desde_cierre == 0 and e2.vigente
     e3 = f2.calcular(h1, dia_fin.date())                   # el último día aún no terminó: vale el anterior
     assert e3.dia == dia_fin - pd.Timedelta(days=1) and e3.velas_desde_cierre == 24 and not e3.vigente
+    assert f2.MAX_RETRASO_H1 == 23
+    assert f2.EstadoF2(e3.dia, 1, 1, 0, 0, 0, 1, e3.d1, 23).vigente          # 23 velas tarde: aún vale
+    assert not f2.EstadoF2(e3.dia, 1, 1, 0, 0, 0, 1, e3.d1, 24).vigente
