@@ -6,11 +6,14 @@ eventos a `data/eventos.jsonl`. El panel solo LEE estos archivos: no toca MT5 ni
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+
+log = logging.getLogger("mesa.bitacora")
 
 ROLES = [
     ("radar", "Radar", "Precio, ATR y tendencias H1/H4/D1"),
@@ -27,10 +30,19 @@ def _iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def escribir_json(path: Path, data) -> None:
+def escribir_json(path: Path, data, intentos: int = 20) -> None:
+    """Escritura atómica. En Windows os.replace falla con PermissionError (WinError 5/32) si otro proceso o el
+    hilo del panel tiene el destino abierto en ese instante: se reintenta unos milisegundos."""
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
-    os.replace(tmp, path)
+    for i in range(intentos):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == intentos - 1:
+                raise
+            time.sleep(0.05)
 
 
 class Bitacora:
@@ -48,12 +60,19 @@ class Bitacora:
         }
         self._guardar()
 
+    # La bitácora es solo visual: un fallo al escribirla nunca debe abortar un ciclo de trading.
     def _guardar(self) -> None:
-        escribir_json(self.vivo, self.d)
+        try:
+            escribir_json(self.vivo, self.d)
+        except OSError as e:
+            log.warning("Bitácora: vivo.json no actualizado: %s", e)
 
     def _evento(self, **kw) -> None:
-        with self.eventos.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"t": _iso(), "ciclo": self.d["ciclo_id"], **kw}, ensure_ascii=False, default=str) + "\n")
+        try:
+            with self.eventos.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"t": _iso(), "ciclo": self.d["ciclo_id"], **kw}, ensure_ascii=False, default=str) + "\n")
+        except OSError as e:
+            log.warning("Bitácora: evento no registrado: %s", e)
 
     @contextmanager
     def rol(self, clave: str):
