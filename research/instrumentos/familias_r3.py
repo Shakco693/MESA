@@ -97,3 +97,64 @@ class R3DerivaSesion:
             elif horas[i] == self.salida:
                 out[i] = (lambda op: Accion(salir=op is not None))
         return out
+
+
+class R4RupturaRetroceso:
+    """PROTOCOLO_R4.md: impulso ≥ 2 ATR que rompe el extremo de 20 velas, compra en el retroceso 50–65 %."""
+    nombre = "R4 ruptura + retroceso 50-65 % (H1, TP 2R)"
+
+    def __init__(self, k=1.0):
+        self.an, self.look, self.ventana, self.max_b = _p(14, k), _p(20, k), _p(6, k), _p(48, k)
+
+    def candidatos(self, h1: pd.DataFrame) -> list[dict]:
+        o, h, l, c = (h1[x].to_numpy() for x in ("open", "high", "low", "close"))
+        at = atr(h1, self.an).to_numpy()
+        hh = h1.high.rolling(self.look).max().shift().to_numpy()
+        ll = h1.low.rolling(self.look).min().shift().to_numpy()
+        n, out = len(h1), []
+        for i in range(self.look + 2, n - 1):
+            a = at[i - 1]
+            if not np.isfinite(a) or abs(c[i] - o[i]) < 2.0 * a:
+                continue
+            if c[i] > o[i] and c[i] > hh[i]:
+                lado, base = 1, hh[i]
+            elif c[i] < o[i] and c[i] < ll[i]:
+                lado, base = -1, ll[i]
+            else:
+                continue
+            rango = h[i] - l[i]
+            if lado > 0:
+                techo, suelo = h[i] - 0.50 * rango, h[i] - 0.65 * rango
+                stop = base - 0.5 * a
+            else:
+                techo, suelo = l[i] + 0.50 * rango, l[i] + 0.65 * rango
+                stop = base + 0.5 * a
+            for k in range(i + 1, min(n - 1, i + 1 + self.ventana)):
+                if (lado > 0 and c[k] < suelo) or (lado < 0 and c[k] > suelo):
+                    break                                            # retroceso demasiado profundo: cancelada
+                if (lado > 0 and l[k] <= techo) or (lado < 0 and h[k] >= techo):
+                    dist = (c[k] - stop) * lado
+                    if 0.5 * at[k] <= dist <= 4 * at[k]:
+                        out.append({"i": k + 1, "lado": lado, "stop": stop, "t_senal": h1.index[k]})
+                    break
+        return out
+
+    def decisiones(self, h1):
+        out = {}
+        for cand in self.candidatos(h1):
+            out.setdefault(cand["i"], lambda op, cand=cand: Accion(entrar=cand["lado"], stop_abs=cand["stop"], tp_r=2.0)
+                           if op is None else Accion())
+        # salida por tiempo: se cuenta en cada vela H1
+        cont = {}
+        base = dict(out)
+
+        def tiempo(op):
+            if op is None:
+                return Accion()
+            cont[id(op)] = cont.get(id(op), 0) + 1
+            return Accion(salir=cont[id(op)] >= self.max_b)
+        todos = {}
+        for i in range(1, len(h1)):
+            f = base.get(i)
+            todos[i] = (lambda op, f=f: (f(op) if op is None and f else tiempo(op)))
+        return todos

@@ -106,3 +106,20 @@ def test_r3_familias_no_miran_al_futuro():
         a = [(o.t_ent, o.lado) for o in simular(h1, F()).ops if o.t_ent <= corte]
         bb = [(o.t_ent, o.lado) for o in simular(b, F()).ops if o.t_ent <= corte]
         assert a == bb and len(a) > 0, F.nombre
+
+
+def test_r4_no_mira_al_futuro_y_reproduce_la_senal():
+    import numpy as np
+    from research.instrumentos.familias_r3 import R4RupturaRetroceso
+    rng = np.random.default_rng(11)
+    n = 24 * 500
+    c = 30000 + np.cumsum(rng.standard_t(2, n) * 60)
+    idx = pd.date_range("2021-01-01", periods=n, freq="h")
+    o = np.r_[c[0], c[:-1]]
+    h1 = pd.DataFrame({"open": o, "high": np.maximum(o, c) + 20, "low": np.minimum(o, c) - 20, "close": c}, index=idx)
+    corte = idx[n // 2]
+    b = h1.copy()
+    b.loc[b.index > corte, ["open", "high", "low", "close"]] *= 1.2
+    ca = [(x["t_senal"], x["lado"]) for x in R4RupturaRetroceso().candidatos(h1) if x["t_senal"] <= corte]
+    cb = [(x["t_senal"], x["lado"]) for x in R4RupturaRetroceso().candidatos(b) if x["t_senal"] <= corte]
+    assert ca == cb and len(ca) > 0
