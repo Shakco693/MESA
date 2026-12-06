@@ -37,3 +37,7 @@ No se ajusta nada entre bloques; todos se publican.
 - VALID y TEST: cada uno PF ≥ 1,1 y R total > 0.
 - Vecindad (k ×0,75 y ×1,25) en TRAIN: PF ≥ 1,0. Costes ×1,5 en todo el periodo: PF ≥ 1,05.
 - Despliegue si aprueba: INCUBACIÓN 0,10 % (la muestra es de < 2 años; no VALIDADA). Si no aprueba: sin cambios.
+
+## Enmienda 1 (2026-12-06, antes de ver ningún resultado)
+Los puntos del score suman 105, no 100 (error aritmético del pre-registro). Se acota a 100. No cambia ninguna
+decisión: los umbrales A (≥ 80) y A+ (≥ 90) seleccionan exactamente las mismas operaciones con o sin el tope.
