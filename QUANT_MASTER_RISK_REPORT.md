@@ -176,3 +176,45 @@ neutral llega a 65 y con 55/35 abre; históricamente son ~1,3 señales al día.
 
 El Nasdaq tocó 70 una vez (19:00) y aun así no habría abierto: el precio estaba a −3,5 ATR de su EMA50 y lo
 vetó el filtro de persecución. Bajar el umbral no basta por sí solo; hacían falta las dos palancas.
+
+
+## La métrica de tendencia: régimen en vez de precio-confirma-media (2026-12-07)
+
+Tras calibrar el umbral, el Oro seguía sin abrir. El diagnóstico vela a vela del 7-dic mostró **H4 y D1
+votando 0 las 22 velas del día**. No era un fallo ni un umbral: `strategy._tendencia` exige DOS cosas a la
+vez —que las medias estén en orden **y** que el cierre esté del lado correcto de la rápida—, así que
+cualquier retroceso dentro de una tendencia pone el voto a 0 y tira 10-15 puntos.
+
+El Oro estaba justo en ese estado todo el día: medias bajistas (EMA50 H4 3.687 < EMA200 3.816; EMA20 D1
+3.747 < EMA50 3.914) con el precio rebotando por encima de la rápida. Techo del día: 30 puntos.
+
+Se compararon tres formas de medir la tendencia (señales/día, umbral 55/35 y persecución 3,0):
+
+| variante | GOLD | US100Cash | EURUSD | BTCUSD |
+|---|---:|---:|---:|---:|
+| estricta (`_tendencia`, la de siempre) | 1,36 | 1,13 | 1,31 | 0,06 |
+| par de medias a media fuerza | 1,40 | 1,15 | 1,33 | 0,06 |
+| **RÉGIMEN** (`_regimen`, manda el par de medias) | **1,79** | **1,35** | **1,56** | 0,06 |
+
+Elegido el **régimen**: la tendencia la marca el par de medias y el cierre deja de poder anularla. Es la
+definición clásica de régimen (cruce de medias) y no inventa nada: solo deja de descartar información
+cuando el precio retrocede dentro de la tendencia.
+
+Alcance acotado a propósito: `Radar.reg_h1/reg_h4/reg_d1` son campos NUEVOS; `tend_*` no cambia, así que F2,
+PA, el veto de «contra tendencia» del Escéptico y todo lo demás siguen con la regla estricta. Solo el voto
+del consenso de los instrumentos ajustados usa el régimen, y **BTCUSD nunca** (`SIN_AJUSTE_CONSENSO`). Se
+apaga por instrumento con `REGIMEN_CONSENSO_<SIMBOLO>=0`.
+
+Verificado sobre las velas H1 reales del 7-dic con la configuración exacta que corre:
+
+| instrumento | antes | **ahora** |
+|---|---:|---:|
+| GOLD | 0 | **10** |
+| US100Cash | 2 | 2 |
+| EURUSD | 2 | 2 |
+| BTCUSD | 0 | 0 (congelado) |
+| **total** | 4 | **14** |
+
+**Riesgo a vigilar:** las 10 del Oro son la misma idea repetida en velas H1 consecutivas. Con
+`ESPERA_CONSENSO_HORAS=0` (demo) y sin topes de cantidad ni stop diario, una sola idea puede abrir diez
+posiciones. La espera original del consenso era de 4 h.

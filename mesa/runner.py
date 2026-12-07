@@ -295,7 +295,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
                                     "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
             if True:                            # los agentes SIEMPRE puntúan (para el panel); operar sigue exigiendo consenso_activo
-                vs0 = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
+                reg = bool(getattr(s, "usa_regimen", lambda _x: False)(sym))
+                vs0 = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding,
+                                     sent=(inf_s.voto, inf_s.voto_razon), regimen=reg)
                 lado0, fav0, con0 = consenso.puntuar(vs0, u_cons, m_cons)
                 comp = sum(x.puntos for x in vs0 if x.lado > 0)
                 vent = sum(x.puntos for x in vs0 if x.lado < 0)
@@ -305,7 +307,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 try:
                     h1v, h4v, d1v = (mt.velas(tf, VENTANA[tf], incluir_actual=True) for tf in ("H1", "H4", "D1"))
                     rv, gv = radar(h1v, h4v, d1v, PARAMS), graficos(h1v, PARAMS)
-                    vsv = consenso.votos(rv, gv, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
+                    vsv = consenso.votos(rv, gv, inf_n.sesgo, inf_s.fng, inf_s.funding,
+                                         sent=(inf_s.voto, inf_s.voto_razon), regimen=reg)
                     cons_info["en_vivo"] = {"compra": sum(x.puntos for x in vsv if x.lado > 0),
                                             "venta": sum(x.puntos for x in vsv if x.lado < 0), "precio": rv.precio,
                                             "t": ahora.isoformat(timespec="seconds"),
@@ -314,7 +317,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 except Exception as e:
                     log.debug("puntuación en vivo %s: %s", sym, e)
             if prop.accion == "ESPERAR" and consenso_activo(s):
-                vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
+                vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding,
+                                    sent=(inf_s.voto, inf_s.voto_razon),
+                                    regimen=bool(getattr(s, "usa_regimen", lambda _x: False)(sym)))
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
                 pc = consenso.proponer(r, g, vs, horas, espera_h=getattr(s, "espera_consenso_horas", consenso.ESPERA_H),

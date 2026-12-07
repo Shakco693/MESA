@@ -50,6 +50,18 @@ def _b(name: str, default: bool) -> bool:
     return default if not v else v in ("1", "true", "si", "sí", "yes", "on")
 
 
+def _regimen_consenso(demo: bool) -> set:
+    """Instrumentos cuyo voto de tendencia usa el RÉGIMEN (par de medias) en vez de la regla estricta.
+
+    Solo en demo y nunca BTCUSD (SIN_AJUSTE_CONSENSO). Por defecto activo en los demás: medido sobre ~5,5
+    meses sube las señales de 1,36 a 1,79/día en el Oro, 1,13 a 1,35 en el Nasdaq y 1,31 a 1,56 en EURUSD.
+    Se apaga por instrumento con REGIMEN_CONSENSO_<SIMBOLO>=0."""
+    if not demo:
+        return set()
+    return {sym for sym in TOPE_SPREAD
+            if sym not in SIN_AJUSTE_CONSENSO and _b(f"REGIMEN_CONSENSO_{sym.upper()}", True)}
+
+
 def _consenso_por_simbolo(demo: bool) -> dict:
     """Umbral y margen del CONSENSO por instrumento: UMBRAL_CONSENSO_<SIMBOLO> / MARGEN_CONSENSO_<SIMBOLO>
     (la clave lleva el símbolo en MAYÚSCULAS: UMBRAL_CONSENSO_GOLD, UMBRAL_CONSENSO_US100CASH...).
@@ -114,6 +126,8 @@ class Settings:
     # Umbral/margen del consenso POR instrumento {símbolo: (umbral, margen)}. Solo los que lo traen en el
     # .env y solo en demo; BTCUSD nunca está aquí. Ver _consenso_por_simbolo.
     consenso_por_simbolo: dict = field(default_factory=dict)
+    # instrumentos cuyo voto de tendencia usa el régimen (par de medias). Ver _regimen_consenso.
+    regimen_consenso: set = field(default_factory=set)
     ciclo_seg: int = 0                # si es 10/15/20/30, analizan cada N SEGUNDOS (tiene prioridad sobre ciclo_min)
     hora_fin: int = 22
     tz_local: str = "America/El_Salvador"
@@ -158,6 +172,10 @@ class Settings:
         consenso con 60 a favor en GOLD la tumbaría «confianza 60 < 70». Para BTCUSD (y para cualquier
         instrumento sin ajuste) sigue mandando la MIN_CONFIANZA global."""
         return self.umbral_consenso(sym) if sym in self.consenso_por_simbolo else self.min_confianza
+
+    def usa_regimen(self, sym: str) -> bool:
+        """¿El voto de tendencia de este instrumento va por el par de medias? BTCUSD nunca."""
+        return sym in self.regimen_consenso
 
     def texto_umbrales_consenso(self) -> str:
         """«BTCUSD 70/45, GOLD 60/40, ...» para el log de arranque y el panel."""
@@ -256,6 +274,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.symbol = s.simbolos[0]
     # Umbral/margen del consenso por instrumento (solo demo; BTCUSD nunca). No toca MIN_CONFIANZA global.
     s.consenso_por_simbolo = {k: v for k, v in _consenso_por_simbolo(demo).items() if k in s.simbolos}
+    s.regimen_consenso = {k for k in _regimen_consenso(demo) if k in s.simbolos}
     s.data_dir.mkdir(exist_ok=True)
     s.log_dir.mkdir(exist_ok=True)
     return s

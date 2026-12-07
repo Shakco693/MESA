@@ -51,12 +51,18 @@ def _t(x: int) -> str:
 
 
 def votos(r: Radar, g: Graficos, sesgo_noticias: float | None, fng: int | None, funding: float | None,
-          sent: tuple[int, str] | None = None) -> list[Voto]:
-    """sent: (lado, razón) del agente de Sentimiento del instrumento; si se da, sustituye la regla F&G/funding."""
+          sent: tuple[int, str] | None = None, regimen: bool = False) -> list[Voto]:
+    """sent: (lado, razón) del agente de Sentimiento del instrumento; si se da, sustituye la regla F&G/funding.
+
+    `regimen=True`: la tendencia la decide el PAR de medias (`Radar.reg_*`) en vez de exigir además que el
+    cierre esté del lado correcto de la rápida. Un retroceso dentro de la tendencia deja de poner el voto en
+    0 y de tirar 10-15 puntos. Se activa por instrumento (nunca en BTCUSD); ver mesa/strategy.py::_regimen."""
+    h1, h4, d1 = (r.reg_h1, r.reg_h4, r.reg_d1) if regimen else (r.tend_h1, r.tend_h4, r.tend_d1)
+    como = "medias EMA50/200" if regimen else "precio vs EMA50/200"
     v = [
-        Voto("Radar", r.tend_h1, 10, f"tendencia H1 {_t(r.tend_h1)} (precio vs EMA50/200)"),
-        Voto("Radar", r.tend_h4, 15, f"tendencia H4 {_t(r.tend_h4)}"),
-        Voto("Radar", r.tend_d1, 10, f"tendencia D1 {_t(r.tend_d1)} (contexto)"),
+        Voto("Radar", h1, 10, f"tendencia H1 {_t(h1)} ({como})"),
+        Voto("Radar", h4, 15, f"tendencia H4 {_t(h4)}"),
+        Voto("Radar", d1, 10, f"tendencia D1 {_t(d1)} (contexto)"),
         Voto("Gráficos", g.estructura, 20, f"estructura H1 {_t(g.estructura)} (máximos/mínimos)"),
         Voto("Gráficos", g.ruptura, 15, {1: "rompe el máximo de 20 velas H1", -1: "rompe el mínimo de 20 velas H1",
                                          0: "precio dentro del canal de 20 velas"}[g.ruptura]),

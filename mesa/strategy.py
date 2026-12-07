@@ -45,6 +45,11 @@ class Radar:
     ema_h4: int = 0                # +1 EMA rápida > lenta en H4, -1 al revés
     cruce_h4: int = 0              # +1/-1 si el cruce ocurrió en la vela H4 que ACABA de cerrar
     pullback_h1: int = 0           # +1/-1 si H1 recupera la EMA20 tras retroceso, a favor de ema_h4
+    # Tendencia de RÉGIMEN: la decide el par de medias, sin exigir que el cierre esté del lado correcto.
+    # Solo la usa el voto del consenso de los instrumentos ajustados; tend_* sigue mandando en todo lo demás.
+    reg_h1: int = 0
+    reg_h4: int = 0
+    reg_d1: int = 0
 
 
 @dataclass
@@ -78,6 +83,24 @@ class Propuesta:
 
 
 # ---------------------------------------------------------------- Rol 1: Radar
+def _regimen(df: pd.DataFrame, fast: int, slow: int) -> int:
+    """Tendencia por el PAR de medias: +1 si EMA rápida > EMA lenta, −1 al revés, 0 si no hay datos.
+
+    `_tendencia` exige además que el CIERRE esté del lado correcto de la media rápida, así que cualquier
+    retroceso dentro de una tendencia la pone en 0 y tira 10-15 puntos del consenso. El 7-dic-2026 el Oro
+    pasó el día entero con H4 y D1 en 0 por eso: su par de medias llevaba todo el día bajista (EMA50 H4
+    3.687 < EMA200 3.816 y EMA20 D1 3.747 < EMA50 3.914) mientras el precio rebotaba por encima de la
+    rápida. Medido sobre ~5,5 meses, usar el régimen sube las señales de 1,36 a 1,79 al día en el Oro,
+    de 1,13 a 1,35 en el Nasdaq y de 1,31 a 1,56 en EURUSD."""
+    if len(df) < slow + 2:
+        return 0
+    c = df["close"]
+    f, s = ema(c, fast).iloc[-1], ema(c, slow).iloc[-1]
+    if np.isnan(f) or np.isnan(s):
+        return 0
+    return 1 if f > s else -1 if f < s else 0
+
+
 def _tendencia(df: pd.DataFrame, fast: int, slow: int) -> int:
     if len(df) < slow + 2:
         return 0
@@ -119,6 +142,9 @@ def radar(h1: pd.DataFrame, h4: pd.DataFrame, d1: pd.DataFrame, p: Params = Para
         tend_h1=_tendencia(h1, 50, 200),
         tend_h4=_tendencia(h4, 50, 200),
         tend_d1=_tendencia(d1, 20, 50),
+        reg_h1=_regimen(h1, 50, 200),
+        reg_h4=_regimen(h4, 50, 200),
+        reg_d1=_regimen(d1, 20, 50),
         ext_atr=(c - e50) / a if a > 0 else 0.0,
         atr_h4=a4,
         ema_h4=est,
