@@ -188,15 +188,35 @@ def params_desplegados() -> ParamsPA:
 VELAS_M15, VELAS_M5 = 3000, 60          # ~31 días M15 (≥ 750 H1 para la EMA200) y 5 h de M5
 
 
+def velas_m15_de_la_ventana(p: ParamsPA = ParamsPA()) -> int:
+    """Cuántas velas M15 puede abarcar la ventana de confirmación (5 · confirm_m5 minutos tras el cierre)."""
+    return int(np.ceil(5 * p.confirm_m5 / 15))
+
+
 def evaluar_vivo(m15: pd.DataFrame, m5: pd.DataFrame, p: ParamsPA, usadas: set) -> tuple[SenalPA | None, str]:
     """Velas CERRADAS. Devuelve (señal confirmada lista para entrar ahora, motivo) o (None, motivo).
-    Misma detección que la investigación sobre la última M15 cerrada; confirma con la última M5 cerrada."""
+    Misma detección que la investigación sobre la última M15 cerrada; confirma con la última M5 cerrada.
+
+    La ventana de confirmación dura 5 · confirm_m5 minutos DESDE EL CIERRE de la M15 de la señal, así que
+    puede seguir abierta cuando la M15 siguiente ya cerró. Mirando solo la última M15 cerrada, con
+    confirm_m5 = 3 la ventana terminaba justo al cerrar la vela siguiente y la TERCERA vela M5 no se veía
+    NUNCA: en vivo quedaban 2 de las 3 de la investigación (en 10 días de BTCUSD, 9 de 108 confirmaciones
+    se perdían y el mensaje «sin confirmación M5 … cancelado» era inalcanzable). Por eso, si la última M15
+    cerrada no trae patrón, se mira hacia atrás lo que la ventana abarca. Nada más cambia: la regla
+    anti-entrada tardía, el «no se persigue» de abajo y una señal = una operación siguen igual."""
     j = len(m15) - 1
-    senales = [s for s in detectar(m15, p, desde=j) if s.t == m15.index[j]]
-    if not senales:
+    atras = velas_m15_de_la_ventana(p)
+    todas = detectar(m15, p, desde=max(0, j - atras))
+    s = next((x for x in todas if x.t == m15.index[j]), None)
+    if s is None and len(m5):
+        for i in range(j - 1, max(-1, j - atras - 1), -1):
+            c = next((x for x in todas if x.t == m15.index[i]), None)
+            if c is not None and m5.index[-1] < c.t + pd.Timedelta(minutes=15 + 5 * p.confirm_m5):
+                s = c                      # su ventana de confirmación sigue abierta
+                break
+    if s is None:
         t = int(tendencia_h1(m15)[j])
         return None, f"sin patrón en la vela M15 de {m15.index[j]:%H:%M} (tendencia H1 {'alcista' if t > 0 else 'bajista' if t < 0 else 'neutral'})"
-    s = senales[0]
     clave = f"{s.patron}|{s.t}"
     if clave in usadas:
         return None, f"{s.patron} de {s.t:%H:%M} ya evaluado"
