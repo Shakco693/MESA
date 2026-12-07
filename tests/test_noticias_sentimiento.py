@@ -1,7 +1,7 @@
 """Noticias y Sentimiento para los 4 instrumentos (sin red: datos de prueba)."""
 from datetime import datetime, timedelta, timezone
 
-from mesa import news, sentiment
+from mesa import consenso, news, sentiment
 from mesa.consenso import votos
 
 AHORA = datetime(2026, 12, 9, 18, 30, tzinfo=timezone.utc)
@@ -43,15 +43,75 @@ def test_rss_fecha_formato_investing():
 def test_sentimiento_por_instrumento(monkeypatch):
     monkeypatch.setattr(sentiment, "vix", lambda mt: (32.0, "VIX 32"))
     monkeypatch.setattr(sentiment, "tendencia_dolar", lambda mt: (1, "USDX alcista"))
+    monkeypatch.setattr(sentiment, "tendencia_vix", lambda mt: (0, "VIX H4 neutral"))
     mt = object()
     assert sentiment.analizar(None, "US100Cash", mt).voto == 1          # miedo extremo: contrario
     assert sentiment.analizar(None, "GOLD", mt).voto == 1               # refugio
     assert sentiment.analizar(None, "EURUSD", mt).voto == -1            # dólar fuerte
     monkeypatch.setattr(sentiment, "vix", lambda mt: (18.0, "VIX 18"))
     assert sentiment.analizar(None, "GOLD", mt).voto == -1              # dólar fuerte pesa sobre el oro
-    assert sentiment.analizar(None, "US100Cash", mt).voto == 0
+    assert sentiment.analizar(None, "US100Cash", mt).voto == 0          # VIX ni extremo ni con tendencia
     i = sentiment.analizar(None, "EURUSD", None)                        # sin MT5: lo dice, no inventa
     assert i.voto == 0 and any("sin conexión" in v for _, v in i.indicadores)
+
+
+# ---------------------------------------------------------------- Nasdaq: el voto que faltaba
+# El NIVEL del VIX solo dice algo en los extremos (≥30 o ≤13) y ahí pasa poco tiempo, así que el voto de
+# Sentimiento del Nasdaq era 0 casi siempre. Sin esos 10 puntos su consenso no podía pasar de
+# 10+15+10 (Radar) + 20 (estructura) + 10 (noticias) = 65, por debajo del mínimo de 70: no podía operar nunca.
+def test_nasdaq_fuera_de_los_extremos_vota_con_la_tendencia_del_vix(monkeypatch):
+    monkeypatch.setattr(sentiment, "vix", lambda mt: (20.8, "VIX 20.8"))
+    monkeypatch.setattr(sentiment, "tendencia_vix", lambda mt: (1, "VIX H4 alcista"))
+    i = sentiment.analizar(None, "US100Cash", object())
+    assert i.voto == -1 and "miedo creciente" in i.voto_razon           # miedo al alza pesa sobre las acciones
+    monkeypatch.setattr(sentiment, "tendencia_vix", lambda mt: (-1, "VIX H4 bajista"))
+    i = sentiment.analizar(None, "US100Cash", object())
+    assert i.voto == 1 and "favorece el Nasdaq" in i.voto_razon
+
+
+def test_nasdaq_el_extremo_del_vix_manda_sobre_la_tendencia(monkeypatch):
+    """Con miedo extremo el voto contrario sigue siendo el de antes, aunque el VIX venga subiendo."""
+    monkeypatch.setattr(sentiment, "tendencia_vix", lambda mt: (1, "VIX H4 alcista"))
+    monkeypatch.setattr(sentiment, "vix", lambda mt: (32.0, "VIX 32"))
+    assert sentiment.analizar(None, "US100Cash", object()).voto == 1
+    monkeypatch.setattr(sentiment, "vix", lambda mt: (12.0, "VIX 12"))
+    assert sentiment.analizar(None, "US100Cash", object()).voto == -1
+
+
+def test_nasdaq_sin_datos_del_vix_sigue_en_cero(monkeypatch):
+    monkeypatch.setattr(sentiment, "vix", lambda mt: (None, "VIX sin datos"))
+    monkeypatch.setattr(sentiment, "tendencia_vix", lambda mt: (None, "VIX H4 sin datos"))
+    i = sentiment.analizar(None, "US100Cash", object())
+    assert i.voto == 0 and "sin datos" in i.voto_razon                  # no se inventa nada
+
+
+def test_el_techo_del_nasdaq_sube_de_65_a_75():
+    """Aritmética del consenso: sin ruptura de 20 velas se pierden 25 puntos (ruptura 15 + volatilidad 10).
+    Con las tres tendencias, la estructura y las noticias alineadas se llega a 65; el voto de Sentimiento
+    es el que cruza el mínimo de 70."""
+    from types import SimpleNamespace
+    r = SimpleNamespace(tend_h1=-1, tend_h4=-1, tend_d1=-1)
+    g = SimpleNamespace(estructura=-1, ruptura=0, bb_expansion=False)
+    sin = consenso.puntuar(consenso.votos(r, g, -1.0, None, None, sent=(0, "VIX sin extremo")))
+    con = consenso.puntuar(consenso.votos(r, g, -1.0, None, None, sent=(-1, "miedo creciente")))
+    assert sin == (0, 65, 0)                                            # lado 0: no opera
+    assert con[0] == -1 and con[1] == 75                                # VENTA con 75 a favor
+
+
+# ---------------------------------------------------------------- Bitcoin congelado
+def test_bitcoin_no_usa_vix_ni_dolar_ni_le_afectan_sus_cambios(monkeypatch):
+    """CONGELADO por petición del usuario (2026-12-07): BTCUSD funciona y nada de lo que se toque para
+    Nasdaq, Oro o EURUSD puede cambiarle el voto. Su rama sale antes de tocar VIX o USDX."""
+    def explota(mt):
+        raise AssertionError("BTCUSD no debe mirar el VIX ni el índice dólar")
+    monkeypatch.setattr(sentiment, "vix", explota)
+    monkeypatch.setattr(sentiment, "tendencia_vix", explota)
+    monkeypatch.setattr(sentiment, "tendencia_dolar", explota)
+    monkeypatch.setattr(sentiment, "fear_greed", lambda: (6, "Extreme Fear"))
+    monkeypatch.setattr(sentiment, "funding", lambda: (-0.0001, "Binance"))
+    i = sentiment.analizar(None, "BTCUSD", object())
+    assert i.voto == 1 and "F&G 6" in i.voto_razon                      # solo F&G y funding, como siempre
+    assert i.fng == 6
 
 
 def test_consenso_usa_el_voto_del_sentimiento_del_instrumento():

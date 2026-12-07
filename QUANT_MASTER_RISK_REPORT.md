@@ -73,3 +73,39 @@ SERVIDOR (Europe/Athens, UTC+2/+3) y se traducen a UTC antes de medir la edad.
 
 Los topes se pueden APRETAR desde el entorno (`MAX_EDAD_CONSENSO_MIN`, `MAX_EDAD_PA_MIN`, `MAX_EDAD_F2_MIN`,
 `MAX_MOV_ATR`), nunca aflojar por encima de los valores de arriba.
+
+
+## Nasdaq: el voto que faltaba (2026-12-07)
+
+Diagnóstico de «solo abre Bitcoin». En 2 días (1.265 ciclos): BTCUSD 10 señales (9 de PA), EURUSD 77,
+**US100Cash 0 y GOLD 0**.
+
+La aritmética del consenso: sin ruptura de 20 velas H1, los votos de ruptura (15) y volatilidad (10) valen 0,
+así que se pierden 25 de los 100 puntos y hay que alinear las seis fuentes restantes para llegar a 70.
+Para **US100Cash** el agente de Sentimiento solo votaba con el VIX en un extremo (≥30 o ≤13), donde pasa muy
+poco tiempo. Su máximo alcanzable era:
+
+```
+10 (H1) + 15 (H4) + 10 (D1) + 20 (estructura) + 10 (noticias) = 65  <  70
+```
+
+**No podía operar por consenso nunca.** Arreglo: fuera de los extremos vota con la TENDENCIA del VIX
+(`sentiment.tendencia_vix`, EMA50/200 en H4), igual que GOLD y EURUSD votan con la del índice dólar. El VIX al
+alza es miedo creciente y pesa sobre las acciones. Techo: 65 → 75.
+
+Medido con el replay del consenso sobre ~5,5 meses de velas H1 y la historia real de VIX y USDX (sin voto de
+noticias, así que son suelos):
+
+| instrumento | opera antes | opera después | media antes | media después | máx antes | máx después |
+|---|---:|---:|---:|---:|---:|---:|
+| **US100Cash** | 2,7 % | **4,8 %** | 32,8 | 39,5 | 80 | **90** |
+| GOLD | 3,8 % | 3,8 % | 41,7 | 41,7 | 90 | 90 |
+| EURUSD | 4,2 % | 4,2 % | 42,1 | 42,1 | 90 | 90 |
+| **BTCUSD** | 3,0 % | **3,0 %** | 35,3 | 35,3 | 80 | 80 |
+
+GOLD y EURUSD no estaban rotos: ~4 % de las horas es alrededor de una oportunidad al día, y lo que impedía
+que EURUSD *abriera* era el tope de cartera de 2 posiciones, no la señal.
+
+**BTCUSD queda congelado** por petición del usuario (funciona: 8 de sus 10 señales se abrieron). Su rama de
+Sentimiento sale antes de mirar el VIX o el dólar, y un test (`test_bitcoin_no_usa_vix_ni_dolar_ni_le_afectan_sus_cambios`)
+falla si alguna vez deja de ser así.

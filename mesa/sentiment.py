@@ -1,6 +1,7 @@
 """Rol 3: Sentimiento por instrumento (datos reales; si una fuente falla se dice, nunca se inventa):
 - BTCUSD: Fear & Greed cripto (alternative.me) y funding perpetuo BTCUSDT (Binance > OKX > Bybit).
-- US100Cash: VIX (futuro en MT5): miedo extremo / complacencia como contexto contrario.
+- US100Cash: VIX (futuro en MT5): miedo extremo / complacencia como contexto contrario y, fuera de esos
+  extremos, la TENDENCIA del VIX (miedo creciente pesa sobre las acciones).
 - GOLD: VIX (miedo = demanda de refugio) e índice dólar USDX (MT5; dólar fuerte pesa sobre el oro).
 - EURUSD: índice dólar USDX (MT5; dólar fuerte = EURUSD bajista).
 El voto es CONTEXTO (10 puntos en el consenso); no tiene validación histórica."""
@@ -52,6 +53,25 @@ def _futuro_mt5(mt, prefijo: str) -> str | None:
     s = sorted(ss, key=lambda x: x.expiration_time or 1e12)[0].name
     m5.symbol_select(s, True)
     return s
+
+
+def tendencia_vix(mt) -> tuple[int | None, str]:
+    """Tendencia H4 del VIX (misma regla que el Radar: cierre vs EMA50/EMA200).
+
+    El NIVEL del VIX solo dice algo en los extremos (≥30 o ≤13), y ahí pasa poco tiempo. Su DIRECCIÓN sí
+    informa siempre: el miedo creciente pesa sobre las acciones. Sin esto el voto de Sentimiento del Nasdaq
+    era 0 casi siempre y su consenso no podía pasar de 65 sobre un mínimo de 70 (ver QUANT_MASTER_RISK_REPORT.md)."""
+    from .strategy import _tendencia
+    try:
+        s = _futuro_mt5(mt, "VIX")
+        if not s:
+            return None, "VIX no disponible en el broker"
+        h4 = mt.para(s).velas("H4", 400)
+        t = _tendencia(h4, 50, 200)
+        return t, f"{s} tendencia H4 {'alcista' if t > 0 else 'bajista' if t < 0 else 'neutral'}"
+    except Exception as e:
+        log.warning("Tendencia del VIX falló: %s", str(e)[:120])
+        return None, "VIX H4 sin datos"
 
 
 def tendencia_dolar(mt) -> tuple[int | None, str]:
@@ -146,10 +166,13 @@ def analizar(settings=None, simbolo: str = "BTCUSD", mt=None) -> InformeSentimie
                                    ("Funding BTCUSDT", f"{f*100:.4f}% ({src})" if f is not None else "sin datos")],
                                   v is not None and (v <= 20 or v >= 80))
     inf = InformeSentimiento(simbolo=simbolo, indicadores=[])
-    vv = td = None
+    vv = td = tv = None
     if simbolo in ("US100Cash", "GOLD") and mt is not None:
         vv, vtx = vix(mt)
         inf.indicadores.append(("VIX", vtx))
+    if simbolo == "US100Cash" and mt is not None:
+        tv, tv_tx = tendencia_vix(mt)
+        inf.indicadores.append(("VIX H4", tv_tx))
     if simbolo in ("GOLD", "EURUSD") and mt is not None:
         td, td_tx = tendencia_dolar(mt)
         inf.indicadores.append(("Índice dólar", td_tx))
@@ -160,8 +183,13 @@ def analizar(settings=None, simbolo: str = "BTCUSD", mt=None) -> InformeSentimie
             inf.voto, inf.voto_razon = 1, f"miedo extremo (VIX {vv:.1f} ≥ {VIX_MIEDO}): contexto contrario favorece compras"
         elif vv is not None and vv <= VIX_CALMA:
             inf.voto, inf.voto_razon = -1, f"complacencia (VIX {vv:.1f} ≤ {VIX_CALMA}): contexto contrario favorece ventas"
+        elif tv:
+            inf.voto = -tv                 # VIX al alza = miedo creciente = pesa sobre el Nasdaq
+            inf.voto_razon = (f"miedo {'creciente' if tv > 0 else 'a la baja'} (VIX H4 "
+                              f"{'alcista' if tv > 0 else 'bajista'}): "
+                              f"{'pesa sobre' if tv > 0 else 'favorece'} el Nasdaq")
         else:
-            inf.voto_razon = f"VIX {vv:.1f} sin extremo" if vv is not None else "VIX sin datos"
+            inf.voto_razon = (f"VIX {vv:.1f} sin extremo ni tendencia clara" if vv is not None else "VIX sin datos")
     elif simbolo == "GOLD":
         if vv is not None and vv >= VIX_MIEDO:
             inf.voto, inf.voto_razon = 1, f"miedo extremo (VIX {vv:.1f}): demanda de refugio favorece al oro"
