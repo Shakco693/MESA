@@ -524,6 +524,7 @@ function pintarTablero(vivo, cuenta){
   if(vivo.estado === "error"){ $("tb-estado").textContent = "El ciclo falló: " + (vivo.error||""); return; }
   const dec = vivo.decision || {};
   $("tb-estado").textContent = "Ciclo terminado · " + (dec.motivo_ejecucion || "");
+  if(pintarSelloFijo()) return;           // operación recién abierta: el sello la mantiene visible
   const firma = vivo.ciclo_id + (dec.accion||"");
   s.className = "sello " + (dec.accion==="COMPRA"?"compra":dec.accion==="VENTA"?"venta":"");
   s.textContent = dec.accion || "—";
@@ -533,6 +534,23 @@ function pintarTablero(vivo, cuenta){
     if(dec.accion==="COMPRA"||dec.accion==="VENTA") confeti(dec.accion==="COMPRA");
   }
   ultimoSello = firma;
+}
+
+/* Sello fijado tras ABRIR una operación: COMPRA/VENTA durante SELLO_FIJO_MS aunque los ciclos siguientes digan ESPERAR. */
+const SELLO_FIJO_MS = 5 * 60 * 1000;
+let selloFijo = null;
+function fijarSello(o){
+  selloFijo = {accion: o.lado, sub: (o.simbolo||"") + " · ticket " + o.ticket, hasta: Date.now() + SELLO_FIJO_MS};
+  pintarSelloFijo(true);
+}
+function pintarSelloFijo(nuevo){
+  if(!selloFijo || Date.now() > selloFijo.hasta){ selloFijo = null; return false; }
+  const s = $("sello"), compra = selloFijo.accion === "COMPRA";
+  s.className = "sello " + (compra ? "compra" : "venta");
+  s.textContent = compra ? "COMPRA" : "VENTA";
+  s.append(el("small", null, selloFijo.sub));
+  if(nuevo){ void s.offsetWidth; s.classList.add("nuevo"); confeti(compra); }
+  return true;
 }
 
 function confeti(verde){
@@ -897,6 +915,7 @@ refrescar(); setInterval(refrescar, 1000); relojes();
     document.title = (compra ? "▲ COMPRA " : "▼ VENTA ") + o.simbolo + " — Mesa";
     sonar(compra);
     notificar(o, compra);
+    if(typeof fijarSello==="function") fijarSello(o);
     clearTimeout(cierre); cierre = setTimeout(ocultar, 60000);
   }
   function ocultar(){ box.className = ""; document.title = document.title.replace(/^[▲▼] (COMPRA|VENTA) \S+ — /, ""); }
