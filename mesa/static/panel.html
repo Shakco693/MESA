@@ -297,6 +297,10 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
       <h3>Posiciones propias (magic 7700000)</h3>
       <div id="posiciones" class="vacio">—</div>
     </div>
+    <div class="card">
+      <h3>Operaciones de hoy (Mesa)</h3>
+      <div id="ops-hoy" class="vacio">—</div>
+    </div>
   </div>
   <div style="display:grid;gap:14px;align-content:start;min-width:0">
     <div class="card">
@@ -543,12 +547,34 @@ function pintarCabecera(cuenta){
   $("b-pausa").disabled = !vivo; $("b-analizar").disabled = !vivo || pendiente;
 }
 
+function pintarOpsHoy(c, box){
+  if(!box) return;
+  const ops = c.operaciones_hoy || [];
+  box.textContent = "";
+  const real = ops.filter(o=>!o.prueba), prueba = ops.filter(o=>o.prueba);
+  const gan = real.filter(o=>o.estado==="cerrada" && o.resultado>0).length, per = real.filter(o=>o.estado==="cerrada" && o.resultado<0).length;
+  const ab = real.filter(o=>o.estado==="abierta").length;
+  box.append(el("div","s", real.length+" de trading ("+gan+" ganada"+(gan===1?"":"s")+", "+per+" perdida"+(per===1?"":"s")+(ab? ", "+ab+" abierta"+(ab===1?"":"s"):"")+")"
+    + (prueba.length? " · "+prueba.length+" de prueba de conexión" : "")
+    + " · cerrado "+((c.realizado_hoy>0?"+":"")+fmt(c.realizado_hoy))+" · flotante "+((c.flotante_hoy>0?"+":"")+fmt(c.flotante_hoy))));
+  if(!ops.length){ box.append(el("div","vacio","Hoy la Mesa no abrió operaciones.")); return; }
+  const t = el("table"); const h = el("tr");
+  ["Hora","Ticket","Instr.","Lado","Vol.","Entrada","Estado","Cerró","Resultado"].forEach(x=>h.append(el("th",null,x)));
+  const th = el("thead"); th.append(h); t.append(th); const tb = el("tbody");
+  ops.forEach(o=>{ const r = el("tr"); const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
+    [o.hora, o.ticket, o.simbolo, o.lado + (o.prueba?" (prueba)":""), o.volumen, fmt(o.precio,dg), o.estado,
+     o.cerrada_por || "—", (o.resultado>0?"+":"")+fmt(o.resultado)].forEach(v=>r.append(el("td","num",String(v))));
+    tb.append(r); });
+  t.append(tb); box.append(t);
+}
+
 function pintarKPIs(c){
   if(!c || !c.mt5_ok) return;
   $("k-balance").textContent = fmt(c.balance); $("k-cuenta").textContent = (c.demo?"cuenta DEMO":"cuenta REAL") + " · " + (c.moneda||"");
   $("k-equity").textContent = fmt(c.equity);
   const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"") + fmt(c.pnl_hoy);
   $("k-ops").textContent = (c.ops_hoy ?? "—") + " / " + (c.max_ops_dia ?? 3);
+  pintarOpsHoy(c, $("ops-hoy"));
   $("k-pos").textContent = "posiciones abiertas: " + (c.posiciones ? c.posiciones.length : 0) + " / " + ((c.simbolos||[]).length || 1) + " (1 por instrumento)";
   const cont = $("posiciones"); cont.textContent = "";
   if(!c.posiciones || !c.posiciones.length){ cont.className="vacio"; cont.textContent = "Sin posiciones abiertas."; return; }

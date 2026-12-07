@@ -73,3 +73,27 @@ def test_perdidas_seguidas_racha_final(monkeypatch):
     c = _cli(_M5(deals=[D(1, ahora - 300, -5), D(2, ahora - 200, +3), D(3, ahora - 100, -2), D(4, ahora - 50, -1)]))
     monkeypatch.setattr(c, "_dia_local", lambda ts: "hoy")
     assert c.perdidas_seguidas_hoy("hoy") == 2
+
+
+def test_cierre_externo_de_posicion_propia_cuenta_en_pnl_y_lista(monkeypatch):
+    """La Mesa abre (magic propio); la cierra a mano (magic 0) u otro EA: el resultado es de la Mesa."""
+    import time
+    ahora = int(time.time())
+    D = lambda pid, t, mg, ent, pr, ty=1, com="mesa_btc": SimpleNamespace(
+        magic=mg, position_id=pid, time=t, profit=pr, swap=0.0, commission=0.0, entry=ent, symbol="BTCUSD",
+        type=ty, volume=0.01, price=46730.45, comment=com)
+    ajena = D(9, ahora - 50, 2026112801, 0, 0.0)            # posición de NEXUS: nunca entra
+    deals = [D(1, ahora - 300, 7700000, 0, 0.0), D(1, ahora - 200, 0, 1, 2.25, ty=0),          # cierre manual
+             D(2, ahora - 150, 7700000, 0, 0.0, ty=0, com="mesa_btc PRUEBA"), D(2, ahora - 149, 7700000, 1, -0.31),
+             ajena, D(9, ahora - 10, 2026112801, 1, 50.0)]
+    m5 = _M5(deals=deals)
+    m5.account_info = lambda: SimpleNamespace(balance=1000.0)
+    c = _cli(m5)
+    monkeypatch.setattr(c, "_dia_local", lambda ts: "hoy")
+    monkeypatch.setattr(c, "cuenta", lambda: SimpleNamespace(balance=1000.0))
+    r = c.resumen_dia("hoy")
+    assert r["ops_hoy"] == 2 and round(r["realizado"], 2) == 1.94
+    ops = {o["ticket"]: o for o in r["operaciones"]}
+    assert set(ops) == {1, 2}
+    assert ops[1]["cerrada_por"] == "manual" and ops[1]["resultado"] == 2.25 and not ops[1]["prueba"]
+    assert ops[2]["prueba"] and ops[2]["cerrada_por"] == "mesa"

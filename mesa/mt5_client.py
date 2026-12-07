@@ -121,7 +121,11 @@ class MT5:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
         ds = self.mt5.history_deals_get(desde, hasta) or []
-        return [d for d in ds if d.magic == self.s.magic]
+        # Una posición ABIERTA por la Mesa sigue siendo suya aunque la cierre otro (cierre manual, otro EA como
+        # BOT_Cierre_Positivo): ese deal de salida lleva otro magic, pero el mismo position_id. Sin esto el PnL del
+        # día, el stop diario y la racha de pérdidas ignoraban esos cierres.
+        propias = {d.position_id for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN}
+        return [d for d in ds if d.magic == self.s.magic or getattr(d, "position_id", None) in propias]
 
     def _dia_local(self, ts_server_epoch: int):
         naive = datetime(1970, 1, 1) + timedelta(seconds=int(ts_server_epoch))
@@ -137,7 +141,34 @@ class MT5:
         flotante = sum(p.profit + p.swap for p in self.posiciones_propias_todas())
         bal = self.cuenta().balance
         return {"ops_hoy": ops, "realizado": realizado, "flotante": flotante, "pnl_hoy": realizado + flotante,
-                "balance_inicio_dia": bal - realizado}
+                "balance_inicio_dia": bal - realizado,
+                "operaciones": self.operaciones_dia(hoy_local, simbolo) if simbolo is None else []}
+
+    def operaciones_dia(self, hoy_local, simbolo: str | None = None) -> list[dict]:
+        """Posiciones de la Mesa ABIERTAS hoy (hora local), con su resultado neto y quién las cerró.
+        prueba=True: orden de comprobación de conexión (comentario 'PRUEBA'), no una operación de trading."""
+        ds = self._deals_propios()
+        abiertas = {p.ticket: p for p in self.posiciones_propias_todas()}
+        out = []
+        for e in ds:
+            if (e.entry != self.mt5.DEAL_ENTRY_IN or e.magic != self.s.magic or self._dia_local(e.time) != hoy_local
+                    or (simbolo is not None and e.symbol != simbolo)):
+                continue
+            salidas = [d for d in ds if d.position_id == e.position_id and d.entry != self.mt5.DEAL_ENTRY_IN]
+            neto = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0) for d in salidas + [e])
+            p = abiertas.get(e.position_id)
+            if p is not None:
+                estado, neto, por = "abierta", neto + p.profit + p.swap, ""
+            else:
+                estado = "cerrada" if salidas else "—"
+                ext = [d for d in salidas if d.magic != self.s.magic]
+                por = ("mesa" if not ext else "manual" if all(d.magic == 0 for d in ext) else f"otro EA (magic {ext[0].magic})")
+            hora = (datetime(1970, 1, 1) + timedelta(seconds=int(e.time))).replace(tzinfo=TZ_SERVER)                 .astimezone(ZoneInfo(self.s.tz_local))
+            out.append({"ticket": e.position_id, "simbolo": e.symbol, "lado": "COMPRA" if e.type == 0 else "VENTA",
+                        "volumen": e.volume, "precio": e.price, "hora": hora.strftime("%H:%M"), "estado": estado,
+                        "cerrada_por": por, "resultado": round(neto, 2),
+                        "prueba": "PRUEBA" in (e.comment or "").upper()})
+        return sorted(out, key=lambda x: x["hora"])
 
     def riesgo_abierto_usd(self) -> float:
         """Pérdida (USD) si saltan los SL de TODAS las posiciones propias. Un SL ya en ganancia cuenta 0;

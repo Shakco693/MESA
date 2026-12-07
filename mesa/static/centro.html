@@ -468,6 +468,8 @@ footer{color:var(--text-3);font:10.5px var(--mono);padding:0 16px 16px;letter-sp
     <div class="tabpane" id="t-pos" role="tabpanel">
       <div class="lbl" style="margin-bottom:8px">Posiciones propias (magic 7700000)</div>
       <div id="posiciones" class="vacio">—</div>
+      <div class="lbl" style="margin:14px 0 8px">Operaciones de hoy (Mesa)</div>
+      <div id="ops-hoy" class="vacio">—</div>
     </div>
     <div class="tabpane" id="t-log" role="tabpanel"><div class="log" id="log"></div></div>
   </section>
@@ -989,6 +991,27 @@ function pintarCabecera(d){
   $("b-pausa").disabled = !enLinea; $("b-analizar").disabled = !enLinea || pendiente || (v && v.estado==="en_curso");
 }
 
+function pintarOpsHoy(c, box){
+  if(!box) return;
+  const ops = c.operaciones_hoy || [];
+  box.textContent = "";
+  const real = ops.filter(o=>!o.prueba), prueba = ops.filter(o=>o.prueba);
+  const gan = real.filter(o=>o.estado==="cerrada" && o.resultado>0).length, per = real.filter(o=>o.estado==="cerrada" && o.resultado<0).length;
+  const ab = real.filter(o=>o.estado==="abierta").length;
+  box.append(el("div","s", real.length+" de trading ("+gan+" ganada"+(gan===1?"":"s")+", "+per+" perdida"+(per===1?"":"s")+(ab? ", "+ab+" abierta"+(ab===1?"":"s"):"")+")"
+    + (prueba.length? " · "+prueba.length+" de prueba de conexión" : "")
+    + " · cerrado "+((c.realizado_hoy>0?"+":"")+fmt(c.realizado_hoy))+" · flotante "+((c.flotante_hoy>0?"+":"")+fmt(c.flotante_hoy))));
+  if(!ops.length){ box.append(el("div","vacio","Hoy la Mesa no abrió operaciones.")); return; }
+  const t = el("table"); const h = el("tr");
+  ["Hora","Ticket","Instr.","Lado","Vol.","Entrada","Estado","Cerró","Resultado"].forEach(x=>h.append(el("th",null,x)));
+  const th = el("thead"); th.append(h); t.append(th); const tb = el("tbody");
+  ops.forEach(o=>{ const r = el("tr"); const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
+    [o.hora, o.ticket, o.simbolo, o.lado + (o.prueba?" (prueba)":""), o.volumen, fmt(o.precio,dg), o.estado,
+     o.cerrada_por || "—", (o.resultado>0?"+":"")+fmt(o.resultado)].forEach(v=>r.append(el("td","num",String(v))));
+    tb.append(r); });
+  t.append(tb); box.append(t);
+}
+
 function pintarKPIs(c){
   if(!c) return;
   $("k-horario").textContent = (c.horario || "—") + (c.ciclo_texto ? " · " + c.ciclo_texto : ""); $("k-umbral").textContent = c.min_confianza!=null ? c.min_confianza+"/100" : "—";
@@ -996,6 +1019,7 @@ function pintarKPIs(c){
   $("k-balance").textContent = fmt(c.balance)+" "+(c.moneda||""); $("k-equity").textContent = fmt(c.equity);
   const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"")+fmt(c.pnl_hoy); pnl.className = "v "+(c.pnl_hoy>0?"c-ok":c.pnl_hoy<0?"c-bad":"");
   $("k-ops").textContent = (c.ops_hoy ?? "—")+" / "+(c.max_ops_dia ?? 3);
+  pintarOpsHoy(c, $("ops-hoy"));
   $("k-pos").textContent = (c.posiciones ? c.posiciones.length : 0)+" / 1";
   $("k-cuenta").textContent = c.demo ? "DEMO" : "REAL"; $("k-cuenta").className = "v "+(c.demo?"c-warn":"c-bad");
   const cont = $("posiciones"); cont.textContent = "";

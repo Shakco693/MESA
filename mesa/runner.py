@@ -633,6 +633,8 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
         d.update(mt5_ok=True, demo=mt.es_demo(), balance=a.balance, equity=a.equity, moneda=a.currency,
                  bid=t.bid, ask=t.ask, spread=round(t.ask - t.bid, 2), ops_hoy=dia["ops_hoy"],
                  max_ops_dia=s.max_ops_dia * len(s.simbolos), pnl_hoy=round(dia["pnl_hoy"], 2),
+                 realizado_hoy=round(dia["realizado"], 2), flotante_hoy=round(dia["flotante"], 2),
+                 operaciones_hoy=dia.get("operaciones", []),
                  posiciones=[{"ticket": p.ticket, "simbolo": p.symbol, "lado": "COMPRA" if p.type == 0 else "VENTA",
                               "volumen": p.volume, "precio": p.price_open, "sl": p.sl, "tp": p.tp,
                               "pnl": round(p.profit, 2)} for p in ps])
