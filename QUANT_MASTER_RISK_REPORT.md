@@ -141,3 +141,38 @@ más claras. Subido a **3,0**: las señales aproximadamente se duplican y sigue 
 funciona. `test_bitcoin_sigue_vetando_donde_los_demas_ya_entran` lo comprueba con el mismo precio estirado.
 
 Los porcentajes son suelos: el replay no modela el voto de Noticias (10 puntos), que en vivo sí suma.
+
+
+## Calibración del umbral por instrumento (2026-12-07)
+
+Con 70/45 el consenso disparaba entre **0,04 y 0,08 veces al día** por instrumento —una señal cada ~20 días—
+y la Mesa pasó dos días sin abrir nada fuera de Bitcoin. Medido sobre ~5,5 meses de velas H1, con la historia
+real de VIX y USDX y la persecución ya en 3,0 ATR (señales por día):
+
+| umbral/margen | 70/45 | 65/40 | 60/40 | **55/35** | 50/25 (suelo) |
+|---|---:|---:|---:|---:|---:|
+| GOLD | 0,05 | 0,54 | 0,56 | **1,28** | 1,37 |
+| US100Cash | 0,04 | 0,55 | 0,59 | **1,13** | 1,23 |
+| EURUSD | 0,08 | 0,81 | 0,83 | **1,27** | 1,32 |
+| BTCUSD | 0,00 | 0,00 | 0,02 | — | — |
+
+**Elegido 55/35** para Oro, Nasdaq y EURUSD: ~1,2 señales al día sin bajar al suelo duro. Sigue siendo
+mayoría clara —55 puntos de 100 con 35 de margen son cuatro agentes de acuerdo y ninguno en contra— y el
+umbral del instrumento pasa a ser su confianza mínima, para que el filtro de riesgo no tumbe su propia
+propuesta. **BTCUSD se queda en 70/45**: congelado.
+
+Verificado contra las velas H1 reales del 7-dic-2026, con la configuración exacta que corre:
+
+| instrumento | operaciones hoy | mejor puntuación del día |
+|---|---:|---:|
+| US100Cash | **2** (02:00 y 16:00) | 70 |
+| EURUSD | **2** (06:00 y 07:00) | 65 |
+| GOLD | 0 | 35 |
+| BTCUSD | 0 por consenso (su fuente es PA) | 35 |
+
+**El Oro no es cuestión de umbral.** Pasó el día con las tres tendencias del Radar en neutral, así que perdió
+35 puntos de salida y su techo fueron 35: ni bajando al suelo de 50 habría abierto. Cuando H4 y D1 salgan del
+neutral llega a 65 y con 55/35 abre; históricamente son ~1,3 señales al día.
+
+El Nasdaq tocó 70 una vez (19:00) y aun así no habría abierto: el precio estaba a −3,5 ATR de su EMA50 y lo
+vetó el filtro de persecución. Bajar el umbral no basta por sí solo; hacían falta las dos palancas.
