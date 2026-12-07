@@ -220,6 +220,9 @@ def impacto_calendario(eventos: list[dict], simbolo: str, ahora: datetime) -> tu
     return False, "", prox
 
 
+MIN_TITULARES_SESGO = 2
+
+
 def sesgo_por_reglas(titulares: list[Titular], simbolo: str) -> tuple[float, str]:
     """+1 alcista .. −1 bajista según titulares que nombran el activo y su dirección. 0 si no hay evidencia."""
     pts, usados = 0, 0
@@ -233,8 +236,9 @@ def sesgo_por_reglas(titulares: list[Titular], simbolo: str) -> tuple[float, str
                 pts += s * dirn
                 usados += 1
                 break
-    if usados == 0:
-        return 0.0, "ningún titular reciente indica dirección para el activo"
+    if usados < MIN_TITULARES_SESGO:          # un solo titular no es evidencia suficiente para votar
+        return 0.0, ("ningún titular reciente indica dirección para el activo" if usados == 0 else
+                     f"solo {usados} titular con dirección (neto {pts:+d}); mínimo {MIN_TITULARES_SESGO} para votar")
     return max(-1.0, min(1.0, pts / max(usados, 3))), f"{usados} titulares con dirección (neto {pts:+d})"
 
 

@@ -26,8 +26,10 @@ def test_sesgo_por_reglas_y_dolar_inverso_en_eurusd():
     T = lambda s: news.Titular(s, "x", AHORA)  # noqa: E731
     s, _ = news.sesgo_por_reglas([T("Gold rises to record high"), T("Gold climbs as yields drop")], "GOLD")
     assert s > 0
-    s, _ = news.sesgo_por_reglas([T("Dollar jumps after strong payrolls")], "EURUSD")
+    s, _ = news.sesgo_por_reglas([T("Dollar jumps after strong payrolls"), T("Euro slides as ECB turns cautious")], "EURUSD")
     assert s < 0
+    s, r = news.sesgo_por_reglas([T("U.S. stock index futures rise on Nvidia relief")], "US100Cash")
+    assert s == 0 and "mínimo" in r            # un solo titular no vota
     s, r = news.sesgo_por_reglas([T("Nasdaq earnings preview")], "US100Cash")
     assert s == 0 and "ningún" in r
 
