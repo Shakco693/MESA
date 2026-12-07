@@ -96,12 +96,15 @@ alza es miedo creciente y pesa sobre las acciones. Techo: 65 → 75.
 Medido con el replay del consenso sobre ~5,5 meses de velas H1 y la historia real de VIX y USDX (sin voto de
 noticias, así que son suelos):
 
-| instrumento | opera antes | opera después | media antes | media después | máx antes | máx después |
-|---|---:|---:|---:|---:|---:|---:|
-| **US100Cash** | 2,7 % | **4,8 %** | 32,8 | 39,5 | 80 | **90** |
-| GOLD | 3,8 % | 3,8 % | 41,7 | 41,7 | 90 | 90 |
-| EURUSD | 4,2 % | 4,2 % | 42,1 | 42,1 | 90 | 90 |
-| **BTCUSD** | 3,0 % | **3,0 %** | 35,3 | 35,3 | 80 | 80 |
+| instrumento | opera antes | opera después | máx antes | máx después |
+|---|---:|---:|---:|---:|
+| **US100Cash** | 2,7 % | **4,5 %** | 80 | **90** |
+| GOLD | 3,6 % | 3,6 % | 90 | 90 |
+| EURUSD | 4,2 % | 4,2 % | 90 | 90 |
+| **BTCUSD** | 3,0 % | **3,0 %** | 80 | 80 |
+
+La medición usa `strategy._tendencia` (cierre > EMA50 > EMA200), que es la regla que corre en vivo; el VIX la
+cumple en un sentido u otro el 58 % del tiempo, así que el voto nuevo entra con regularidad.
 
 GOLD y EURUSD no estaban rotos: ~4 % de las horas es alrededor de una oportunidad al día, y lo que impedía
 que EURUSD *abriera* era el tope de cartera de 2 posiciones, no la señal.
