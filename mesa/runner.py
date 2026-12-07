@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from . import news, sentiment
+from . import instancia
 from .bitacora import Bitacora, escribir_json, recortar_eventos
 from .boss import Decision, decidir
 from .config import NOMBRE
@@ -350,6 +351,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                        comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
                                                    f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
+                        instancia.registrar(est, res["ticket"])
                         if dep.get("familia") == "PA":
                             ab = dict(est.d.get("pa_abiertas", {}))
                             ab[str(res["ticket"])] = {"patron": fila.get("pa_patron"), "entrada": res["precio"], "sl": res["sl"],
@@ -772,6 +774,7 @@ def servicio(s) -> None:
     omitido_avisado = ""
     ultima_foto = 0.0
     ultimo_grafico = 0.0
+    ultima_instancia = 0.0      # revisión de doble instancia: la 1.ª, al arrancar
     recortar_eventos(s.data_dir / "eventos.jsonl")
     from .panel import iniciar_en_hilo, tomar_orden
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
@@ -797,6 +800,14 @@ def servicio(s) -> None:
                 log.info("Conectando con MT5...")
                 mt = MT5(s)
                 mt.conectar()
+            if mt is not None and time.time() - ultima_instancia >= 600:
+                ultima_instancia = time.time()
+                try:
+                    aviso = instancia.revisar(s, mt, est)
+                    if aviso:
+                        tg.enviar(aviso)
+                except Exception as e:
+                    log.warning("Revisión de doble instancia falló: %s", e)
             if toca:
                 if hechos[0] != clave:
                     hechos = (clave, set())

@@ -127,6 +127,18 @@ class MT5:
         propias = {d.position_id for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN}
         return [d for d in ds if d.magic == self.s.magic or getattr(d, "position_id", None) in propias]
 
+    def _ahora_servidor_epoch(self) -> float:
+        """Ahora mismo en el mismo reloj que usan los deals (hora de servidor guardada como si fuera UTC)."""
+        return (datetime.now(TZ_SERVER).replace(tzinfo=None) - datetime(1970, 1, 1)).total_seconds()
+
+    def entradas_recientes(self, segundos: int) -> list:
+        """Deals de APERTURA con nuestro magic en los últimos `segundos`. Para detectar otra Mesa
+        operando la misma cuenta: solo apertura, porque un cierre puede venir de otro EA o de mano."""
+        hasta = datetime.now(timezone.utc) + timedelta(days=1)
+        ds = self.mt5.history_deals_get(hasta - timedelta(days=2), hasta) or []
+        corte = self._ahora_servidor_epoch() - segundos
+        return [d for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN and d.time >= corte]
+
     def _dia_local(self, ts_server_epoch: int):
         naive = datetime(1970, 1, 1) + timedelta(seconds=int(ts_server_epoch))
         return naive.replace(tzinfo=TZ_SERVER).astimezone(ZoneInfo(self.s.tz_local)).date()

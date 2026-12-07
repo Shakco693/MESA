@@ -35,7 +35,7 @@ Con una cuenta que no es demo y `MODO` distinto de `real`, nunca opera.
 ## Instalación
 
 ```powershell
-cd C:\Users\USUARIO\mesa_trading_btc
+cd C:\ruta\donde\clonaste\mesa_trading_btc
 python -m pip install MetaTrader5 pandas numpy requests python-dotenv tzdata pytest
 copy .env.example .env      # y rellena TELEGRAM_TOKEN / TELEGRAM_CHAT_ID (y LLM_API_KEY si quieres)
 python -m pytest            # 54 tests
@@ -115,7 +115,14 @@ La tarea **MesaTradingBTC**:
 - arranca al iniciar sesión, con un vigía diario a las 06:55;
 - se reintenta cada minuto si falla;
 - no tiene límite de tiempo;
-- un lock (`data/servicio.lock`) impide que corran dos instancias.
+- un lock (`data/servicio.lock`) impide que corran dos instancias **en esta computadora**.
+
+El lock no cruza computadoras. Si la Mesa quedara encendida en otra (la laptop anterior, un VPS) contra la
+misma cuenta MT5, cada proceso solo contaría lo que abre él y los límites (posiciones, operaciones al día,
+stop diario) dejarían de cuadrar. Para eso, al arrancar y cada 10 min el servicio compara la cuenta con su
+registro local (`tickets_propios` en `data/state.json`): si hay posiciones con el magic 7700000 que no
+abrió, o entradas con ese magic en las últimas 2 h que no registró, avisa por log y por Telegram
+(«posible otra mesa corriendo en la misma cuenta»). Solo avisa: no cierra ni toca nada.
 
 Necesita tu sesión de Windows abierta y el terminal MT5 abierto: la API de MT5 no funciona sin el terminal. Si MT5 se cae, el servicio reconecta solo y avisa por Telegram como máximo una vez por hora.
 

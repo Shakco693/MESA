@@ -7,6 +7,7 @@ import sys
 import time
 
 from .config import load_settings
+from . import instancia
 from .journal import Estado, configurar_logs
 from .mt5_client import MT5, MT5Error
 from .runner import ciclo, procesar_comando, servicio
@@ -28,7 +29,7 @@ def _lock(s):
     return f
 
 
-def prueba_demo(s, mt: MT5, tg: Telegram) -> int:
+def prueba_demo(s, mt: MT5, tg: Telegram, est: Estado) -> int:
     """Abre y cierra 1 orden de volumen mínimo con SL/TP. SOLO en cuenta demo, sea cual sea MODO."""
     if not mt.es_demo():
         print("ABORTADO: la cuenta conectada NO es demo.")
@@ -44,6 +45,7 @@ def prueba_demo(s, mt: MT5, tg: Telegram) -> int:
                     mt.spread_usd(), PARAMS)
     a = prop.radar.atr_h4
     res = mt.abrir(1, info.volume_min, 1.5 * a, 3.0 * a, "mesa_btc PRUEBA")
+    instancia.registrar(est, res["ticket"])      # para que la revisión de doble instancia no la dé por ajena
     print("ABIERTA", res)
     time.sleep(3)
     ps = [p for p in mt.posiciones_propias() if p.ticket == res["ticket"]]
@@ -94,7 +96,7 @@ def main(argv=None) -> int:
         elif a.cmd == "estado":
             print(procesar_comando("/estado", s, mt, est))
         elif a.cmd == "prueba-demo":
-            return prueba_demo(s, mt, tg)
+            return prueba_demo(s, mt, tg, est)
     except MT5Error as e:
         log.error("MT5: %s", e)
         return 1
