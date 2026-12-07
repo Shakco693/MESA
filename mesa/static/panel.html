@@ -250,11 +250,11 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
 /* Aviso grande de operación abierta */
 #aviso-op{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);cursor:pointer}
 #aviso-op.on{display:flex}
-#aviso-op .caja{text-align:center;padding:48px 72px;border-radius:24px;border:6px solid currentColor;background:#0d1117;animation:latido 1s ease-in-out 3}
+#aviso-op .caja{text-align:center;padding:19px 29px;border-radius:10px;border:3px solid currentColor;background:#0d1117;animation:latido 1s ease-in-out 3}
 #aviso-op.compra{color:#2ecc71} #aviso-op.venta{color:#ff4d4f}
-#aviso-op .lado{font-size:min(22vw,200px);font-weight:900;line-height:1;letter-spacing:.04em}
-#aviso-op .det{font-size:clamp(18px,3vw,34px);color:#e6edf3;margin-top:18px;font-variant-numeric:tabular-nums}
-#aviso-op .pie{font-size:15px;color:#9aa4ae;margin-top:22px}
+#aviso-op .lado{font-size:min(8.8vw,80px);font-weight:900;line-height:1;letter-spacing:.04em}
+#aviso-op .det{font-size:clamp(12px,1.2vw,14px);color:#e6edf3;margin-top:7px;font-variant-numeric:tabular-nums}
+#aviso-op .pie{font-size:11px;color:#9aa4ae;margin-top:9px}
 @keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){#aviso-op .caja{animation:none}}
 </style>
