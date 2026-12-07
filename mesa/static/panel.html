@@ -874,6 +874,19 @@ refrescar(); setInterval(refrescar, 1000); relojes();
       o.connect(g).connect(c.destination); o.start(t0); o.stop(t0+0.17); });
   }
   let cierre = null;
+  // Notificación de Windows: se ve aunque la pestaña de la Oficina esté detrás de otra ventana o minimizada
+  function permisoNotif(){ try{ if("Notification" in window && Notification.permission==="default") Notification.requestPermission(); }catch(e){} }
+  ["click","keydown"].forEach(ev=>document.addEventListener(ev, permisoNotif, {once:true}));
+  function notificar(o, compra){
+    try{
+      if(!("Notification" in window) || Notification.permission!=="granted") return;
+      const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
+      const n = new Notification((compra ? "▲ COMPRA " : "▼ VENTA ") + o.simbolo + " — Mesa de Trading",
+        {body: o.volumen + " lotes @ " + fmt(o.precio, dg) + " · " + o.hora + " · ticket " + o.ticket + " · cuenta DEMO",
+         requireInteraction: true, tag: "mesa-op-" + o.ticket});
+      n.onclick = ()=>{ window.focus(); n.close(); };
+    }catch(e){}
+  }
   function mostrar(o){
     const compra = o.lado === "COMPRA";
     box.className = "on " + (compra ? "compra" : "venta");
@@ -883,6 +896,7 @@ refrescar(); setInterval(refrescar, 1000); relojes();
       o.simbolo + " · " + o.volumen + " lotes @ " + fmt(o.precio, dg) + " · " + o.hora + " · ticket " + o.ticket;
     document.title = (compra ? "▲ COMPRA " : "▼ VENTA ") + o.simbolo + " — Mesa";
     sonar(compra);
+    notificar(o, compra);
     clearTimeout(cierre); cierre = setTimeout(ocultar, 60000);
   }
   function ocultar(){ box.className = ""; document.title = document.title.replace(/^[▲▼] (COMPRA|VENTA) \S+ — /, ""); }
