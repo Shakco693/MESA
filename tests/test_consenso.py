@@ -34,9 +34,35 @@ def test_sin_consenso_explica_lo_que_falta():
 
 def test_no_persigue_y_espera_entre_entradas():
     vs = consenso.votos(R(1), G(1, 1), None, None, None)
-    assert consenso.proponer(R(1, ext=3.0), G(1, 1), vs, None).accion == "ESPERAR"
+    assert consenso.proponer(R(1, ext=3.5), G(1, 1), vs, None).accion == "ESPERAR"
     assert consenso.proponer(R(1), G(1, 1), vs, 1.0).accion == "ESPERAR"
     assert consenso.proponer(R(1), G(1, 1), vs, 5.0).accion == "COMPRA"
+
+
+def test_el_tope_de_persecucion_es_3_salvo_en_bitcoin():
+    """A 2,5 el filtro tiraba el 76-86 % de las señales que ya habían pasado el umbral: era el freno
+    dominante. A 3,0 se duplican. BTCUSD se queda en 2,5 porque está congelado (2026-12-07)."""
+    assert consenso.max_persecucion() == 3.0
+    assert consenso.max_persecucion("GOLD") == consenso.max_persecucion("US100Cash") == 3.0
+    assert consenso.max_persecucion("EURUSD") == 3.0
+    assert consenso.max_persecucion("BTCUSD") == 2.5
+
+
+def test_bitcoin_sigue_vetando_donde_los_demas_ya_entran():
+    """Mismo precio estirado (2,8 ATR de la EMA50): Oro entra, Bitcoin no. El congelado es real."""
+    vs = consenso.votos(R(1), G(1, 1), None, None, None)
+    estirado = R(1, ext=2.8)
+    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="GOLD").accion == "COMPRA"
+    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="EURUSD").accion == "COMPRA"
+    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="US100Cash").accion == "COMPRA"
+    p = consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="BTCUSD")
+    assert p.accion == "ESPERAR" and "no se persigue (máx 2.5)" in " ".join(p.motivos)
+
+
+def test_el_veto_de_persecucion_dice_su_tope():
+    vs = consenso.votos(R(1), G(1, 1), None, None, None)
+    p = consenso.proponer(R(1, ext=4.0), G(1, 1), vs, 5.0, sym="GOLD")
+    assert p.accion == "ESPERAR" and "no se persigue (máx 3)" in " ".join(p.motivos)
 
 
 def test_la_espera_entre_entradas_es_configurable():

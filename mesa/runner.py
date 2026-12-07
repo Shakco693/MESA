@@ -286,7 +286,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
-                pc = consenso.proponer(r, g, vs, horas, espera_h=getattr(s, "espera_consenso_horas", consenso.ESPERA_H))
+                pc = consenso.proponer(r, g, vs, horas, espera_h=getattr(s, "espera_consenso_horas", consenso.ESPERA_H),
+                                       sym=sym)
                 fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs)[1:])
                 cons_info["motivo"] = pc.motivos[0]
                 if pc.accion != "ESPERAR":

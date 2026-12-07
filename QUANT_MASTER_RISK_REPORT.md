@@ -112,3 +112,32 @@ que EURUSD *abriera* era el tope de cartera de 2 posiciones, no la señal.
 **BTCUSD queda congelado** por petición del usuario (funciona: 8 de sus 10 señales se abrieron). Su rama de
 Sentimiento sale antes de mirar el VIX o el dólar, y un test (`test_bitcoin_no_usa_vix_ni_dolar_ni_le_afectan_sus_cambios`)
 falla si alguna vez deja de ser así.
+
+
+## El filtro de persecución era el freno real (2026-12-07)
+
+Con la Mesa sin dar señales, se midió cuál de los dos frenos del consenso corta de verdad. Replay sobre
+~5,5 meses de velas H1, con la historia real de VIX y USDX y la regla de tendencia que corre en vivo:
+
+**El margen (favor − contra ≥ 45) no corta nada.** Margen 45 vs 30: 1,0x en los cuatro instrumentos. Es
+aritmética: si un lado llega a 70 de 100, al contrario le quedan 30 como mucho, y en la práctica mucho menos
+porque los 25 puntos de ruptura y volatilidad suelen ser 0 para ambos. El margen ya viene cumplido solo.
+**No se tocó.**
+
+**El filtro de persecución sí.** Porcentaje de muestras en que el consenso llega a abrir:
+
+| instrumento | pasa el umbral | **2,5 (antes)** | **3,0 (ahora)** | 3,5 | sin filtro |
+|---|---:|---:|---:|---:|---:|
+| US100Cash | 4,5 % | 1,1 % | **1,8 %** | 1,8 % | 4,5 % |
+| GOLD | 3,6 % | 0,5 % | **0,9 %** | 1,4 % | 3,6 % |
+| EURUSD | 4,2 % | 0,7 % | **0,9 %** | 1,4 % | 4,2 % |
+| BTCUSD | 3,0 % | **0,9 %** | 0,9 % (congelado) | — | 3,0 % |
+
+A 2,5 tiraba entre el **76 % y el 86 %** de las señales que YA habían pasado el umbral de 70 puntos. Con los
+instrumentos en tendencia fuerte el precio vive lejos de su EMA50, así que vetaba precisamente las señales
+más claras. Subido a **3,0**: las señales aproximadamente se duplican y sigue habiendo freno contra perseguir.
+
+**BTCUSD se queda en 2,5** (`consenso.PERSECUCION_CONGELADA`): congelado por petición del usuario porque
+funciona. `test_bitcoin_sigue_vetando_donde_los_demas_ya_entran` lo comprueba con el mismo precio estirado.
+
+Los porcentajes son suelos: el replay no modela el voto de Noticias (10 puntos), que en vivo sí suma.

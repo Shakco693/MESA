@@ -24,6 +24,16 @@ CLAVES_SIN_LIMITE = ("MAX_POSICIONES", "MAX_OPS_DIA", "MAX_POSICIONES_GLOBAL", "
 TOPE_SPREAD = {"BTCUSD": 80.0, "US100Cash": 15.0, "GOLD": 1.0, "EURUSD": 0.0006}
 NOMBRE = {"BTCUSD": "Bitcoin", "US100Cash": "Nasdaq 100", "GOLD": "Oro", "EURUSD": "Euro/Dólar"}
 
+# CONSENSO: umbral (puntos a favor, de 100) y margen (a favor − en contra) GLOBALES.
+# Son los mismos que consenso.UMBRAL / consenso.MARGEN (un test garantiza que coinciden) y los únicos que
+# valen para BTCUSD, en cualquier modo.
+UMBRAL_CONSENSO, MARGEN_CONSENSO = 70, 45
+# Suelos duros del ajuste POR INSTRUMENTO: ni el .env puede bajar de aquí.
+SUELO_UMBRAL_CONSENSO, SUELO_MARGEN_CONSENSO = 50, 25
+# Instrumentos SIN ajuste por instrumento: aunque el .env traiga UMBRAL_CONSENSO_BTCUSD, Bitcoin usa
+# siempre 70/45 y la MIN_CONFIANZA global. Su comportamiento no cambia.
+SIN_AJUSTE_CONSENSO = ("BTCUSD",)
+
 
 def _f(name: str, default: float) -> float:
     v = os.getenv(name, "").strip()
@@ -38,6 +48,35 @@ def _i(name: str, default: int) -> int:
 def _b(name: str, default: bool) -> bool:
     v = os.getenv(name, "").strip().lower()
     return default if not v else v in ("1", "true", "si", "sí", "yes", "on")
+
+
+def _consenso_por_simbolo(demo: bool) -> dict:
+    """Umbral y margen del CONSENSO por instrumento: UMBRAL_CONSENSO_<SIMBOLO> / MARGEN_CONSENSO_<SIMBOLO>
+    (la clave lleva el símbolo en MAYÚSCULAS: UMBRAL_CONSENSO_GOLD, UMBRAL_CONSENSO_US100CASH...).
+
+    Devuelve {símbolo: (umbral, margen)} SOLO con los instrumentos que traen clave en el .env; el resto usa
+    el global (70/45). Reglas:
+    - SOLO con MODO=demo. En real se ignoran por completo: todos los instrumentos van con 70/45, como siempre.
+    - Suelo duro: umbral ≥ 50 y margen ≥ 25 (SUELO_*). Subirlos sí se puede: aprieta.
+    - BTCUSD (SIN_AJUSTE_CONSENSO) no admite ajuste: su clave se ignora aunque esté en el .env.
+    Un backtest de 1 año en H1 (dic-2026) mostró ~1,5x más señales en GOLD, US100Cash y EURUSD con 60/40;
+    no es una ventaja demostrada, por eso el ajuste vive en demo y nunca toca a Bitcoin.
+    """
+    if not demo:
+        return {}
+    out = {}
+    for sym in TOPE_SPREAD:
+        if sym in SIN_AJUSTE_CONSENSO:
+            continue
+        u = os.getenv(f"UMBRAL_CONSENSO_{sym.upper()}", "").strip()
+        m = os.getenv(f"MARGEN_CONSENSO_{sym.upper()}", "").strip()
+        if not u and not m:
+            continue
+        out[sym] = (
+            max(SUELO_UMBRAL_CONSENSO, min(100, int(float(u)) if u else UMBRAL_CONSENSO)),
+            max(SUELO_MARGEN_CONSENSO, min(100, int(float(m)) if m else MARGEN_CONSENSO)),
+        )
+    return out
 
 
 @dataclass
@@ -72,6 +111,9 @@ class Settings:
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
     consenso: bool = False            # CONSENSO=1: modo consenso experimental de agentes (solo demo)
+    # Umbral/margen del consenso POR instrumento {símbolo: (umbral, margen)}. Solo los que lo traen en el
+    # .env y solo en demo; BTCUSD nunca está aquí. Ver _consenso_por_simbolo.
+    consenso_por_simbolo: dict = field(default_factory=dict)
     ciclo_seg: int = 0                # si es 10/15/20/30, analizan cada N SEGUNDOS (tiene prioridad sobre ciclo_min)
     hora_fin: int = 22
     tz_local: str = "America/El_Salvador"
@@ -100,6 +142,26 @@ class Settings:
     @property
     def llm_on(self) -> bool:
         return bool(self.llm_api_key)
+
+    def umbral_consenso(self, sym: str) -> int:
+        """Puntos a favor que necesita el consenso en ESTE instrumento (global 70 si no tiene ajuste)."""
+        return int(self.consenso_por_simbolo.get(sym, (UMBRAL_CONSENSO, MARGEN_CONSENSO))[0])
+
+    def margen_consenso(self, sym: str) -> int:
+        """Margen (a favor − en contra) que necesita el consenso en ESTE instrumento (global 45 si no tiene ajuste)."""
+        return int(self.consenso_por_simbolo.get(sym, (UMBRAL_CONSENSO, MARGEN_CONSENSO))[1])
+
+    def min_confianza_de(self, sym: str) -> int:
+        """Confianza mínima del filtro de riesgo para ESTE instrumento.
+
+        Si el instrumento tiene umbral propio, ese umbral ES su confianza mínima: si no, una propuesta de
+        consenso con 60 a favor en GOLD la tumbaría «confianza 60 < 70». Para BTCUSD (y para cualquier
+        instrumento sin ajuste) sigue mandando la MIN_CONFIANZA global."""
+        return self.umbral_consenso(sym) if sym in self.consenso_por_simbolo else self.min_confianza
+
+    def texto_umbrales_consenso(self) -> str:
+        """«BTCUSD 70/45, GOLD 60/40, ...» para el log de arranque y el panel."""
+        return ", ".join(f"{x} {self.umbral_consenso(x)}/{self.margen_consenso(x)}" for x in self.simbolos)
 
 
 def load_settings(env_file: Path | None = None) -> Settings:
@@ -154,7 +216,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
     if demo:
         # DEMO: sin topes de CANTIDAD. 0 = sin límite (y es el valor por defecto); un número del .env se respeta
         # tal cual, no se recorta. Lo que NO cambia en demo: riesgo por operación (0,25 %), SL/TP, spread,
-        # MIN_RR, MIN_CONFIANZA, umbral del consenso y la regla anti-entrada tardía.
+        # MIN_RR y la regla anti-entrada tardía. El umbral del consenso (y con él la confianza mínima del
+        # instrumento) sí se puede ajustar en demo, pero solo con UMBRAL_CONSENSO_<SIMBOLO> y nunca en BTCUSD.
         s.max_posiciones = max(SIN_LIMITE, s.max_posiciones)
         s.max_ops_dia = max(SIN_LIMITE, s.max_ops_dia)
         s.max_posiciones_global = max(SIN_LIMITE, s.max_posiciones_global)
@@ -191,6 +254,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
         if v:
             s.max_spread[k] = min(float(v), TOPE_SPREAD[k])
     s.symbol = s.simbolos[0]
+    # Umbral/margen del consenso por instrumento (solo demo; BTCUSD nunca). No toca MIN_CONFIANZA global.
+    s.consenso_por_simbolo = {k: v for k, v in _consenso_por_simbolo(demo).items() if k in s.simbolos}
     s.data_dir.mkdir(exist_ok=True)
     s.log_dir.mkdir(exist_ok=True)
     return s

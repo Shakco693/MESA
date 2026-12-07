@@ -13,11 +13,27 @@ from dataclasses import dataclass
 
 from .strategy import Graficos, Propuesta, Radar
 
-UMBRAL = 70          # puntos a favor (de 100) para proponer = confianza mínima del Jefe (MIN_CONFIANZA, no relajable)
-MARGEN = 45          # a favor − en contra
+UMBRAL = 70          # puntos a favor (de 100) para proponer = confianza mínima del Jefe. Es el valor POR DEFECTO:
+MARGEN = 45          # a favor − en contra.  cada instrumento puede traer el suyo (config: UMBRAL/MARGEN_CONSENSO_<SIMBOLO>,
+                     # solo en demo y nunca en BTCUSD) y se pasa a puntuar()/proponer() en `umbral`/`margen`.
 RIESGO_PCT = 0.10
 SL_ATR, TP_ATR = 1.5, 3.0
-MAX_PERSECUCION_ATR = 2.5
+MAX_PERSECUCION_ATR = 3.0          # tope general (era 2,5; ver abajo)
+PERSECUCION_CONGELADA = {"BTCUSD": 2.5}
+
+
+def max_persecucion(sym: str | None = None) -> float:
+    """Cuánto puede haberse alejado el precio de su EMA50 H1, en ATR, y aun así entrar.
+
+    Medido sobre ~5,5 meses de velas H1, el filtro a 2,5 tiraba entre el 76 % y el 86 % de las señales que YA
+    habían pasado el umbral de 70 puntos: era el freno dominante, muy por encima del margen (que no cortaba
+    nada). Con los instrumentos en tendencia fuerte el precio vive lejos de su media, así que vetaba
+    precisamente las señales más claras. A 3,0 las señales aproximadamente se duplican y sigue habiendo freno
+    contra perseguir de verdad.
+
+    BTCUSD se queda en 2,5: el usuario lo congeló el 2026-12-07 porque funciona, y ningún ajuste hecho para
+    Nasdaq, Oro o EURUSD puede cambiarle el comportamiento."""
+    return PERSECUCION_CONGELADA.get(sym or "", MAX_PERSECUCION_ATR)
 ESPERA_H = 4
 FAMILIA = "CONSENSO"
 
@@ -79,7 +95,7 @@ def puntuar(vs: list[Voto]) -> tuple[int, int, int]:
 
 
 def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | None,
-             espera_h: float | None = None) -> Propuesta:
+             espera_h: float | None = None, sym: str | None = None) -> Propuesta:
     """`espera_h`: horas entre entradas de consenso del mismo instrumento (ESPERA_CONSENSO_HORAS).
     0 = sin espera (por defecto en demo); None = la de siempre (ESPERA_H)."""
     espera_h = ESPERA_H if espera_h is None else float(espera_h)
@@ -94,10 +110,11 @@ def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | 
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
             f"consenso {'COMPRA' if lado > 0 else 'VENTA'} {favor}, pero hubo una entrada de consenso hace "
             f"{horas_desde_ultima:.1f} h (espera {espera_h:g} h)"] + resumen)
-    if lado * r.ext_atr > MAX_PERSECUCION_ATR:
+    tope_pers = max_persecucion(sym)
+    if lado * r.ext_atr > tope_pers:
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
             f"consenso {'COMPRA' if lado > 0 else 'VENTA'} {favor}, pero el precio está a {r.ext_atr:+.1f} ATR de la EMA50 H1: "
-            f"no se persigue; re-evaluar cerca de la EMA50 H1"] + resumen)
+            f"no se persigue (máx {tope_pers:g}); re-evaluar cerca de la EMA50 H1"] + resumen)
     if r.atr <= 0:
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=["ATR H1 no disponible"])
     e = r.precio

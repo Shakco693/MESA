@@ -43,8 +43,9 @@ def main() -> int:
                              e + lado * consenso.TP_ATR * r.atr, confianza=consenso.UMBRAL, rr=2.0, radar=r)
             prop = esceptico(prop, spread, cap, s.min_rr, veto_tendencia=False)
             bloqueos = list(prop.vetos)
-            if lado * r.ext_atr > consenso.MAX_PERSECUCION_ATR:
-                bloqueos.append(f"precio a {r.ext_atr:+.1f} ATR de la EMA50 H1 (no persigue > {consenso.MAX_PERSECUCION_ATR})")
+            tope_pers = consenso.max_persecucion(sym)
+            if lado * r.ext_atr > tope_pers:
+                bloqueos.append(f"precio a {r.ext_atr:+.1f} ATR de la EMA50 H1 (no persigue > {tope_pers:g})")
             pen, _ = ajuste_confianza(lado, None, None)
             d_sl = abs(e - prop.sl)
             vol = lotes(cuenta.balance, min(s.riesgo_pct, dep["riesgo_pct"]), d_sl, info.trade_tick_value,
