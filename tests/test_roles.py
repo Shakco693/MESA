@@ -8,7 +8,8 @@ from mesa.config import load_settings
 from mesa.journal import COLUMNAS, Estado, registrar
 from mesa.llm import parse_json
 from mesa.news import InformeNoticias, Titular, impacto_por_reglas, parse_rss
-from mesa.runner import procesar_comando
+from mesa.risk import Contexto, puede_operar
+from mesa.runner import limites, procesar_comando
 from mesa.sentiment import InformeSentimiento, ajuste_confianza
 from mesa.strategy import Propuesta, Radar
 from mesa.telegram import Telegram
@@ -138,7 +139,18 @@ def test_pausa_reanudar(tmp_path):
 
 
 # ------------------------------------------------------------ config/journal
+CLAVES_CANTIDAD = ("MAX_POSICIONES", "MAX_OPS_DIA", "MAX_POSICIONES_GLOBAL", "MAX_OPS_DIA_GLOBAL",
+                   "MAX_PERDIDAS_SEGUIDAS", "STOP_DIARIO_PCT", "MAX_RIESGO_ABIERTO_PCT", "ESPERA_CONSENSO_HORAS")
+
+
+def _env_limpio(monkeypatch, modo: str):
+    for k in ("MODO", "RIESGO_PCT", "MIN_CONFIANZA", "MAX_SPREAD_USD", "MIN_RR") + CLAVES_CANTIDAD:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("MODO", modo)
+
+
 def test_config_topes_no_relajables(monkeypatch, tmp_path):
+    _env_limpio(monkeypatch, "real")
     for k, v in dict(RIESGO_PCT="5", MAX_OPS_DIA="50", MAX_POSICIONES="9", MIN_CONFIANZA="10",
                      MAX_SPREAD_USD="500", STOP_DIARIO_PCT="20", MIN_RR="0.5").items():
         monkeypatch.setenv(k, v)
@@ -147,12 +159,67 @@ def test_config_topes_no_relajables(monkeypatch, tmp_path):
             s.min_rr) == (0.25, 3, 1, 70, 80.0, 0.75, 1.5)
 
 
+def test_demo_sin_topes_de_cantidad_por_defecto(monkeypatch, tmp_path):
+    """MODO=demo: 0 = sin límite y es el valor por defecto de todos los topes de CANTIDAD."""
+    _env_limpio(monkeypatch, "demo")
+    s = load_settings(tmp_path / "no.env")
+    assert (s.max_posiciones, s.max_ops_dia, s.max_posiciones_global, s.max_ops_dia_global,
+            s.max_perdidas_seguidas) == (0, 0, 0, 0, 0)
+    assert (s.stop_diario_pct, s.max_riesgo_abierto_pct, s.espera_consenso_horas) == (0.0, 0.0, 0.0)
+    # lo que NO se toca en demo
+    assert (s.riesgo_pct, s.min_confianza, s.min_rr, s.max_spread_usd) == (0.25, 70, 1.5, 80.0)
+    assert (s.max_edad_consenso_min, s.max_edad_pa_min, s.max_edad_f2_min, s.max_mov_atr) == (5.0, 5.0, 60.0, 0.25)
+
+
+def test_demo_respeta_el_tope_que_ponga_el_env(monkeypatch, tmp_path):
+    _env_limpio(monkeypatch, "demo")
+    monkeypatch.setenv("MAX_OPS_DIA", "20")
+    monkeypatch.setenv("MAX_POSICIONES", "4")
+    s = load_settings(tmp_path / "no.env")
+    assert (s.max_ops_dia, s.max_posiciones) == (20, 4)
+
+
+def test_real_mantiene_los_limites_de_hoy(monkeypatch, tmp_path):
+    _env_limpio(monkeypatch, "real")
+    s = load_settings(tmp_path / "no.env")
+    assert (s.max_posiciones, s.max_ops_dia, s.max_posiciones_global, s.max_ops_dia_global,
+            s.max_perdidas_seguidas, s.stop_diario_pct, s.max_riesgo_abierto_pct) == (1, 3, 6, 12, 3, 0.75, 1.50)
+
+
+def test_en_real_un_cero_del_env_no_quita_los_topes(monkeypatch, tmp_path):
+    """(b) En real 0 NO es «sin límite»: se mantienen los clamps de siempre y el motor sigue bloqueando."""
+    _env_limpio(monkeypatch, "real")
+    for k in CLAVES_CANTIDAD:
+        monkeypatch.setenv(k, "0")
+    s = load_settings(tmp_path / "no.env")
+    assert (s.max_posiciones, s.max_ops_dia) == (0, 0)              # mismo clamp que antes: min(x, tope)
+    assert (s.max_posiciones_global, s.max_ops_dia_global, s.max_perdidas_seguidas) == (1, 1, 1)
+    ok, _ = puede_operar(Contexto(modo="real", cuenta_demo=False, pausado=False, confianza=80, spread_usd=1.0,
+                                  posiciones_propias=0, ops_hoy=0, pnl_hoy=0.0, balance_inicio_dia=10_000.0),
+                         limites(s))
+    assert not ok
+
+
 def test_config_modo_por_defecto(monkeypatch, tmp_path):
     monkeypatch.delenv("MODO", raising=False)
     assert load_settings(tmp_path / "no.env").modo == "solo_senales"
     monkeypatch.setenv("MODO", "yolo")
     with pytest.raises(ValueError):
         load_settings(tmp_path / "no.env")
+
+
+def test_el_panel_y_el_log_dicen_sin_limite(monkeypatch, tmp_path):
+    """(e) Con el tope desactivado, el panel y el log escriben «sin límite», no un 0."""
+    from mesa.runner import foto_cuenta, texto_limites
+    _env_limpio(monkeypatch, "demo")
+    s = load_settings(tmp_path / "no.env")
+    d = foto_cuenta(s, None, Estado(tmp_path / "s.json"))
+    assert d["sin_limite_ops"] and d["sin_limite_posiciones"] and d["stop_diario_texto"] == "sin límite"
+    assert "sin límite" in d["limites_texto"] and "sin espera" in d["limites_texto"]
+    _env_limpio(monkeypatch, "real")
+    r = load_settings(tmp_path / "no.env")
+    assert "sin límite" not in texto_limites(r) and "stop diario 0.75%" in texto_limites(r)
+    assert not foto_cuenta(r, None, Estado(tmp_path / "s2.json"))["sin_limite_ops"]
 
 
 def test_csv_incluye_esperar(tmp_path):

@@ -4,6 +4,9 @@ Una señal nace UNA vez y tiene UNA oportunidad de ejecutarse: la del ciclo en q
 no se puede abrir —cupo de cartera lleno, enfriamiento, spread, veto, lote— la señal queda DESCARTADA_TARDE
 y NO se reintenta cuando el cupo se libere; hace falta una señal nueva.
 
+Y si SÍ se pudo abrir, su firma (estrategia|instrumento|lado|vela) queda registrada como EJECUTADA: una señal =
+una operación. Esto es lo que impide duplicar la posición cuando no hay topes de cantidad (demo).
+
 Sin esto, el ciclo volvía a proponer lo mismo cada 30 s y la orden entraba cuando se liberaba el cupo, a otro
 precio y con el movimiento ya hecho. Caso real: EURUSD 2026-12-07, consenso VENTA 75 bloqueado por «cartera:
 2 posiciones abiertas» desde antes de las 00:28, ejecutado a las 00:31 al cerrarse las dos de BTCUSD.
@@ -27,8 +30,11 @@ from datetime import datetime
 log = logging.getLogger("mesa.senal")
 
 CLAVE = "senales"                 # dónde vive el registro dentro del state.json
+CLAVE_EJEC = "senales_ejecutadas"  # firmas que YA abrieron una orden: una señal = una operación
 ESTADO_TARDE = "DESCARTADA_TARDE"
+ESTADO_EJECUTADA = "EJECUTADA"
 MAX_REG = 40                      # el registro se recorta: una entrada por instrumento, nunca crece
+MAX_EJEC = 200                    # firmas ejecutadas que se recuerdan (varios días de operativa)
 
 
 @dataclass(frozen=True)
@@ -95,11 +101,50 @@ def registro(est, sym: str) -> dict | None:
     return (est.d.get(CLAVE) or {}).get(sym)
 
 
+def ejecutada(est, sen: Senal) -> bool:
+    """¿Esta misma señal ya abrió una orden? Una señal = una operación, para siempre."""
+    return sen.firma in (est.d.get(CLAVE_EJEC) or [])
+
+
+def marcar_ejecutada(est, sen: Senal, ticket=None, anotar: bool = True) -> None:
+    """Se abrió la orden de esta señal: su firma queda guardada y NUNCA abrirá otra posición.
+
+    Sin esto, al quitar los topes de cantidad en demo la misma señal (misma estrategia, instrumento y vela)
+    volvería a pasar los filtros en el ciclo siguiente —ya no hay cupo que la frene— y duplicaría la posición."""
+    if not anotar:
+        return
+    firmas = [f for f in (est.d.get(CLAVE_EJEC) or []) if f != sen.firma]
+    est[CLAVE_EJEC] = (firmas + [sen.firma])[-MAX_EJEC:]
+    reg = registro(est, sen.sym)
+    if reg and reg.get("firma") == sen.firma:
+        _guardar(est, sen.sym, {**reg, "quemada": True, "estado": ESTADO_EJECUTADA, "ticket": ticket,
+                                "motivo": f"ya ejecutada (ticket {ticket})" if ticket else "ya ejecutada"})
+    log.info("Señal %s %s: %s (ticket %s)", sen.sym, sen.firma, ESTADO_EJECUTADA, ticket)
+
+
+def _edad_mov(reg: dict | None, sen: Senal, precio: float, ahora: datetime) -> tuple[float, float]:
+    """Edad (minutos) y movimiento ya hecho a favor (ATR) de la señal, según su registro."""
+    if not reg:
+        return 0.0, 0.0
+    try:
+        t0 = datetime.fromisoformat(reg["t"])
+    except Exception:
+        t0 = ahora
+    return (max(0.0, (ahora - t0).total_seconds()) / 60.0,
+            movimiento_atr(sen.lado, float(reg.get("precio") or precio), precio,
+                           float(reg.get("atr") or sen.atr or 0.0)))
+
+
 def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: int = 0,
             anotar: bool = True) -> Veredicto:
     """Decide si la señal puede ejecutarse AHORA. `anotar=False` (simulacro) no toca el state.json."""
     reg = registro(est, sen.sym)
-    nueva = not reg or reg.get("firma") != sen.firma
+    misma = bool(reg) and reg.get("firma") == sen.firma
+    if ejecutada(est, sen):
+        edad_min, mov = _edad_mov(reg if misma else None, sen, precio, ahora)
+        return Veredicto(False, f"ya ejecutada: una señal = una operación ({_detalle(edad_min, mov)})",
+                         edad_min, mov, False)
+    nueva = not misma
     if nueva:
         reg = {"firma": sen.firma, "origen": sen.origen, "accion": sen.accion,
                "t": (sen.nace_en or ahora).isoformat(),
@@ -108,13 +153,7 @@ def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: 
         if anotar:
             _guardar(est, sen.sym, reg)
 
-    try:
-        t0 = datetime.fromisoformat(reg["t"])
-    except Exception:
-        t0 = ahora
-    edad_min = max(0.0, (ahora - t0).total_seconds()) / 60.0
-    mov = movimiento_atr(sen.lado, float(reg.get("precio") or precio), precio,
-                         float(reg.get("atr") or sen.atr or 0.0))
+    edad_min, mov = _edad_mov(reg, sen, precio, ahora)
     det = _detalle(edad_min, mov)
 
     if reg.get("quemada"):

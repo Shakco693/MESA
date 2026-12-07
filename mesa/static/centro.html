@@ -1018,9 +1018,9 @@ function pintarKPIs(c){
   if(!c.mt5_ok) return;
   $("k-balance").textContent = fmt(c.balance)+" "+(c.moneda||""); $("k-equity").textContent = fmt(c.equity);
   const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"")+fmt(c.pnl_hoy); pnl.className = "v "+(c.pnl_hoy>0?"c-ok":c.pnl_hoy<0?"c-bad":"");
-  $("k-ops").textContent = (c.ops_hoy ?? "—")+" / "+(c.max_ops_dia ?? 3);
+  $("k-ops").textContent = (c.ops_hoy ?? "—")+" / "+(c.sin_limite_ops ? "sin límite" : (c.max_ops_dia ?? 3));
   pintarOpsHoy(c, $("ops-hoy"));
-  $("k-pos").textContent = (c.posiciones ? c.posiciones.length : 0)+" / 1";
+  $("k-pos").textContent = (c.posiciones ? c.posiciones.length : 0)+(c.sin_limite_posiciones ? " (sin límite)" : " / 1");
   $("k-cuenta").textContent = c.demo ? "DEMO" : "REAL"; $("k-cuenta").className = "v "+(c.demo?"c-warn":"c-bad");
   const cont = $("posiciones"); cont.textContent = "";
   if(!c.posiciones || !c.posiciones.length){ cont.className="vacio"; cont.textContent = "Sin posiciones abiertas."; return; }

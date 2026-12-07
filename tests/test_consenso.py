@@ -39,6 +39,14 @@ def test_no_persigue_y_espera_entre_entradas():
     assert consenso.proponer(R(1), G(1, 1), vs, 5.0).accion == "COMPRA"
 
 
+def test_la_espera_entre_entradas_es_configurable():
+    """ESPERA_CONSENSO_HORAS: 0 = sin espera (por defecto en demo); sin argumento, la de siempre (4 h)."""
+    vs = consenso.votos(R(1), G(1, 1), None, None, None)
+    assert consenso.proponer(R(1), G(1, 1), vs, 1.0, espera_h=0).accion == "COMPRA"
+    assert consenso.proponer(R(1), G(1, 1), vs, 1.0, espera_h=4).accion == "ESPERAR"
+    assert consenso.proponer(R(1), G(1, 1), vs, 1.0).accion == "ESPERAR"
+
+
 def test_consenso_solo_en_demo(monkeypatch):
     monkeypatch.setattr("mesa.runner.consenso_despliegue", lambda: {"estado": "EXPERIMENTAL"})
     assert consenso_activo(SimpleNamespace(consenso=True, modo="demo"))

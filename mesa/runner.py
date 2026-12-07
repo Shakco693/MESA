@@ -13,7 +13,7 @@ from .boss import Decision, decidir
 from .config import NOMBRE
 from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error, TZ_SERVER
-from .risk import Contexto, Limites, lotes, puede_operar
+from .risk import Contexto, Limites, lotes, puede_operar, sin_tope, texto_tope
 from . import estrategia_f2 as f2
 from . import consenso
 from . import estrategia_pa as pa
@@ -27,12 +27,35 @@ PARAMS = Params()      # variante E (ver README: ventaja NO demostrada)
 
 
 def limites(s, max_spread: float | None = None) -> Limites:
-    """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario y los *_global, de cartera."""
+    """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario y los *_global, de cartera.
+
+    En MODO=demo un 0 en cualquiera de los topes de CANTIDAD significa «sin límite» (ver risk.sin_tope)."""
     return Limites(s.min_confianza, s.max_spread_usd if max_spread is None else max_spread, s.max_posiciones,
                    s.max_ops_dia, s.stop_diario_pct,
                    max_posiciones_global=getattr(s, "max_posiciones_global", 6),
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
+                   max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
                    max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50))
+
+
+def limites_pa(lim: Limites, modo: str) -> Limites:
+    """PA (solo BTCUSD): 2 posiciones y 6 operaciones/día en vez de las del resto.
+    Si el tope ya está desactivado (demo, 0 = sin límite) NO se le pone uno aquí."""
+    return _replace(lim,
+                    max_posiciones=lim.max_posiciones if sin_tope(lim.max_posiciones, modo) else 2,
+                    max_ops_dia=lim.max_ops_dia if sin_tope(lim.max_ops_dia, modo) else 6)
+
+
+def texto_limites(s) -> str:
+    """Los topes de CANTIDAD tal y como se escriben en el log, en Telegram y en el panel («sin límite» si están a 0)."""
+    t = lambda v, suf="": texto_tope(v, s.modo, suf)      # noqa: E731
+    return (f"posiciones/instrumento {t(s.max_posiciones)} · ops día/instrumento {t(s.max_ops_dia)} · "
+            f"posiciones cartera {t(getattr(s, 'max_posiciones_global', 6))} · "
+            f"ops día cartera {t(getattr(s, 'max_ops_dia_global', 12))} · "
+            f"pérdidas seguidas {t(getattr(s, 'max_perdidas_seguidas', 3))} · "
+            f"stop diario {t(s.stop_diario_pct, '%')} · riesgo abierto {t(getattr(s, 'max_riesgo_abierto_pct', 1.5), '%')} · "
+            + "espera consenso " + ("sin espera" if sin_tope(getattr(s, "espera_consenso_horas", consenso.ESPERA_H), s.modo)
+                                    else f"{getattr(s, 'espera_consenso_horas', consenso.ESPERA_H):g} h"))
 
 
 def tope_spread(s, sym: str) -> float:
@@ -263,7 +286,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
-                pc = consenso.proponer(r, g, vs, horas)
+                pc = consenso.proponer(r, g, vs, horas, espera_h=getattr(s, "espera_consenso_horas", consenso.ESPERA_H))
                 fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs)[1:])
                 cons_info["motivo"] = pc.motivos[0]
                 if pc.accion != "ESPERAR":
@@ -341,7 +364,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd)
                 lim = limites(s, cap)
                 if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
-                    lim = _replace(lim, max_posiciones=2, max_ops_dia=6)
+                    lim = limites_pa(lim, s.modo)
                 # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
                 # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
                 sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
@@ -362,6 +385,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                    f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
                         instancia.registrar(est, res["ticket"])
+                        # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
+                        sn.marcar_ejecutada(est, sen, res["ticket"], anotar=not simulacro)
                         if dep.get("familia") == "PA":
                             ab = dict(est.d.get("pa_abiertas", {}))
                             ab[str(res["ticket"])] = {"patron": fila.get("pa_patron"), "entrada": res["precio"], "sl": res["sl"],
@@ -633,13 +658,15 @@ def procesar_comando(cmd: str, s, mt: MT5 | None, est: Estado) -> str:
                 ps = mt.posiciones_propias_todas()
                 lineas += [
                     f"Cuenta {a.login} {'DEMO' if mt.es_demo() else 'REAL'} | balance {a.balance:,.2f} | equity {a.equity:,.2f}",
-                    f"PnL hoy (global) {dia['pnl_hoy']:+.2f} | stop diario −{s.stop_diario_pct}%",
+                    f"PnL hoy (global) {dia['pnl_hoy']:+.2f} | stop diario "
+                    + ("sin límite" if sin_tope(s.stop_diario_pct, s.modo) else f"−{s.stop_diario_pct}%"),
                 ]
+                cupo = " (sin límite)" if sin_tope(s.max_ops_dia, s.modo) else f"/{s.max_ops_dia}"
                 for sym in s.simbolos:
                     m = mt.para(sym)
                     ds = m.resumen_dia(loc.date(), simbolo=sym)
                     lineas.append(f"{sym}: spread {m.spread_usd():g} (máx. {tope_spread(s, sym):g}) · ops hoy "
-                                  f"{ds['ops_hoy']}/{s.max_ops_dia}" + ("" if m.mercado_abierto() else " · mercado cerrado"))
+                                  f"{ds['ops_hoy']}{cupo}" + ("" if m.mercado_abierto() else " · mercado cerrado"))
                 lineas.append(f"Posiciones propias: {len(ps)}")
                 lineas += [f"  #{p.ticket} {p.symbol} {'BUY' if p.type == 0 else 'SELL'} {p.volume} @ {p.price_open:,} "
                            f"SL {p.sl:,} TP {p.tp:,} PnL {p.profit:+.2f}" for p in ps]
@@ -681,7 +708,11 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
          "horario": "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59",
          "ciclo_min": minutos_ciclo(s), "ciclo_seg": segundos_ciclo(s), "ciclo_texto": texto_ciclo(s), "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
          "min_confianza": s.min_confianza, "magic": s.magic, "simbolo": s.symbol, "simbolos": list(s.simbolos),
-         "max_ops_dia_instrumento": s.max_ops_dia}
+         "max_ops_dia_instrumento": s.max_ops_dia,
+         # el panel escribe «sin límite» en vez del número cuando el tope está desactivado (demo, 0)
+         "sin_limite_ops": sin_tope(s.max_ops_dia, s.modo),
+         "sin_limite_posiciones": sin_tope(s.max_posiciones, s.modo),
+         "stop_diario_texto": texto_tope(s.stop_diario_pct, s.modo, "%"), "limites_texto": texto_limites(s)}
     if mt is None:
         return d
     try:
@@ -840,8 +871,10 @@ def servicio(s) -> None:
     ultimo_recorte = time.time()
     estr = ", ".join(f"{x} {f2.despliegue(x).get('familia') or ''} {f2.despliegue(x)['estado']}".replace("  ", " ")
                      for x in s.simbolos)
+    topes = texto_limites(s)
+    log.info("Límites de cantidad: %s", topes)
     tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
-              f"Análisis {cada}, {horario} (El Salvador)."
+              f"Análisis {cada}, {horario} (El Salvador).\nLímites: {topes}."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
         toca, clave = False, ""

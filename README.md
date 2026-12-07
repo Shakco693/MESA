@@ -25,6 +25,14 @@ Servicio en Python (Windows) que analiza **BTCUSD, Nasdaq 100 (US100Cash), Oro (
 - Stop diario: −1 % del balance al inicio del día (realizado + flotante).
 - Toda orden lleva SL y TP.
 
+**Topes de cantidad en `MODO=demo`: 0 = sin límite** (y 0 es el valor por defecto en demo, para poder ajustar
+estrategias sin que la mesa se quede sin cupo). Claves del `.env`: `MAX_POSICIONES`, `MAX_OPS_DIA`,
+`MAX_POSICIONES_GLOBAL`, `MAX_OPS_DIA_GLOBAL`, `MAX_PERDIDAS_SEGUIDAS`, `STOP_DIARIO_PCT`,
+`MAX_RIESGO_ABIERTO_PCT` y `ESPERA_CONSENSO_HORAS`. En `MODO=real` no cambia nada: valen los topes de siempre y
+un 0 **no** significa «sin límite». Lo que no depende del modo: riesgo 0,25 % por operación, SL/TP, spread,
+`MIN_RR`, `MIN_CONFIANZA`, el umbral del consenso y la regla anti-entrada tardía. Sin topes, lo que impide
+duplicar una posición es la firma de la señal: **una señal = una operación** (`mesa/senal.py`).
+
 **Modos** (`MODO` en `.env`):
 - `solo_senales` (por defecto): analiza y avisa, nunca opera.
 - `demo`: opera solo si la cuenta conectada es demo.
@@ -173,7 +181,7 @@ Protocolo:
 
 - Con `CICLO_MIN=5` y horario `0–23`, los agentes analizan **cada 5 minutos, las 24 h** (configuración activa desde 2026-12-06). Analizar más seguido no crea más operaciones: la señal es el cruce EMA20/80 en velas H4 cerradas. Una señal repetida no se reenvía a Telegram.
 - En cada turno, los 6 agentes hacen un ciclo para cada instrumento, uno tras otro. Los que tienen el mercado cerrado se saltan: el último tick tiene más de 15 min de antigüedad respecto al de BTCUSD (fin de semana, festivos, pausa diaria).
-- Límites: **1 posición y 3 operaciones al día por instrumento**. Riesgo 0,25 % por operación, así que como máximo hay un 1 % en riesgo a la vez. El **stop diario de −1 % es global** y detiene los cuatro.
+- Límites: **1 posición y 3 operaciones al día por instrumento**. Riesgo 0,25 % por operación, así que como máximo hay un 1 % en riesgo a la vez. El **stop diario de −1 % es global** y detiene los cuatro. En `MODO=demo` estos topes de cantidad vienen **sin límite** (ver arriba); el riesgo por operación no cambia.
 - Spread máximo por instrumento (tope duro en `mesa/config.py`): BTCUSD 80, US100Cash 15, GOLD 1,0, EURUSD 0,0006.
 - **Noticias y Sentimiento solo aplican a BTCUSD**, porque sus fuentes son cripto. En los otros tres aparecen como "no aplica". No hay veto por noticias ni calendario económico (NFP, IPC, FOMC) para esos instrumentos.
 - `decisiones.csv` lleva la columna `simbolo`. El archivo anterior se guardó como `decisiones_formato_anterior.csv` y sus filas se copiaron con `simbolo=BTCUSD`.

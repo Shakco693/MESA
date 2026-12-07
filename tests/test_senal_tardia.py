@@ -147,6 +147,41 @@ def test_quemar_dos_veces_no_pisa_el_primer_motivo(est, s):
     assert sn.registro(est, "EURUSD")["motivo"] == "cupo lleno"
 
 
+# ------------------------------------------- una señal = una operación (sin topes de cantidad)
+def test_la_senal_ejecutada_no_abre_una_segunda_posicion(est, s):
+    """Sin topes de cantidad (demo) nada frenaría a la misma señal en el ciclo siguiente: la frena su firma."""
+    v = venta()
+    assert sn.revisar(est, s, v, 1.08203, T0, 30).ok
+    sn.marcar_ejecutada(est, v, 123456)
+    r = sn.revisar(est, s, v, 1.08203, T0 + timedelta(seconds=30), 30)
+    assert not r.ok and "una señal = una operación" in r.motivo
+    assert sn.registro(est, "EURUSD")["estado"] == sn.ESTADO_EJECUTADA
+
+
+def test_la_firma_ejecutada_no_revive_aunque_otra_senal_pise_el_registro(est, s):
+    """El registro vivo es uno por instrumento; la lista de ejecutadas no."""
+    v = venta()
+    sn.revisar(est, s, v, 1.08203, T0, 30)
+    sn.marcar_ejecutada(est, v, 1)
+    otra = sn.Senal("EURUSD", "PA", "COMPRA", "EP|2026-12-07 06:05", 0.001)
+    assert sn.revisar(est, s, otra, 1.08203, T0 + timedelta(minutes=1), 30).ok      # otra señal sí puede operar
+    assert not sn.revisar(est, s, v, 1.08203, T0 + timedelta(minutes=2), 30).ok     # la ejecutada, nunca más
+
+
+def test_la_vela_siguiente_si_puede_operar(est, s):
+    v = venta()
+    sn.revisar(est, s, v, 1.08203, T0, 30)
+    sn.marcar_ejecutada(est, v, 1)
+    assert sn.revisar(est, s, venta(marca="2026-12-07 06:00"), 1.08203, T0 + timedelta(minutes=5), 30).ok
+
+
+def test_el_simulacro_no_marca_la_senal_como_ejecutada(est, s):
+    v = venta()
+    sn.revisar(est, s, v, 1.08203, T0, 30)
+    sn.marcar_ejecutada(est, v, 1, anotar=False)
+    assert sn.revisar(est, s, v, 1.08203, T0 + timedelta(seconds=10), 30).ok
+
+
 def test_el_simulacro_no_toca_el_estado(est, s):
     sn.revisar(est, s, venta(), 1.08203, T0, 30, anotar=False)
     assert sn.registro(est, "EURUSD") is None

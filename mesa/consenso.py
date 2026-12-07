@@ -3,7 +3,8 @@ cada agente vota con su punto de vista y el Jefe opera si el consenso es claro.
 
 NO es una estrategia validada: ninguna prueba histórica respalda estos votos. Por eso:
 - solo con MODO=demo y CONSENSO=1; riesgo 0,10 %; todos los filtros duros y la política de cartera siguen activos;
-- SL 1,5 ATR H1 y TP 3 ATR H1 (RR 2); espera de 4 h entre entradas de consenso del mismo instrumento;
+- SL 1,5 ATR H1 y TP 3 ATR H1 (RR 2); espera entre entradas de consenso del mismo instrumento configurable con
+  ESPERA_CONSENSO_HORAS (0 = sin espera, el valor por defecto en demo; ESPERA_H = 4 h es la de siempre);
 - regla de corte propia en vigilancia (se apaga sola si pierde).
 """
 from __future__ import annotations
@@ -77,7 +78,11 @@ def puntuar(vs: list[Voto]) -> tuple[int, int, int]:
     return lado, favor, contra
 
 
-def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | None) -> Propuesta:
+def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | None,
+             espera_h: float | None = None) -> Propuesta:
+    """`espera_h`: horas entre entradas de consenso del mismo instrumento (ESPERA_CONSENSO_HORAS).
+    0 = sin espera (por defecto en demo); None = la de siempre (ESPERA_H)."""
+    espera_h = ESPERA_H if espera_h is None else float(espera_h)
     lado, favor, contra = puntuar(vs)
     resumen = [f"{x.agente}: {'COMPRA' if x.lado > 0 else 'VENTA' if x.lado < 0 else '—'} ({x.puntos}) {x.razon}" for x in vs]
     if lado == 0:
@@ -85,10 +90,10 @@ def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | 
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
             f"consenso insuficiente: {favor} a favor / {contra} en contra (necesita ≥ {UMBRAL} y margen ≥ {MARGEN}; faltan {falta})"]
             + resumen)
-    if horas_desde_ultima is not None and horas_desde_ultima < ESPERA_H:
+    if espera_h > 0 and horas_desde_ultima is not None and horas_desde_ultima < espera_h:
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
             f"consenso {'COMPRA' if lado > 0 else 'VENTA'} {favor}, pero hubo una entrada de consenso hace "
-            f"{horas_desde_ultima:.1f} h (espera {ESPERA_H} h)"] + resumen)
+            f"{horas_desde_ultima:.1f} h (espera {espera_h:g} h)"] + resumen)
     if lado * r.ext_atr > MAX_PERSECUCION_ATR:
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
             f"consenso {'COMPRA' if lado > 0 else 'VENTA'} {favor}, pero el precio está a {r.ext_atr:+.1f} ATR de la EMA50 H1: "

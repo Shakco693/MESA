@@ -547,7 +547,7 @@ function pintarInstrumentos(cuenta, vivo){
     l.append(el("span","chip "+(i.abierto?"ok":"off"), i.abierto ? "● abierto" : "○ mercado cerrado"));
     if(i.posiciones) l.append(el("span","chip pos", i.posiciones+" posición · "+(i.pnl>0?"+":"")+fmt(i.pnl)));
     l.append(el("span","num","spread "+(i.spread!=null?fmt(i.spread,dg):"—")+" / máx "+i.max_spread));
-    l.append(el("span","num","ops hoy "+(i.ops_hoy ?? "—")+"/"+(cuenta.max_ops_dia_instrumento ?? 3)));
+    l.append(el("span","num","ops hoy "+(i.ops_hoy ?? "—")+(cuenta.sin_limite_ops ? " (sin límite)" : "/"+(cuenta.max_ops_dia_instrumento ?? 3))));
     b.append(l);
     const u = i.ultimo, ult = el("div","ult");
     if(analizando===i.simbolo) ult.append(el("b",null,"Analizando ahora…"));
@@ -664,9 +664,10 @@ function pintarKPIs(c){
   $("k-balance").textContent = fmt(c.balance); $("k-cuenta").textContent = (c.demo?"cuenta DEMO":"cuenta REAL") + " · " + (c.moneda||"");
   $("k-equity").textContent = fmt(c.equity);
   const pnl = $("k-pnl"); pnl.textContent = (c.pnl_hoy>0?"+":"") + fmt(c.pnl_hoy);
-  $("k-ops").textContent = (c.ops_hoy ?? "—") + " / " + (c.max_ops_dia ?? 3);
+  $("k-ops").textContent = (c.ops_hoy ?? "—") + " / " + (c.sin_limite_ops ? "sin límite" : (c.max_ops_dia ?? 3));
   pintarOpsHoy(c, $("ops-hoy"));
-  $("k-pos").textContent = "posiciones abiertas: " + (c.posiciones ? c.posiciones.length : 0) + " / " + ((c.simbolos||[]).length || 1) + " (1 por instrumento)";
+  $("k-pos").textContent = "posiciones abiertas: " + (c.posiciones ? c.posiciones.length : 0)
+    + (c.sin_limite_posiciones ? " (sin límite)" : " / " + ((c.simbolos||[]).length || 1) + " (1 por instrumento)");
   const cont = $("posiciones"); cont.textContent = "";
   if(!c.posiciones || !c.posiciones.length){ cont.className="vacio"; cont.textContent = "Sin posiciones abiertas."; return; }
   cont.className = "";

@@ -7,8 +7,16 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .risk import SIN_LIMITE
+
 ROOT = Path(__file__).resolve().parent.parent
 MODOS = ("solo_senales", "demo", "real")
+
+# Claves del .env en las que 0 significa SIN LÍMITE (solo con MODO=demo; en real 0 es un tope de 0, como antes).
+# En demo su valor por defecto es 0: la mesa opera sin topes de cantidad mientras se ajustan las estrategias.
+CLAVES_SIN_LIMITE = ("MAX_POSICIONES", "MAX_OPS_DIA", "MAX_POSICIONES_GLOBAL", "MAX_OPS_DIA_GLOBAL",
+                     "MAX_PERDIDAS_SEGUIDAS", "STOP_DIARIO_PCT", "MAX_RIESGO_ABIERTO_PCT",
+                     "ESPERA_CONSENSO_HORAS")
 
 # Instrumentos que puede operar la Mesa y su spread MÁXIMO (en unidades de precio; en BTCUSD = USD).
 # Son topes duros: el .env puede bajarlos o quitar instrumentos, nunca subirlos ni añadir otros.
@@ -43,13 +51,16 @@ class Settings:
     min_confianza: int = 70
     max_spread_usd: float = 80.0
     riesgo_pct: float = 0.25          # % del balance por operación
+    # Topes de CANTIDAD: en MODO=demo valen 0 = SIN LÍMITE (y 0 es su valor por defecto); en real, los de siempre.
     max_posiciones: int = 1           # POR instrumento
     max_ops_dia: int = 3              # POR instrumento
     # Cartera (GLOBAL, todos los instrumentos con nuestro magic)
     max_posiciones_global: int = 6    # posiciones abiertas a la vez en toda la cartera
     max_ops_dia_global: int = 12      # operaciones abiertas hoy en toda la cartera
+    max_perdidas_seguidas: int = 3    # cierres seguidos en pérdida hoy que cierran el grifo
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
+    espera_consenso_horas: float = 4.0    # horas entre entradas de CONSENSO del mismo instrumento (0 = sin espera)
     min_rr: float = 1.5
     # Regla anti-entrada tardía (mesa/senal.py). Vale para TODAS las estrategias; no toca el riesgo.
     # Edad máxima de una señal, en minutos, por familia:
@@ -95,6 +106,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     modo = os.getenv("MODO", "solo_senales").strip().lower() or "solo_senales"
     if modo not in MODOS:
         raise ValueError(f"MODO inválido: {modo!r}; usa uno de {MODOS}")
+    demo = modo == "demo"
     s = Settings(
         modo=modo,
         symbol=os.getenv("SYMBOL", "BTCUSD"),
@@ -102,12 +114,16 @@ def load_settings(env_file: Path | None = None) -> Settings:
         min_confianza=_i("MIN_CONFIANZA", 70),
         max_spread_usd=_f("MAX_SPREAD_USD", 80.0),
         riesgo_pct=_f("RIESGO_PCT", 0.25),
-        max_posiciones=_i("MAX_POSICIONES", 1),
-        max_ops_dia=_i("MAX_OPS_DIA", 3),
-        max_posiciones_global=_i("MAX_POSICIONES_GLOBAL", 6),
-        max_ops_dia_global=_i("MAX_OPS_DIA_GLOBAL", 12),
-        max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", 1.50),
-        stop_diario_pct=_f("STOP_DIARIO_PCT", 0.75),
+        # En demo el valor por defecto es 0 = SIN LÍMITE (la mesa opera sin topes de cantidad mientras se
+        # ajustan las estrategias). En real, los topes de siempre.
+        max_posiciones=_i("MAX_POSICIONES", SIN_LIMITE if demo else 1),
+        max_ops_dia=_i("MAX_OPS_DIA", SIN_LIMITE if demo else 3),
+        max_posiciones_global=_i("MAX_POSICIONES_GLOBAL", SIN_LIMITE if demo else 6),
+        max_ops_dia_global=_i("MAX_OPS_DIA_GLOBAL", SIN_LIMITE if demo else 12),
+        max_perdidas_seguidas=_i("MAX_PERDIDAS_SEGUIDAS", SIN_LIMITE if demo else 3),
+        max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
+        stop_diario_pct=_f("STOP_DIARIO_PCT", float(SIN_LIMITE) if demo else 0.75),
+        espera_consenso_horas=_f("ESPERA_CONSENSO_HORAS", 0.0 if demo else 4.0),
         min_rr=_f("MIN_RR", 1.5),
         max_edad_consenso_min=_f("MAX_EDAD_CONSENSO_MIN", 5.0),
         max_edad_pa_min=_f("MAX_EDAD_PA_MIN", 5.0),
@@ -133,13 +149,27 @@ def load_settings(env_file: Path | None = None) -> Settings:
     )
     # Topes de seguridad: el .env no puede aflojar los límites por encima del encargo.
     s.riesgo_pct = min(s.riesgo_pct, 0.25)
-    s.max_posiciones = min(s.max_posiciones, 1)
-    s.max_ops_dia = min(s.max_ops_dia, 3)
-    # Cartera: el .env puede APRETAR estos topes, nunca aflojarlos por encima del encargo (6 posiciones / 12 ops / 1,50 %)
-    s.max_posiciones_global = max(1, min(s.max_posiciones_global, 6))
-    s.max_ops_dia_global = max(1, min(s.max_ops_dia_global, 12))
-    s.max_riesgo_abierto_pct = min(s.max_riesgo_abierto_pct, 1.50)
-    s.stop_diario_pct = min(s.stop_diario_pct, 0.75)   # política de cartera QUANT MASTER
+    if demo:
+        # DEMO: sin topes de CANTIDAD. 0 = sin límite (y es el valor por defecto); un número del .env se respeta
+        # tal cual, no se recorta. Lo que NO cambia en demo: riesgo por operación (0,25 %), SL/TP, spread,
+        # MIN_RR, MIN_CONFIANZA, umbral del consenso y la regla anti-entrada tardía.
+        s.max_posiciones = max(SIN_LIMITE, s.max_posiciones)
+        s.max_ops_dia = max(SIN_LIMITE, s.max_ops_dia)
+        s.max_posiciones_global = max(SIN_LIMITE, s.max_posiciones_global)
+        s.max_ops_dia_global = max(SIN_LIMITE, s.max_ops_dia_global)
+        s.max_perdidas_seguidas = max(SIN_LIMITE, s.max_perdidas_seguidas)
+        s.max_riesgo_abierto_pct = max(0.0, s.max_riesgo_abierto_pct)
+        s.stop_diario_pct = max(0.0, s.stop_diario_pct)
+    else:
+        s.max_posiciones = min(s.max_posiciones, 1)
+        s.max_ops_dia = min(s.max_ops_dia, 3)
+        # Cartera: el .env puede APRETAR estos topes, nunca aflojarlos por encima del encargo (6 posiciones / 12 ops / 1,50 %)
+        s.max_posiciones_global = max(1, min(s.max_posiciones_global, 6))
+        s.max_ops_dia_global = max(1, min(s.max_ops_dia_global, 12))
+        s.max_perdidas_seguidas = max(1, min(s.max_perdidas_seguidas, 3))
+        s.max_riesgo_abierto_pct = min(s.max_riesgo_abierto_pct, 1.50)
+        s.stop_diario_pct = min(s.stop_diario_pct, 0.75)   # política de cartera QUANT MASTER
+    s.espera_consenso_horas = max(0.0, s.espera_consenso_horas)   # el consenso solo corre en demo
     s.max_spread_usd = min(s.max_spread_usd, 80.0)
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)

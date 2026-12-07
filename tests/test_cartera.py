@@ -2,6 +2,7 @@
 import itertools
 from types import SimpleNamespace
 
+from mesa import runner
 from mesa.mt5_client import MT5 as MT5Client
 from mesa.risk import Contexto, Limites, evaluar_filtros, puede_operar
 
@@ -25,6 +26,28 @@ def test_limites_cartera_bloquean():
     assert puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.0), lim)[0]
     assert "riesgo abierto" in puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.01), lim)[1]
     assert not puede_operar(ctx(riesgo_abierto_usd=float("inf")), lim)[0]
+
+
+def test_cartera_sin_topes_en_demo():
+    """MODO=demo con los topes a 0: la cartera no frena nada (se están ajustando las estrategias)."""
+    lim = Limites(max_posiciones=0, max_ops_dia=0, stop_diario_pct=0.0, max_posiciones_global=0,
+                  max_ops_dia_global=0, max_perdidas_seguidas=0, max_riesgo_abierto_pct=0.0)
+    assert puede_operar(ctx(posiciones_globales=30, ops_hoy_global=99, perdidas_seguidas_hoy=7,
+                            riesgo_abierto_usd=5_000.0, riesgo_nuevo_usd=100.0), lim)[0]
+    # ni siquiera una posición sin SL (riesgo infinito) bloquea si el tope de riesgo abierto está desactivado
+    assert puede_operar(ctx(riesgo_abierto_usd=float("inf")), lim)[0]
+
+
+def test_pa_no_reintroduce_topes_cuando_no_los_hay():
+    """El override de PA (2 posiciones / 6 ops) no puede volver a poner un tope donde no lo hay."""
+    sin = runner.limites(SimpleNamespace(min_confianza=70, max_spread_usd=80.0, max_posiciones=0, max_ops_dia=0,
+                                         stop_diario_pct=0.0, max_posiciones_global=0, max_ops_dia_global=0,
+                                         max_perdidas_seguidas=0, max_riesgo_abierto_pct=0.0))
+    assert runner.limites_pa(sin, "demo") == sin
+    con = runner.limites(SimpleNamespace(min_confianza=70, max_spread_usd=80.0, max_posiciones=1, max_ops_dia=3,
+                                         stop_diario_pct=0.75))
+    pa = runner.limites_pa(con, "real")
+    assert (pa.max_posiciones, pa.max_ops_dia) == (2, 6)
 
 
 def test_filtros_cartera_coinciden_con_motor():

@@ -26,6 +26,18 @@ flotante y corta las aperturas mucho antes de que el riesgo abierto llegue a su 
 Los tres se pueden APRETAR desde el `.env` (`MAX_POSICIONES_GLOBAL`, `MAX_OPS_DIA_GLOBAL`, `MAX_RIESGO_ABIERTO_PCT`),
 nunca aflojar por encima de estos valores.
 
+**2026-12-07 — en `MODO=demo` no hay topes de CANTIDAD.** Para poder ajustar estrategias sin que la mesa se quede
+sin cupo, en demo estos ajustes admiten `0 = sin límite` y 0 es su valor por defecto: `MAX_POSICIONES`,
+`MAX_OPS_DIA`, `MAX_POSICIONES_GLOBAL`, `MAX_OPS_DIA_GLOBAL`, `MAX_PERDIDAS_SEGUIDAS`, `STOP_DIARIO_PCT`,
+`MAX_RIESGO_ABIERTO_PCT` y `ESPERA_CONSENSO_HORAS` (la espera de 4 h entre entradas de consenso). En demo, un
+número en el `.env` se respeta tal cual. El override de PA (2 posiciones / 6 ops en BTCUSD) tampoco vuelve a poner
+un tope donde no lo hay (`runner.limites_pa`).
+**En `MODO=real` no cambia nada**: mismos clamps y mismos valores por defecto, y un 0 NO significa «sin límite»
+(`risk.sin_tope` solo desactiva un tope si el modo es demo). Tampoco cambia en ningún modo el riesgo por operación
+(0,25 %), el SL/TP, el spread, `MIN_RR`, `MIN_CONFIANZA`, el umbral del consenso ni la regla anti-entrada tardía.
+Sin topes, lo que impide duplicar una posición es la firma de la señal: **una señal = una operación** (al abrir, la
+firma `estrategia|instrumento|lado|vela` queda marcada como EJECUTADA y no vuelve a abrir nunca).
+
 
 ## Regla anti-entrada tardía (2026-12-07)
 

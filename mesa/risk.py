@@ -55,7 +55,30 @@ class Limites:
     max_riesgo_abierto_pct: float = 1.50
 
 
+SIN_LIMITE = 0            # valor que desactiva un tope de CANTIDAD (solo en MODO=demo)
+SIN_LIMITE_TXT = "sin límite"
+
+
+def sin_tope(valor: float, modo: str) -> bool:
+    """¿Este límite de cantidad está desactivado?
+
+    SOLO en MODO=demo y SOLO con 0 (o menos): mientras se ajustan las estrategias la mesa opera sin topes de
+    cantidad (ver config.py, donde 0 es además el valor por defecto en demo).
+    En MODO=real 0 NO significa «sin límite»: sigue siendo un tope de 0, exactamente como antes.
+
+    No afecta a nada que no sea cantidad: riesgo por operación, SL/TP, spread, MIN_RR, MIN_CONFIANZA y la regla
+    anti-entrada tardía siguen igual en los dos modos."""
+    return modo == "demo" and valor <= 0
+
+
+def texto_tope(valor: float, modo: str, sufijo: str = "") -> str:
+    """Cómo se escribe un tope en el panel, el log y Telegram: «sin límite» o su valor."""
+    return SIN_LIMITE_TXT if sin_tope(valor, modo) else f"{valor:g}{sufijo}"
+
+
 def riesgo_abierto_excedido(c: "Contexto", lim: "Limites") -> bool:
+    if sin_tope(lim.max_riesgo_abierto_pct, c.modo):
+        return False
     return c.balance_inicio_dia > 0 and (c.riesgo_abierto_usd + c.riesgo_nuevo_usd
                                          > c.balance_inicio_dia * lim.max_riesgo_abierto_pct / 100.0 + 1e-9)
 
@@ -82,17 +105,18 @@ def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
         return False, f"confianza {c.confianza} < {lim.min_confianza}"
     if c.spread_usd > lim.max_spread_usd:
         return False, f"spread {c.spread_usd:.0f} > {lim.max_spread_usd:.0f}"
-    if c.posiciones_propias >= lim.max_posiciones:
+    if not sin_tope(lim.max_posiciones, c.modo) and c.posiciones_propias >= lim.max_posiciones:
         return False, f"ya hay {c.posiciones_propias} posición propia abierta"
-    if c.ops_hoy >= lim.max_ops_dia:
+    if not sin_tope(lim.max_ops_dia, c.modo) and c.ops_hoy >= lim.max_ops_dia:
         return False, f"{c.ops_hoy} operaciones hoy (máx {lim.max_ops_dia})"
-    if stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct):
+    if not sin_tope(lim.stop_diario_pct, c.modo) and stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia,
+                                                                          lim.stop_diario_pct):
         return False, f"stop diario: PnL hoy {c.pnl_hoy:.2f} <= -{lim.stop_diario_pct}%"
-    if c.posiciones_globales >= lim.max_posiciones_global:
+    if not sin_tope(lim.max_posiciones_global, c.modo) and c.posiciones_globales >= lim.max_posiciones_global:
         return False, f"cartera: {c.posiciones_globales} posiciones abiertas (máx {lim.max_posiciones_global})"
-    if c.ops_hoy_global >= lim.max_ops_dia_global:
+    if not sin_tope(lim.max_ops_dia_global, c.modo) and c.ops_hoy_global >= lim.max_ops_dia_global:
         return False, f"cartera: {c.ops_hoy_global} operaciones hoy (máx {lim.max_ops_dia_global})"
-    if c.perdidas_seguidas_hoy >= lim.max_perdidas_seguidas:
+    if not sin_tope(lim.max_perdidas_seguidas, c.modo) and c.perdidas_seguidas_hoy >= lim.max_perdidas_seguidas:
         return False, f"cartera: {c.perdidas_seguidas_hoy} pérdidas seguidas hoy (máx {lim.max_perdidas_seguidas})"
     if riesgo_abierto_excedido(c, lim):
         return False, (f"cartera: riesgo abierto {c.riesgo_abierto_usd + c.riesgo_nuevo_usd:.2f} USD "
@@ -104,6 +128,14 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
     """SOLO PARA MOSTRAR: cada filtro duro con su resultado, en el mismo orden y con las mismas condiciones
     que `puede_operar` (que sigue siendo la única que decide). Un test garantiza que ambos coinciden."""
     demo_ok = not (c.modo == "demo" and not c.cuenta_demo) and not (not c.cuenta_demo and c.modo != "real")
+    # topes desactivados (0 en demo): el filtro se muestra como «sin límite» y siempre en verde
+    s_pos = sin_tope(lim.max_posiciones, c.modo)
+    s_ops = sin_tope(lim.max_ops_dia, c.modo)
+    s_stop = sin_tope(lim.stop_diario_pct, c.modo)
+    s_posg = sin_tope(lim.max_posiciones_global, c.modo)
+    s_opsg = sin_tope(lim.max_ops_dia_global, c.modo)
+    s_per = sin_tope(lim.max_perdidas_seguidas, c.modo)
+    s_rie = sin_tope(lim.max_riesgo_abierto_pct, c.modo)
     return [
         {"filtro": "Modo permite operar", "ok": c.modo in ("demo", "real"), "detalle": f"MODO={c.modo}"},
         {"filtro": "Cuenta compatible con el modo", "ok": demo_ok,
@@ -114,19 +146,24 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
          "detalle": str(c.confianza)},
         {"filtro": f"Spread ≤ {lim.max_spread_usd:.0f} USD", "ok": c.spread_usd <= lim.max_spread_usd,
          "detalle": f"{c.spread_usd:.0f} USD"},
-        {"filtro": f"Posiciones propias < {lim.max_posiciones}", "ok": c.posiciones_propias < lim.max_posiciones,
-         "detalle": str(c.posiciones_propias)},
-        {"filtro": f"Operaciones hoy < {lim.max_ops_dia}", "ok": c.ops_hoy < lim.max_ops_dia, "detalle": str(c.ops_hoy)},
-        {"filtro": f"Stop diario −{lim.stop_diario_pct}% no alcanzado",
-         "ok": not stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct),
+        {"filtro": f"Posiciones propias: {SIN_LIMITE_TXT}" if s_pos else f"Posiciones propias < {lim.max_posiciones}",
+         "ok": s_pos or c.posiciones_propias < lim.max_posiciones, "detalle": str(c.posiciones_propias)},
+        {"filtro": f"Operaciones hoy: {SIN_LIMITE_TXT}" if s_ops else f"Operaciones hoy < {lim.max_ops_dia}",
+         "ok": s_ops or c.ops_hoy < lim.max_ops_dia, "detalle": str(c.ops_hoy)},
+        {"filtro": f"Stop diario: {SIN_LIMITE_TXT}" if s_stop else f"Stop diario −{lim.stop_diario_pct}% no alcanzado",
+         "ok": s_stop or not stop_diario_alcanzado(c.pnl_hoy, c.balance_inicio_dia, lim.stop_diario_pct),
          "detalle": f"PnL hoy {c.pnl_hoy:+.2f}"},
-        {"filtro": f"Posiciones de la cartera < {lim.max_posiciones_global}",
-         "ok": c.posiciones_globales < lim.max_posiciones_global, "detalle": str(c.posiciones_globales)},
-        {"filtro": f"Operaciones de la cartera hoy < {lim.max_ops_dia_global}",
-         "ok": c.ops_hoy_global < lim.max_ops_dia_global, "detalle": str(c.ops_hoy_global)},
-        {"filtro": f"Pérdidas seguidas hoy < {lim.max_perdidas_seguidas}",
-         "ok": c.perdidas_seguidas_hoy < lim.max_perdidas_seguidas, "detalle": str(c.perdidas_seguidas_hoy)},
-        {"filtro": f"Riesgo abierto ≤ {lim.max_riesgo_abierto_pct}% (con la orden nueva)",
+        {"filtro": f"Posiciones de la cartera: {SIN_LIMITE_TXT}" if s_posg else
+                   f"Posiciones de la cartera < {lim.max_posiciones_global}",
+         "ok": s_posg or c.posiciones_globales < lim.max_posiciones_global, "detalle": str(c.posiciones_globales)},
+        {"filtro": f"Operaciones de la cartera hoy: {SIN_LIMITE_TXT}" if s_opsg else
+                   f"Operaciones de la cartera hoy < {lim.max_ops_dia_global}",
+         "ok": s_opsg or c.ops_hoy_global < lim.max_ops_dia_global, "detalle": str(c.ops_hoy_global)},
+        {"filtro": f"Pérdidas seguidas hoy: {SIN_LIMITE_TXT}" if s_per else
+                   f"Pérdidas seguidas hoy < {lim.max_perdidas_seguidas}",
+         "ok": s_per or c.perdidas_seguidas_hoy < lim.max_perdidas_seguidas, "detalle": str(c.perdidas_seguidas_hoy)},
+        {"filtro": f"Riesgo abierto: {SIN_LIMITE_TXT}" if s_rie else
+                   f"Riesgo abierto ≤ {lim.max_riesgo_abierto_pct}% (con la orden nueva)",
          "ok": not riesgo_abierto_excedido(c, lim),
          "detalle": f"{c.riesgo_abierto_usd + c.riesgo_nuevo_usd:.2f} USD"},
     ]
