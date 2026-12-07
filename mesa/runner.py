@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from . import news, sentiment
@@ -17,6 +17,7 @@ from .risk import Contexto, Limites, lotes, puede_operar
 from . import estrategia_f2 as f2
 from . import consenso
 from . import estrategia_pa as pa
+from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 from .telegram import Telegram, formatear_senal
@@ -340,7 +341,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 lim = limites(s, cap)
                 if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
                     lim = _replace(lim, max_posiciones=2, max_ops_dia=6)
-                ok, motivo = puede_operar(ctx, lim)
+                # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
+                # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
+                sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
+                ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
+                fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
+                ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
                 if ok and dep["estado"] == "SOLO_ANALIZA":
                     ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                 if ok and vol <= 0:
@@ -376,6 +382,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                      f"SL {n(res['sl'])} TP {n(res['tp'])}")
                     except MT5Error as e:
                         motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
+                if ver.ok and not fila.get("ejecutada") and not simulacro:
+                    # cupo lleno, enfriamiento, spread, veto, lote o error al abrir: la señal gastó su turno
+                    sn.quemar(est, sym, motivo)
                 fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
                 if not simulacro:
                     # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
@@ -437,6 +446,21 @@ def _anotar_en_csv(s, sym: str, fila: dict, ahora: datetime, simulacro: bool) ->
     return True
 
 
+def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.Senal:
+    """Identidad y reloj de la señal según su familia (ver mesa/senal.py).
+
+    PA: el patrón y su vela M15, con el ATR14 M15. F2: el día cerrado, con el ATR22 D1, y la edad se cuenta
+    desde el cierre de ese día (no desde que la vimos). Consenso y legado: la vela H1 cerrada, con el ATR H1."""
+    if origen == "PA":
+        return sn.Senal(sym, origen, accion, f"{fila.get('pa_patron')}|{fila.get('pa_t')}",
+                        float(fila.get("pa_atr") or r.atr))
+    if origen == "F2" and e2 is not None:
+        cierre = e2.dia.to_pydatetime() + timedelta(days=1)       # el día `dia` cerró al empezar el siguiente
+        return sn.Senal(sym, origen, accion, str(e2.dia), float(e2.atr),
+                        nace_en=cierre.replace(tzinfo=timezone.utc), precio_nace=float(e2.cierre))
+    return sn.Senal(sym, origen, accion, str(h1.index[-1]), float(r.atr))
+
+
 def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
     lado = e2.senal
     if lado == 0:
@@ -483,7 +507,7 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
                              rr=round(abs(tp - e) / abs(e - spa.stop), 2), radar=r, graficos=g,
                              motivos=[f"PA {mot}"] + list(spa.evidencias))
             origen, gatillo = "PA", f"PA {spa.patron} ({pa.NOMBRE[spa.patron]})"
-            fila["pa_patron"] = spa.patron
+            fila["pa_patron"], fila["pa_t"], fila["pa_atr"] = spa.patron, str(spa.t), float(spa.atr)
     elif not activa:
         mot = "SOMBRA: " + mot
     if activa and dpa["estado"] == "EXPERIMENTAL":

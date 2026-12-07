@@ -12,6 +12,7 @@ y un test garantiza que ambos coinciden). Aplican solo a posiciones propias (mag
 | Posiciones abiertas | 1 por instrumento (PA: 2 en BTCUSD) y 6 en total | instrumento / cartera | `Limites.max_posiciones(_global)`, `MAX_POSICIONES_GLOBAL` |
 | Riesgo abierto | ≤ 1,50 % (SL de todas las abiertas + la nueva; SL ya en ganancia = 0; sin SL = bloquea) | cartera | `Limites.max_riesgo_abierto_pct`, `MAX_RIESGO_ABIERTO_PCT` |
 | RR mínimo | ≥ 1,5 en el filtro (F2 usa TP 10 ATR / SL 3 ATR ≈ 3,3) | operación | `MIN_RR` |
+| Entrada tardía | la señal se ejecuta solo joven (consenso 5 min o 1 ciclo, PA su vela M5, F2 la 1.ª hora tras el cierre diario) y si el precio no se movió a favor > 0,25 ATR | operación | `mesa/senal.py`, `max_edad_*_min` / `max_mov_atr` |
 | Corte por estrategia | caída > máx(2×caída IS, 6 R); n ≥ 10 con R medio < 0 y t < −1,5; racha > 8 | estrategia | `mesa/vigilancia.py` |
 
 Los controles DEMO (`MODO=demo`, la cuenta debe ser demo) se comprueban antes que cualquier otro filtro.
@@ -24,3 +25,35 @@ nunca abría. Ahora la cartera admite 6 posiciones y 12 operaciones al día, y e
 flotante y corta las aperturas mucho antes de que el riesgo abierto llegue a su tope.
 Los tres se pueden APRETAR desde el `.env` (`MAX_POSICIONES_GLOBAL`, `MAX_OPS_DIA_GLOBAL`, `MAX_RIESGO_ABIERTO_PCT`),
 nunca aflojar por encima de estos valores.
+
+
+## Regla anti-entrada tardía (2026-12-07)
+
+Vale para TODAS las estrategias (CONSENSO, F2, PA) y **no toca el riesgo**: una señal nace una vez, guarda su
+hora, su precio y el ATR de su propio marco temporal, y tiene **una sola oportunidad** de ejecutarse.
+
+Se ejecuta solo si se cumplen las dos condiciones:
+
+| | CONSENSO | PA | F2 |
+|---|---|---|---|
+| Edad máxima | 5 min, nunca menos que un ciclo | su vela M5 de confirmación (5 min) | 1.ª hora tras el cierre diario |
+| Reloj desde | el primer ciclo que la vio | el primer ciclo que la vio | el **cierre del día**, la viera o no |
+| Precio de referencia | cierre de la vela H1 | precio al detectar el patrón | cierre del día |
+| ATR | ATR H1 | ATR14 M15 | ATR22 D1 |
+
+Movimiento: si el precio ya recorrió **más de 0,25 ATR a favor** de la operación desde el precio de la señal,
+no se entra —el movimiento que la señal predecía ya ocurrió y entrar sería perseguirlo. Un movimiento *en
+contra* no descarta: la entrada es mejor que la de la señal.
+
+**Una sola oportunidad.** Si en el ciclo en que nace no se puede abrir (cupo de cartera lleno, enfriamiento,
+spread, veto, lote o error del bróker), la señal queda `DESCARTADA_TARDE` y **no se reintenta** cuando el cupo
+se libere: hace falta una señal nueva. El motivo sale en el log y en `decisiones.csv` como
+`descartada: tarde (edad X min / movimiento Y ATR)`, con las columnas `senal_edad_min` y `senal_mov_atr`.
+
+El caso que la motivó: **EURUSD 2026-12-07**. El consenso dio VENTA 75 sobre la vela H1 de las 05:00 UTC y
+durante media hora el único motivo fue «cartera: 2 posiciones abiertas (máx 2)». A las 06:30:46 saltaron los
+stops de las dos de BTCUSD y a las 06:31 la orden entró a 1,08277 — 26 minutos y 0,68 ATR después de la señal.
+Con la regla, esa orden ya no se abre.
+
+Los topes se pueden APRETAR desde el entorno (`MAX_EDAD_CONSENSO_MIN`, `MAX_EDAD_PA_MIN`, `MAX_EDAD_F2_MIN`,
+`MAX_MOV_ATR`), nunca aflojar por encima de los valores de arriba.

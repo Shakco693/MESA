@@ -51,6 +51,12 @@ class Settings:
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     min_rr: float = 1.5
+    # Regla anti-entrada tardía (mesa/senal.py). Vale para TODAS las estrategias; no toca el riesgo.
+    # Edad máxima de una señal, en minutos, por familia:
+    max_edad_consenso_min: float = 5.0    # un ciclo de su vela (nunca menos que la duración del ciclo)
+    max_edad_pa_min: float = 5.0          # la misma vela M5 de confirmación
+    max_edad_f2_min: float = 60.0         # la primera hora tras el cierre diario
+    max_mov_atr: float = 0.25             # si el precio ya se movió más que esto A FAVOR, se entraría tarde
     # Horario (hora El Salvador)
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
@@ -103,6 +109,10 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", 1.50),
         stop_diario_pct=_f("STOP_DIARIO_PCT", 0.75),
         min_rr=_f("MIN_RR", 1.5),
+        max_edad_consenso_min=_f("MAX_EDAD_CONSENSO_MIN", 5.0),
+        max_edad_pa_min=_f("MAX_EDAD_PA_MIN", 5.0),
+        max_edad_f2_min=_f("MAX_EDAD_F2_MIN", 60.0),
+        max_mov_atr=_f("MAX_MOV_ATR", 0.25),
         hora_inicio=_i("HORA_INICIO", 7),
         hora_fin=_i("HORA_FIN", 22),
         ciclo_min=_i("CICLO_MIN", 60),
@@ -133,6 +143,11 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.max_spread_usd = min(s.max_spread_usd, 80.0)
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)
+    # Anti-entrada tardía: el .env solo puede APRETAR la regla (ventanas más cortas, movimiento más pequeño)
+    s.max_edad_consenso_min = max(0.0, min(s.max_edad_consenso_min, 5.0))
+    s.max_edad_pa_min = max(0.0, min(s.max_edad_pa_min, 5.0))
+    s.max_edad_f2_min = max(0.0, min(s.max_edad_f2_min, 60.0))
+    s.max_mov_atr = max(0.0, min(s.max_mov_atr, 0.25))
     s.ciclo_min = s.ciclo_min if s.ciclo_min in (5, 10, 15, 20, 30, 60) else 60
     s.ciclo_seg = s.ciclo_seg if s.ciclo_seg in (10, 15, 20, 30) else 0
     pedidos = [x.strip() for x in os.getenv("SIMBOLOS", ",".join(TOPE_SPREAD)).split(",") if x.strip()]

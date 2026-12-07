@@ -1,0 +1,145 @@
+"""Regla global anti-entrada tardía. Vale para TODAS las estrategias: CONSENSO, F2 y PA.
+
+Una señal nace UNA vez y tiene UNA oportunidad de ejecutarse: la del ciclo en que nace. Si en ese momento
+no se puede abrir —cupo de cartera lleno, enfriamiento, spread, veto, lote— la señal queda DESCARTADA_TARDE
+y NO se reintenta cuando el cupo se libere; hace falta una señal nueva.
+
+Sin esto, el ciclo volvía a proponer lo mismo cada 30 s y la orden entraba cuando se liberaba el cupo, a otro
+precio y con el movimiento ya hecho. Caso real: EURUSD 2026-12-07, consenso VENTA 75 bloqueado por «cartera:
+2 posiciones abiertas» desde antes de las 00:28, ejecutado a las 00:31 al cerrarse las dos de BTCUSD.
+
+Dos condiciones, las dos obligatorias:
+  · EDAD — cada familia tiene su ventana (minutos, en config.py):
+      CONSENSO: un ciclo de su vela (nunca menos que la duración del ciclo, para que le dé tiempo a mirarla);
+      PA:       la misma vela M5 de confirmación;
+      F2:       la primera hora tras el cierre diario (la edad se cuenta desde ese cierre, no desde que se vio).
+  · MOVIMIENTO — el precio no puede haberse movido A FAVOR más de `max_mov_atr` ATR desde el precio de la señal.
+    «A favor» es el movimiento que la operación predecía: si ya ocurrió, se entraría tarde y se persigue.
+
+El ATR es el del marco temporal de cada estrategia: H1 en consenso, ATR22 D1 en F2, ATR14 M15 en PA.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime
+
+log = logging.getLogger("mesa.senal")
+
+CLAVE = "senales"                 # dónde vive el registro dentro del state.json
+ESTADO_TARDE = "DESCARTADA_TARDE"
+MAX_REG = 40                      # el registro se recorta: una entrada por instrumento, nunca crece
+
+
+@dataclass(frozen=True)
+class Senal:
+    """Lo que identifica a una señal y lo que hace falta para fecharla."""
+    sym: str
+    origen: str                        # CONSENSO | F2 | PA | legado
+    accion: str                        # COMPRA | VENTA
+    marca: str                         # lo que la distingue dentro de su familia (vela, día, patrón…)
+    atr: float                         # ATR del marco de la estrategia
+    nace_en: datetime | None = None    # si la familia fija el instante (F2: el cierre diario); si no, el primer avistamiento
+    precio_nace: float | None = None   # idem para el precio de referencia (F2: el cierre del día)
+
+    @property
+    def lado(self) -> int:
+        return 1 if self.accion == "COMPRA" else -1
+
+    @property
+    def firma(self) -> str:
+        return f"{self.origen}|{self.sym}|{self.accion}|{self.marca}"
+
+
+@dataclass(frozen=True)
+class Veredicto:
+    ok: bool
+    motivo: str
+    edad_min: float
+    mov_atr: float
+    nueva: bool        # True si esta señal nació en este mismo ciclo
+
+
+def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0) -> float:
+    """Ventana de la familia, en segundos. CONSENSO nunca por debajo de un ciclo: con CICLO_MIN=60 una ventana
+    de 5 min mataría la señal antes de que el ciclo siguiente llegara a mirarla."""
+    if origen == "PA":
+        return float(getattr(s, "max_edad_pa_min", 5.0)) * 60.0
+    if origen == "F2":
+        return float(getattr(s, "max_edad_f2_min", 60.0)) * 60.0
+    return max(float(getattr(s, "max_edad_consenso_min", 5.0)) * 60.0, float(segundos_ciclo or 0))
+
+
+def movimiento_atr(lado: int, precio_senal: float, precio: float, atr: float) -> float:
+    """Movimiento YA HECHO a favor de la operación, medido en ATR.
+
+    >0 significa que el precio ya fue adonde la señal decía: llegamos tarde y entraríamos persiguiendo.
+    <0 significa que el precio fue en contra: la entrada es mejor que la de la señal, no es tarde."""
+    if not atr or atr <= 0:
+        return 0.0
+    v = lado * (precio - precio_senal) / atr
+    return v if v else 0.0            # sin movimiento: 0.0, no -0.0 (se imprimiría «-0.00 ATR»)
+
+
+def _detalle(edad_min: float, mov: float) -> str:
+    return f"edad {edad_min:.1f} min / movimiento {mov:+.2f} ATR"
+
+
+def _guardar(est, sym: str, reg: dict) -> None:
+    regs = dict(est.d.get(CLAVE) or {})
+    regs[sym] = reg
+    est[CLAVE] = dict(list(regs.items())[-MAX_REG:])
+
+
+def registro(est, sym: str) -> dict | None:
+    return (est.d.get(CLAVE) or {}).get(sym)
+
+
+def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: int = 0,
+            anotar: bool = True) -> Veredicto:
+    """Decide si la señal puede ejecutarse AHORA. `anotar=False` (simulacro) no toca el state.json."""
+    reg = registro(est, sen.sym)
+    nueva = not reg or reg.get("firma") != sen.firma
+    if nueva:
+        reg = {"firma": sen.firma, "origen": sen.origen, "accion": sen.accion,
+               "t": (sen.nace_en or ahora).isoformat(),
+               "precio": float(sen.precio_nace if sen.precio_nace is not None else precio),
+               "atr": float(sen.atr or 0.0), "quemada": False, "motivo": ""}
+        if anotar:
+            _guardar(est, sen.sym, reg)
+
+    try:
+        t0 = datetime.fromisoformat(reg["t"])
+    except Exception:
+        t0 = ahora
+    edad_min = max(0.0, (ahora - t0).total_seconds()) / 60.0
+    mov = movimiento_atr(sen.lado, float(reg.get("precio") or precio), precio,
+                         float(reg.get("atr") or sen.atr or 0.0))
+    det = _detalle(edad_min, mov)
+
+    if reg.get("quemada"):
+        extra = reg.get("motivo") or "no pudo entrar al nacer"
+        return Veredicto(False, f"descartada: tarde ({det}) — {extra}", edad_min, mov, nueva)
+
+    tope_min = edad_maxima_seg(s, sen.origen, segundos_ciclo) / 60.0
+    if edad_min > tope_min:
+        quemar(est, sen.sym, f"edad {edad_min:.1f} min > {tope_min:.0f} min de {sen.origen}", anotar)
+        return Veredicto(False, f"descartada: tarde ({det})", edad_min, mov, nueva)
+
+    tope_mov = float(getattr(s, "max_mov_atr", 0.25))
+    if mov > tope_mov:
+        quemar(est, sen.sym, f"movimiento {mov:+.2f} ATR > {tope_mov:g} ATR desde la señal", anotar)
+        return Veredicto(False, f"descartada: tarde ({det})", edad_min, mov, nueva)
+
+    return Veredicto(True, "ok", edad_min, mov, nueva)
+
+
+def quemar(est, sym: str, motivo: str, anotar: bool = True) -> None:
+    """Marca la señal viva del instrumento como DESCARTADA_TARDE: no se reintenta aunque se libere el cupo."""
+    reg = registro(est, sym)
+    if not reg or reg.get("quemada"):
+        return
+    reg = {**reg, "quemada": True, "estado": ESTADO_TARDE, "motivo": motivo}
+    if anotar:
+        _guardar(est, sym, reg)
+        log.info("Señal %s %s: %s (%s)", sym, reg.get("firma"), ESTADO_TARDE, motivo)
