@@ -246,6 +246,17 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   .inferior{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Aviso grande de operación abierta */
+#aviso-op{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);cursor:pointer}
+#aviso-op.on{display:flex}
+#aviso-op .caja{text-align:center;padding:48px 72px;border-radius:24px;border:6px solid currentColor;background:#0d1117;animation:latido 1s ease-in-out 3}
+#aviso-op.compra{color:#2ecc71} #aviso-op.venta{color:#ff4d4f}
+#aviso-op .lado{font-size:min(22vw,200px);font-weight:900;line-height:1;letter-spacing:.04em}
+#aviso-op .det{font-size:clamp(18px,3vw,34px);color:#e6edf3;margin-top:18px;font-variant-numeric:tabular-nums}
+#aviso-op .pie{font-size:15px;color:#9aa4ae;margin-top:22px}
+@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#aviso-op .caja{animation:none}}
 </style>
 </head>
 <body>
@@ -258,6 +269,7 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <span class="countdown num" id="countdown">Próximo ciclo —</span>
   <button class="btn primary" id="b-analizar" title="Corre los 6 agentes ahora. NUNCA abre órdenes.">🔎 Analizar ahora (simulacro)</button>
   <button class="btn" id="b-pausa">⏸ Pausar órdenes</button>
+  <button class="btn" id="b-sonido" type="button" title="Sonido al abrir una operación (clic para activar/desactivar; mantén Mayús y clic para probar)">🔔 Sonido</button>
   <a class="btn" href="/centro" style="text-decoration:none" title="Vista detallada: decisión, filtros y registro de actividad">📊 Centro de control</a>
 </header>
 <div class="aviso" id="aviso"></div>
@@ -675,7 +687,7 @@ async function refrescar(){
     const r = await fetch("/api/estado", {cache:"no-store"}); const d = await r.json();
     if(!rolesDef.length) construir(d.roles_def);
     ultimo = d;
-    pintarCabecera(d.cuenta); pintarKPIs(d.cuenta); pintarInstrumentos(d.cuenta, d.vivo); pintarAgentes(d.vivo); pintarTablero(d.vivo, d.cuenta);
+    pintarCabecera(d.cuenta); pintarKPIs(d.cuenta); if(window.avisarOperaciones) avisarOperaciones(d.cuenta); pintarInstrumentos(d.cuenta, d.vivo); pintarAgentes(d.vivo); pintarTablero(d.vivo, d.cuenta);
     pintarHistorial(d.decisiones||[]); pintarLog(d.log||[]); refrescarMulti();
     if(d.vivo && d.vivo.estado==="en_curso") pendiente = false;
   }catch(e){
@@ -839,6 +851,55 @@ window.addEventListener("resize", ()=>dibujarGrafico());
 setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000);
 
 refrescar(); setInterval(refrescar, 1000); relojes();
+</script>
+<div id="aviso-op" role="alertdialog" aria-live="assertive" aria-label="Operación abierta" title="Clic para cerrar">
+  <div class="caja"><div class="lado" id="aviso-lado">—</div><div class="det" id="aviso-det"></div>
+  <div class="pie">Cuenta DEMO · clic o Esc para cerrar</div></div>
+</div>
+<script>
+/* Aviso de operación abierta: sonido + mensaje grande. Solo operaciones de trading de la Mesa (no las pruebas). */
+(function(){
+  let vistos = null, ctx = null, sonidoOk = localStorage.getItem("mesaSonido") !== "0";
+  const box = document.getElementById("aviso-op");
+  function audio(){ try{ ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended") ctx.resume(); }catch(e){} return ctx; }
+  // los navegadores solo dejan sonar tras una interacción: el primer clic/tecla en la página desbloquea el audio
+  ["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev, audio, {once:true, passive:true}));
+  function sonar(compra){
+    const c = audio(); if(!c || !sonidoOk) return;
+    const notas = compra ? [660, 880, 1320] : [1320, 880, 660];   // compra sube, venta baja
+    for(let rep=0; rep<3; rep++) notas.forEach((f,i)=>{
+      const t0 = c.currentTime + rep*0.9 + i*0.18, o = c.createOscillator(), g = c.createGain();
+      o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.25, t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+0.16);
+      o.connect(g).connect(c.destination); o.start(t0); o.stop(t0+0.17); });
+  }
+  let cierre = null;
+  function mostrar(o){
+    const compra = o.lado === "COMPRA";
+    box.className = "on " + (compra ? "compra" : "venta");
+    document.getElementById("aviso-lado").textContent = compra ? "▲ COMPRA" : "▼ VENTA";
+    const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
+    document.getElementById("aviso-det").textContent =
+      o.simbolo + " · " + o.volumen + " lotes @ " + fmt(o.precio, dg) + " · " + o.hora + " · ticket " + o.ticket;
+    document.title = (compra ? "▲ COMPRA " : "▼ VENTA ") + o.simbolo + " — Mesa";
+    sonar(compra);
+    clearTimeout(cierre); cierre = setTimeout(ocultar, 60000);
+  }
+  function ocultar(){ box.className = ""; document.title = document.title.replace(/^[▲▼] (COMPRA|VENTA) \S+ — /, ""); }
+  box.addEventListener("click", ocultar);
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") ocultar(); });
+  window.avisarOperaciones = function(c){
+    if(!c || !c.operaciones_hoy) return;
+    const ops = c.operaciones_hoy.filter(o=>!o.prueba);
+    if(vistos === null){ vistos = new Set(ops.map(o=>o.ticket)); return; }   // al cargar la página: no avisar lo viejo
+    ops.forEach(o=>{ if(!vistos.has(o.ticket)){ vistos.add(o.ticket); mostrar(o); } });
+  };
+  const b = document.getElementById("b-sonido");
+  const pintaB = ()=>{ if(b){ b.textContent = sonidoOk ? "🔔 Sonido" : "🔕 Silencio"; b.setAttribute("aria-pressed", sonidoOk); } };
+  pintaB(); if(b) b.addEventListener("click", e=>{ if(e.shiftKey){ window.probarAviso(Math.random()<.5?"COMPRA":"VENTA"); } else { window.alternarSonido(); pintaB(); } });
+  window.probarAviso = function(lado){ audio(); mostrar({lado: lado||"COMPRA", simbolo:"PRUEBA", volumen:0, precio:0, hora:"--:--", ticket:"(prueba de aviso)"}); };
+  window.alternarSonido = function(){ sonidoOk = !sonidoOk; localStorage.setItem("mesaSonido", sonidoOk?"1":"0"); audio(); return sonidoOk; };
+})();
 </script>
 </body>
 </html>
