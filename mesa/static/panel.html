@@ -195,6 +195,9 @@ td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:elli
 /* Velas ocultas: queda solo la puntuación de los agentes (el selector H4/H1 y el texto de velas sobran) */
 .multi.sin-velas .graf, .multi.sin-velas .seg, .multi.sin-velas .txt-velas{display:none}
 .multi .txt-sin-velas{display:none} .multi.sin-velas .txt-sin-velas{display:inline}
+/* Seccion plegada: solo queda la linea del titulo con el boton para volver a abrirla */
+.multi.plegada > p, .multi.plegada .multi-grid, .multi.plegada .seg, .multi.plegada #b-velas{display:none}
+.multi.plegada{margin-bottom:8px} .multi.plegada #multi-tit{color:var(--text-2);font-weight:600}
 .multi.sin-velas .multi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .multi > h3{margin:0 0 4px;font-size:14px} .multi > p{margin:0 0 8px;font-size:12px;color:var(--text-2)}
 .multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -290,7 +293,8 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
 <section class="multi" id="multi-sec" aria-label="Gráfico y puntuación por instrumento">
   <div class="graf-cab"><h3 id="multi-tit">Puntuación de los agentes por instrumento</h3>
     <div class="seg" role="group" aria-label="Temporalidad"><button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button></div>
-    <button class="btn" id="b-velas" type="button" title="Muestra u oculta las velas de los cuatro instrumentos (la puntuación de los agentes no se toca)">📈 Ver velas</button></div>
+    <button class="btn" id="b-velas" type="button" title="Muestra u oculta las velas de los cuatro instrumentos (la puntuación de los agentes no se toca)">📈 Ver velas</button>
+    <button class="btn" id="b-plegar" type="button" title="Muestra u oculta toda esta sección (puntuación de los agentes y velas)">▸ Mostrar</button></div>
   <p><span class="txt-velas">Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 de arriba). Debajo, cuántos</span><span class="txt-sin-velas">Cuántos</span> puntos (de 100) da cada agente a COMPRA o VENTA <b>en vivo</b> (vela en curso, se actualiza cada ciclo). El Jefe decide con la vela H1 <b>cerrada</b> (línea «Para operar»): si la estrategia no da señal, abre por consenso con ≥ 70 a favor y margen ≥ 45.</p>
   <div class="multi-grid" id="multi"></div>
 </section>
@@ -886,10 +890,20 @@ function pintarVelas(){
   $("multi-tit").textContent = (velasOk ? "Gráfico y puntuación" : "Puntuación") + " de los agentes por instrumento";
   if(b){ b.textContent = velasOk ? "📉 Ocultar velas" : "📈 Ver velas"; b.setAttribute("aria-pressed", velasOk); }
   // mientras están ocultas el ancho es 0 y no se pueden dibujar: al volver a mostrarlas hay que repintarlas
-  if(velasOk) dibujarMulti();
+  if(velasOk && !sec.classList.contains("plegada")) dibujarMulti();
 }
 if($("b-velas")) $("b-velas").onclick = ()=>{ velasOk = !velasOk; localStorage.setItem("mesaVelas", velasOk?"1":"0"); pintarVelas(); };
-pintarVelas();
+
+/* Toda la sección (puntuación + velas) viene plegada: en la pantalla solo queda su línea de título. */
+let multiOk = localStorage.getItem("mesaPuntuacion") === "1";
+function pintarPlegado(){
+  const sec = $("multi-sec"), b = $("b-plegar");
+  sec.classList.toggle("plegada", !multiOk);
+  if(b){ b.textContent = multiOk ? "▾ Ocultar" : "▸ Mostrar"; b.setAttribute("aria-pressed", multiOk); }
+  pintarVelas();                  // plegada el ancho es 0: al abrirla hay que repintar lo que estuviera visible
+}
+if($("b-plegar")) $("b-plegar").onclick = ()=>{ multiOk = !multiOk; localStorage.setItem("mesaPuntuacion", multiOk?"1":"0"); pintarPlegado(); };
+pintarPlegado();
 window.addEventListener("resize", ()=>dibujarGrafico());
 setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000);
 
