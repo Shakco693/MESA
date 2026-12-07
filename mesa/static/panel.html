@@ -192,6 +192,10 @@ td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:elli
 .graf{position:relative;width:100%;height:300px}
 /* puntuación y gráficos por instrumento */
 .multi{margin:0 18px 14px}
+/* Velas ocultas: queda solo la puntuación de los agentes (el selector H4/H1 y el texto de velas sobran) */
+.multi.sin-velas .graf, .multi.sin-velas .seg, .multi.sin-velas .txt-velas{display:none}
+.multi .txt-sin-velas{display:none} .multi.sin-velas .txt-sin-velas{display:inline}
+.multi.sin-velas .multi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .multi > h3{margin:0 0 4px;font-size:14px} .multi > p{margin:0 0 8px;font-size:12px;color:var(--text-2)}
 .multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:900px){.multi-grid{grid-template-columns:1fr}}
@@ -283,10 +287,11 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <div class="kpi"><div class="k">Operaciones hoy</div><div class="v num" id="k-ops">—</div><div class="s" id="k-pos">posiciones —</div></div>
 </section>
 <section class="instr" id="instr" aria-label="Instrumentos"></section>
-<section class="multi" aria-label="Gráfico y puntuación por instrumento">
-  <div class="graf-cab"><h3>Gráfico y puntuación de los agentes por instrumento</h3>
-    <div class="seg" role="group" aria-label="Temporalidad"><button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button></div></div>
-  <p>Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 del gráfico grande). Debajo, cuántos puntos (de 100) da cada agente a COMPRA o VENTA <b>en vivo</b> (vela en curso, se actualiza cada ciclo). El Jefe decide con la vela H1 <b>cerrada</b> (línea «Para operar»): si la estrategia no da señal, abre por consenso con ≥ 70 a favor y margen ≥ 45.</p>
+<section class="multi" id="multi-sec" aria-label="Gráfico y puntuación por instrumento">
+  <div class="graf-cab"><h3 id="multi-tit">Puntuación de los agentes por instrumento</h3>
+    <div class="seg" role="group" aria-label="Temporalidad"><button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button></div>
+    <button class="btn" id="b-velas" type="button" title="Muestra u oculta las velas de los cuatro instrumentos (la puntuación de los agentes no se toca)">📈 Ver velas</button></div>
+  <p><span class="txt-velas">Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 de arriba). Debajo, cuántos</span><span class="txt-sin-velas">Cuántos</span> puntos (de 100) da cada agente a COMPRA o VENTA <b>en vivo</b> (vela en curso, se actualiza cada ciclo). El Jefe decide con la vela H1 <b>cerrada</b> (línea «Para operar»): si la estrategia no da señal, abre por consenso con ≥ 70 a favor y margen ≥ 45.</p>
   <div class="multi-grid" id="multi"></div>
 </section>
 
@@ -872,6 +877,19 @@ function elegirSimbolo(sym){ symSel = sym; const c = document.getElementById("m-
   [...document.querySelectorAll(".ins")].forEach(b=>b.setAttribute("aria-pressed", String(b.id==="in-"+sym))); }
 function elegirTF(tf){ tfSel=tf; $("g-h4").setAttribute("aria-pressed", tf==="H4"); $("g-h1").setAttribute("aria-pressed", tf==="H1"); dibujarGrafico(); }
 $("g-h4").onclick=()=>elegirTF("H4"); $("g-h1").onclick=()=>elegirTF("H1");
+
+/* Velas de los cuatro instrumentos: ocultas por defecto. La puntuación de los agentes se mantiene siempre. */
+let velasOk = localStorage.getItem("mesaVelas") === "1";
+function pintarVelas(){
+  const sec = $("multi-sec"), b = $("b-velas");
+  sec.classList.toggle("sin-velas", !velasOk);
+  $("multi-tit").textContent = (velasOk ? "Gráfico y puntuación" : "Puntuación") + " de los agentes por instrumento";
+  if(b){ b.textContent = velasOk ? "📉 Ocultar velas" : "📈 Ver velas"; b.setAttribute("aria-pressed", velasOk); }
+  // mientras están ocultas el ancho es 0 y no se pueden dibujar: al volver a mostrarlas hay que repintarlas
+  if(velasOk) dibujarMulti();
+}
+if($("b-velas")) $("b-velas").onclick = ()=>{ velasOk = !velasOk; localStorage.setItem("mesaVelas", velasOk?"1":"0"); pintarVelas(); };
+pintarVelas();
 window.addEventListener("resize", ()=>dibujarGrafico());
 setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000);
 
