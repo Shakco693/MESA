@@ -16,3 +16,4 @@ data/*.tmp
 data/grafico.json
 data/grafico_*.json
 data/*_h1_multi.json
+data/calendario.json
