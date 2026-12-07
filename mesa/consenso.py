@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from .strategy import Graficos, Propuesta, Radar
 
-UMBRAL = 65          # puntos a favor (de 100) para proponer
+UMBRAL = 70          # puntos a favor (de 100) para proponer = confianza mínima del Jefe (MIN_CONFIANZA, no relajable)
 MARGEN = 45          # a favor − en contra
 RIESGO_PCT = 0.10
 SL_ATR, TP_ATR = 1.5, 3.0

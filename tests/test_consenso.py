@@ -46,3 +46,9 @@ def test_consenso_solo_en_demo(monkeypatch):
     assert not consenso_activo(SimpleNamespace(consenso=False, modo="demo"))
     monkeypatch.setattr("mesa.runner.consenso_despliegue", lambda: {"estado": "SOLO_ANALIZA"})
     assert not consenso_activo(SimpleNamespace(consenso=True, modo="demo"))
+
+
+def test_umbral_del_consenso_no_es_menor_que_la_confianza_minima_del_jefe():
+    """Si fuera menor, el panel mostraría consensos que el Jefe nunca puede ejecutar (bug del 6-dic: 65 vs 70)."""
+    from mesa.config import Settings
+    assert consenso.UMBRAL >= Settings().min_confianza
