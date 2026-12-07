@@ -73,3 +73,25 @@ def test_pa_experimental_corta_solo_el_patron_perdedor(monkeypatch, tmp_path):
     v.revisar_pa(MT(), TG())
     d = json.loads(dep.read_text(encoding="utf-8"))
     assert d["patrones"] == [] and d["estado"] == "SOMBRA"
+
+
+def test_operaciones_vivo_cuenta_cierre_hecho_por_otro_ea():
+    """PA abierta por la Mesa y cerrada por un EA sin magic: debe contar para la regla de corte."""
+    from datetime import timedelta
+    from types import SimpleNamespace as NS
+    from mesa import vigilancia as vg
+    t0 = int(vg.INICIO_SERVIDOR.timestamp()) + 3600
+    deals = [NS(magic=7700000, position_id=5, symbol="BTCUSD", time=t0, profit=0.0, swap=0.0, commission=0.0,
+                entry=0, price=100.0, volume=1.0, comment="mesa_pa_BL"),
+             NS(magic=0, position_id=5, symbol="BTCUSD", time=t0 + 60, profit=10.0, swap=0.0, commission=0.0,
+                entry=1, price=99.0, volume=1.0, comment="")]
+
+    class M5:
+        DEAL_ENTRY_IN, DEAL_ENTRY_OUT, DEAL_ENTRY_OUT_BY = 0, 1, 3
+        def history_deals_get(self, a, b): return deals
+        def history_orders_get(self, position): return [NS(sl=110.0, time_setup=t0)]
+        def symbol_info(self, s): return NS(trade_tick_size=1.0, trade_tick_value=1.0)
+
+    mt = NS(mt5=M5(), s=NS(magic=7700000))
+    r = vg.operaciones_vivo(mt, "BTCUSD", prefijo="mesa_pa_BL")
+    assert len(r) == 1 and r[0] > 0

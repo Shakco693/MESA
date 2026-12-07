@@ -509,8 +509,8 @@ def gestionar_pa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime) -> None
     for tk, info in list(abiertas.items()):
         if tk in vivas:
             continue
-        neto = sum(d.profit + d.swap + d.commission for d in (mt.mt5.history_deals_get(position=int(tk)) or [])
-                   if d.magic == s.magic)
+        # todos los deals de ESA posición (la abrió la Mesa), aunque el cierre lo haga otro EA o se cierre a mano
+        neto = sum(d.profit + d.swap + d.commission for d in (mt.mt5.history_deals_get(position=int(tk)) or []))
         r_ = neto / info["riesgo_usd"] if info.get("riesgo_usd") else 0.0
         tg.enviar(f"{'✅' if neto >= 0 else '🔴'} PA salida BTCUSD {info.get('patron')} ticket {tk}: "
                   f"{neto:+.2f} USD = {r_:+.2f} R (entrada {info['entrada']}, SL {info['sl']}, TP {info['tp']})")

@@ -162,7 +162,15 @@ class MT5:
             else:
                 estado = "cerrada" if salidas else "—"
                 ext = [d for d in salidas if d.magic != self.s.magic]
-                por = ("mesa" if not ext else "manual" if all(d.magic == 0 for d in ext) else f"otro EA (magic {ext[0].magic})")
+                # reason del deal: 0 terminal, 1 móvil, 2 web = a mano; 3 = un EA (magic 0 si el EA no pone magic)
+                if not ext:
+                    por = "mesa"
+                elif all(getattr(d, "reason", 0) in (0, 1, 2) for d in ext):
+                    por = "manual"
+                elif any(getattr(d, "reason", 0) in (4, 5) for d in ext):
+                    por = "SL/TP"
+                else:
+                    por = "otro EA" + (f" (magic {ext[0].magic})" if ext[0].magic else " sin magic")
             hora = (datetime(1970, 1, 1) + timedelta(seconds=int(e.time))).replace(tzinfo=TZ_SERVER)                 .astimezone(ZoneInfo(self.s.tz_local))
             out.append({"ticket": e.position_id, "simbolo": e.symbol, "lado": "COMPRA" if e.type == 0 else "VENTA",
                         "volumen": e.volume, "precio": e.price, "hora": hora.strftime("%H:%M"), "estado": estado,

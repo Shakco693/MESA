@@ -62,8 +62,10 @@ def operaciones_vivo(mt, sym: str, consenso: bool = False, prefijo: str | None =
     deals = m5.history_deals_get(INICIO_SERVIDOR, datetime.now(timezone.utc) + timedelta(days=2)) or []
     inicio = INICIO_SERVIDOR.timestamp()
     pos: dict[int, dict] = {}
+    # posiciones ABIERTAS por la Mesa: su cierre cuenta aunque lo haga otro EA o se haga a mano (otro magic)
+    propias = {d.position_id for d in deals if d.magic == mt.s.magic and d.entry == m5.DEAL_ENTRY_IN}
     for d in deals:
-        if d.magic != mt.s.magic or d.symbol != sym or d.time < inicio:
+        if d.position_id not in propias or d.symbol != sym or d.time < inicio:
             continue
         p = pos.setdefault(d.position_id, {"neto": 0.0, "entrada": None, "cerrada": False})
         p["neto"] += d.profit + d.swap + d.commission
