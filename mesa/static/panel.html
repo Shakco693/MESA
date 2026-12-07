@@ -214,9 +214,22 @@ td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:elli
 .vt li .p{min-width:78px;font-weight:600;font-size:11px;font-variant-numeric:tabular-nums}
 .vt .c-up{color:var(--good)} .vt .c-dn{color:var(--critical)} .vt .c-0{color:var(--text-2)}
 .vt .nota{color:var(--text-2);margin-top:5px}
-.ins .sc{margin-top:6px;font-size:11.5px;display:flex;gap:10px;align-items:center}
-.ins .sc .bar{flex:1;height:6px;border-radius:3px;background:rgba(156,156,156,.18);position:relative;overflow:hidden}
-.ins .sc .bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+/* Marcador del instrumento: UN solo lado (el que va ganando) + las tres tendencias del Radar */
+.ins .sc{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.ins .sc .fila{display:flex;align-items:center;gap:8px}
+.ins .sc .lado{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;letter-spacing:.3px;
+  padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.ins .sc .lado.compra{color:var(--good);border-color:rgba(10,172,35,.55);background:rgba(10,172,35,.10)}
+.ins .sc .lado.venta{color:var(--critical);border-color:rgba(220,60,61,.55);background:rgba(220,60,61,.10)}
+.ins .sc .lado.nada{color:var(--text-2)}
+.ins .sc .bar{flex:1;height:7px;border-radius:4px;background:rgba(156,156,156,.18);position:relative;overflow:hidden}
+.ins .sc .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.ins .sc .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text-2);opacity:.8}
+.ins .sc .est{font-size:11px;color:var(--text-2);white-space:nowrap}
+.ins .sc .est.listo{color:var(--good);font-weight:650}
+.ins .sc .tend{font-size:11px;color:var(--text-2);display:flex;gap:4px 9px;flex-wrap:wrap;align-items:center}
+.ins .sc .tf{font-weight:650}
+.ins .sc .tf.up{color:var(--good)} .ins .sc .tf.dn{color:var(--critical)} .ins .sc .tf.fl{color:var(--text-2)}
 .graf svg{width:100%;height:100%;display:block;overflow:visible}
 .graf .grid line{stroke:#2a2d32;stroke-width:1}
 .graf .eje text{fill:var(--text-2);font-size:10.5px;font-family:system-ui,sans-serif}
@@ -482,6 +495,42 @@ function pintarAgentes(vivo){
 const CORTO = {BTCUSD:"BTC", US100Cash:"NAS", GOLD:"ORO", EURUSD:"EUR"};
 function instrumento(cuenta, sym){ return cuenta && cuenta.instrumentos ? cuenta.instrumentos.find(i=>i.simbolo===sym) : null; }
 function digitosDe(sym){ const i = instrumento(ultimo && ultimo.cuenta, sym); return i && i.digitos!=null ? i.digitos : 2; }
+/* Un instrumento tiene UN marcador: el lado que va ganando (COMPRA o VENTA), nunca los dos a la vez.
+   Antes se mostraban las dos barras y había que compararlas mentalmente para saber qué estaba proponiendo la sala. */
+function marcador(vv, votos){
+  const umbral = (votos && votos.umbral) || 70, margen = (votos && votos.margen) || 45;
+  const compra = vv.compra || 0, venta = vv.venta || 0;
+  const lado = compra > venta ? 1 : venta > compra ? -1 : 0;
+  const favor = Math.max(compra, venta), contra = Math.min(compra, venta);
+  const falta = Math.max(umbral - favor, margen - (favor - contra), 0);
+  const sc = el("div","sc");
+
+  const fila = el("div","fila");
+  fila.append(el("span","lado "+(lado>0?"compra":lado<0?"venta":"nada"),
+                 lado>0 ? "▲ COMPRA "+favor : lado<0 ? "▼ VENTA "+favor : "— SIN SESGO"));
+  const bar = el("div","bar");
+  const f = el("i"); f.style.width = Math.min(100, favor)+"%";
+  f.style.background = lado>0 ? "var(--good)" : lado<0 ? "var(--critical)" : "rgba(156,156,156,.45)";
+  const marca = el("b"); marca.style.left = umbral+"%";
+  bar.append(f, marca);
+  bar.title = "de 100 puntos; la marca es el mínimo de "+umbral+" y además necesita "+margen+" de margen sobre el lado contrario";
+  fila.append(bar, el("span","est"+(falta ? "" : " listo"), falta ? "faltan "+falta : "✓ listo"));
+  sc.append(fila);
+
+  // tendencias del Radar: salen de sus propios votos (lado = signo de la tendencia)
+  const T = {};
+  vv.votos.forEach(x=>{ const m = /tendencia (H1|H4|D1)/.exec(x.razon || ""); if(m) T[m[1]] = x.lado; });
+  const tend = el("div","tend");
+  tend.append(el("span", null, "tendencia"));
+  ["H1","H4","D1"].forEach(k=>{
+    if(T[k] === undefined) return;
+    const v = T[k];
+    tend.append(el("span", "tf " + (v>0?"up":v<0?"dn":"fl"), k + " " + (v>0?"▲":v<0?"▼":"=")));
+  });
+  if(tend.childElementCount > 1) sc.append(tend);
+  return sc;
+}
+
 function pintarInstrumentos(cuenta, vivo){
   const cont = $("instr"); if(!cuenta || !cuenta.instrumentos) return;
   const analizando = vivo && vivo.estado==="en_curso" ? vivo.simbolo : null;
@@ -508,11 +557,7 @@ function pintarInstrumentos(cuenta, vivo){
     else ult.append(document.createTextNode("Aún sin ciclo"));
     b.append(ult);
     const vv = i.votos && i.votos.en_vivo ? i.votos.en_vivo : i.votos;
-    if(vv && vv.votos){ const sc = el("div","sc");
-      const bar = el("div","bar"); const ic=el("i"); ic.style.left="0"; ic.style.width=Math.min(50,(vv.compra||0)/2)+"%"; ic.style.background="var(--good)";
-      const iv=el("i"); iv.style.right="0"; iv.style.width=Math.min(50,(vv.venta||0)/2)+"%"; iv.style.background="var(--critical)"; bar.append(ic,iv);
-      sc.append(el("span","num","COMPRA "+(vv.compra||0)), bar, el("span","num","VENTA "+(vv.venta||0)));
-      b.append(sc); }
+    if(vv && vv.votos) b.append(marcador(vv, i.votos));
   });
 }
 
