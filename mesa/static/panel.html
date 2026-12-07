@@ -269,6 +269,8 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <span class="countdown num" id="countdown">Próximo ciclo —</span>
   <button class="btn primary" id="b-analizar" title="Corre los 6 agentes ahora. NUNCA abre órdenes.">🔎 Analizar ahora (simulacro)</button>
   <button class="btn" id="b-pausa">⏸ Pausar órdenes</button>
+  <button class="btn" type="button" onclick="probarAviso('COMPRA')" title="Muestra cómo se ve y suena una COMPRA (no abre ninguna orden)" style="color:var(--good)">Probar ▲</button>
+  <button class="btn" type="button" onclick="probarAviso('VENTA')" title="Muestra cómo se ve y suena una VENTA (no abre ninguna orden)" style="color:var(--critical)">Probar ▼</button>
   <button class="btn" id="b-sonido" type="button" title="Sonido al abrir una operación (clic para activar/desactivar; mantén Mayús y clic para probar)">🔔 Sonido</button>
   <a class="btn" href="/centro" style="text-decoration:none" title="Vista detallada: decisión, filtros y registro de actividad">📊 Centro de control</a>
 </header>
@@ -525,7 +527,7 @@ function pintarTablero(vivo, cuenta){
   const dec = vivo.decision || {};
   $("tb-estado").textContent = "Ciclo terminado · " + (dec.motivo_ejecucion || "");
   if(pintarSelloFijo()) return;           // operación recién abierta: el sello la mantiene visible
-  const firma = vivo.ciclo_id + (dec.accion||"");
+  const firma = (dec.accion||"") + (dec.accion==="COMPRA"||dec.accion==="VENTA" ? vivo.ciclo_id : "");
   s.className = "sello " + (dec.accion==="COMPRA"?"compra":dec.accion==="VENTA"?"venta":"");
   s.textContent = dec.accion || "—";
   s.append(el("small", null, dec.accion ? ("confianza " + dec.confianza + (vivo.simulacro?" · simulacro":"")) : " "));
@@ -930,7 +932,12 @@ refrescar(); setInterval(refrescar, 1000); relojes();
   const b = document.getElementById("b-sonido");
   const pintaB = ()=>{ if(b){ b.textContent = sonidoOk ? "🔔 Sonido" : "🔕 Silencio"; b.setAttribute("aria-pressed", sonidoOk); } };
   pintaB(); if(b) b.addEventListener("click", e=>{ if(e.shiftKey){ window.probarAviso(Math.random()<.5?"COMPRA":"VENTA"); } else { window.alternarSonido(); pintaB(); } });
-  window.probarAviso = function(lado){ audio(); mostrar({lado: lado||"COMPRA", simbolo:"PRUEBA", volumen:0, precio:0, hora:"--:--", ticket:"(prueba de aviso)"}); };
+  window.probarAviso = function(lado){
+    audio();
+    mostrar({lado: lado||"COMPRA", simbolo:"PRUEBA", volumen:0, precio:0, hora:"--:--", ticket:"(prueba de aviso)"});
+    document.getElementById("aviso-det").textContent = "Así se verá al abrir una operación · PRUEBA: no se abrió ninguna orden";
+    if(typeof selloFijo!=="undefined" && selloFijo){ selloFijo.sub = "prueba · no es una orden"; selloFijo.hasta = Date.now() + 20000; pintarSelloFijo(false); }
+  };
   window.alternarSonido = function(){ sonidoOk = !sonidoOk; localStorage.setItem("mesaSonido", sonidoOk?"1":"0"); audio(); return sonidoOk; };
 })();
 </script>
