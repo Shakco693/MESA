@@ -91,6 +91,7 @@ class Settings:
     llm_timeout: float = 40.0
     # Panel web local
     panel_port: int = 8777
+    miniapp_port: int = 8788          # Mini App de Telegram (solo lectura); es la que se publica por el túnel
     pausa_visual: float = 0.8         # segundos entre agentes, solo para que se vea el relevo en el panel
     # Rutas
     data_dir: Path = field(default_factory=lambda: ROOT / "data")
@@ -145,6 +146,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         llm_base_url=os.getenv("LLM_BASE_URL", "https://api.deepseek.com"),
         llm_model=os.getenv("LLM_MODEL", "deepseek-chat"),
         panel_port=_i("PANEL_PORT", 8777),
+        miniapp_port=_i("MINIAPP_PORT", 8788),
         pausa_visual=_f("PANEL_PAUSA_VISUAL", 0.8),
     )
     # Topes de seguridad: el .env no puede aflojar los límites por encima del encargo.

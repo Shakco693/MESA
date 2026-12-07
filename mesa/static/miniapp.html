@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mesa de Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Mini App de la Mesa: SOLO MIRAR. Una columna de 480 px: cabecera, caja del día, posiciones,
+   los cuatro instrumentos con su marcador y su última señal (entrada / SL / TP), y el historial.
+   Paleta de la Oficina (panel.html) con la tipografía y el aire de NEXUS. */
+:root{
+  --bg:#111214; --surface:#191919; --surface-2:#202225; --line:#2c2f34;
+  --text:#efefef; --text-2:#9c9c9c;
+  --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d; --work:#3d8bfd;
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Manrope","Segoe UI",system-ui,sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:
+    radial-gradient(120% 55% at 85% -10%, rgba(61,139,253,.14), transparent 60%),
+    radial-gradient(90% 45% at -10% 25%, rgba(251,179,21,.06), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text); font:15px/1.45 var(--f-body); min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:13px;
+  padding-block:14px 34px;
+  padding-left:max(15px,env(safe-area-inset-left,0px));padding-right:max(15px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-2)}
+.up{color:var(--good)} .dn{color:var(--critical)}
+
+/* cabecera */
+.top{display:flex;align-items:center;gap:11px}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(150deg,#243049,#171d2a);border:1px solid #2f3b55}
+.brand{flex:1;min-width:0}
+.brand b{display:block;font:700 16px/1.15 var(--f-display);letter-spacing:.04em}
+.brand span{font-size:11.5px;color:var(--text-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;
+  font-weight:700;background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--text-2);flex:none}
+.pill.on{color:var(--good);border-color:rgba(10,172,35,.4)} .pill.on i{background:var(--good);box-shadow:0 0 0 4px rgba(10,172,35,.13)}
+.pill.off{color:var(--critical);border-color:rgba(220,60,61,.4)} .pill.off i{background:var(--critical)}
+.pill.warn{color:var(--warning);border-color:rgba(251,179,21,.4)} .pill.warn i{background:var(--warning)}
+
+/* caja del día */
+.hoy{position:relative;overflow:hidden;border-radius:20px;padding:17px 17px 15px;
+  background:linear-gradient(160deg,#1d2433 0%,#161b26 55%,#12161f 100%);border:1px solid #2a3348}
+.hoy::after{content:"";position:absolute;right:-70px;top:-70px;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle,rgba(61,139,253,.16),transparent 70%)}
+.lbl{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--text-2)}
+.big{font:700 34px/1.1 var(--f-display);margin-top:3px;letter-spacing:-.01em}
+.big small{font:600 14px var(--f-body);color:var(--text-2);margin-left:5px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px;position:relative}
+.t3{background:rgba(255,255,255,.04);border-radius:11px;padding:8px 9px;min-width:0}
+.t3 b{display:block;font:600 14px var(--f-display);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* tarjetas */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.head h2{margin:0;font:600 13px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--text-2)}
+
+/* instrumento */
+.ins{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 13px;
+  display:flex;flex-direction:column;gap:9px}
+.ins.act{border-color:var(--work);box-shadow:0 0 0 1px var(--work) inset}
+.ic{display:flex;align-items:baseline;gap:8px}
+.ic b{font:700 15px var(--f-display);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic .px{font:600 17px var(--f-display)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2)}
+
+/* marcador: UN lado, no los dos */
+.mk{display:flex;align-items:center;gap:8px}
+.lado{display:inline-flex;align-items:center;gap:4px;font:700 12px var(--f-body);letter-spacing:.04em;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.lado.compra{color:var(--good);border-color:rgba(10,172,35,.5);background:rgba(10,172,35,.1)}
+.lado.venta{color:var(--critical);border-color:rgba(220,60,61,.5);background:rgba(220,60,61,.1)}
+.lado.nada{color:var(--text-2)}
+.bar{flex:1;height:7px;border-radius:4px;background:rgba(156,156,156,.17);position:relative;overflow:hidden;min-width:40px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text-2);opacity:.8}
+.falta{font-size:11px;color:var(--text-2);white-space:nowrap}
+.falta.listo{color:var(--good);font-weight:700}
+.tf{font-weight:700;font-size:11px}
+
+/* señal con entrada / SL / TP */
+.senal{border-radius:12px;padding:10px 11px;background:var(--surface-2);border-left:3px solid var(--line)}
+.senal.compra{border-left-color:var(--good)} .senal.venta{border-left-color:var(--critical)}
+.senal .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;font-size:12px}
+.senal .sh b{font:700 13px var(--f-display);letter-spacing:.04em}
+.niv{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.niv div{border-radius:9px;padding:6px 8px;background:rgba(255,255,255,.035);min-width:0}
+.niv s{display:block;text-decoration:none;font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--text-2)}
+.niv em{display:block;font:600 14px var(--f-display);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.niv .e em{color:var(--text)} .niv .s em{color:var(--critical)} .niv .t em{color:var(--good)}
+.nota{font-size:11.5px;color:var(--text-2);margin-top:7px}
+
+/* posiciones */
+.p{border-radius:12px;background:var(--surface-2);padding:10px 11px;display:grid;
+  grid-template-columns:1fr auto;gap:5px 10px;align-items:center}
+.p+.p{margin-top:8px}
+.tag{display:inline-block;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;margin-right:6px;letter-spacing:.07em}
+.tag.COMPRA{background:rgba(10,172,35,.16);color:var(--good)} .tag.VENTA{background:rgba(220,60,61,.16);color:var(--critical)}
+.p .pl{font:700 16px var(--f-display);text-align:right}
+.p .sub{grid-column:1/-1;font-size:11.5px;color:var(--text-2)}
+
+/* historial */
+.h{display:flex;gap:9px;align-items:baseline;font-size:12.5px;padding:7px 0;border-top:1px solid var(--line)}
+.h:first-child{border-top:0}
+.h .w{flex:1;min-width:0;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h b{font-weight:700}
+
+.aviso{border-radius:14px;padding:14px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;color:var(--text-2)}
+.aviso b{color:var(--text);font-family:var(--f-display)}
+.pie{text-align:center;font-size:11px;color:var(--text-2);padding-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="mark">🏦</div>
+    <div class="brand"><b>MESA DE TRADING</b><span id="sub">cargando…</span></div>
+    <span class="pill" id="estado"><i></i><span>…</span></span>
+  </div>
+  <div id="cuerpo"></div>
+  <div class="pie" id="pie">solo lectura · esta app no abre ni cierra operaciones</div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if(tg){ try{ tg.ready(); tg.expand(); }catch(e){} }
+
+const $ = id => document.getElementById(id);
+const el = (t,c,x)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
+const num = (v,d=2)=> (v==null||v==="") ? "—" : Number(v).toLocaleString("es-SV",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn = v => (v>0?"+":"") + num(v,2);
+const hora = t => { if(!t) return "—"; const d=new Date(t); return isNaN(d)? String(t).slice(11,16)
+                    : d.toLocaleTimeString("es-SV",{hour:"2-digit",minute:"2-digit"}); };
+const FLECHA = v => v>0 ? "▲" : v<0 ? "▼" : "=";
+
+async function cargar(){
+  const r = await fetch("/api/miniapp", {cache:"no-store",
+            headers:{"X-Tg-Init": (tg && tg.initData) || ""}});
+  if(r.status === 403) throw new Error("no-autorizado");
+  if(!r.ok) throw new Error("error " + r.status);
+  return r.json();
+}
+
+function cabecera(d){
+  const s = d.servicio, p = $("estado");
+  const pausado = s.pausado, vivo = s.vivo;
+  p.className = "pill " + (!vivo ? "off" : pausado ? "warn" : "on");
+  p.textContent = ""; p.append(el("i"), el("span", null,
+    !vivo ? "sin latido" : pausado ? "en pausa" : "en línea"));
+  $("sub").textContent = [s.modo ? s.modo.toUpperCase() : "—", s.demo ? "cuenta DEMO" : "cuenta REAL",
+                          s.ciclo || ""].filter(Boolean).join(" · ");
+}
+
+function cajaDia(d){
+  const c = d.cuenta, box = el("div","hoy");
+  const pnl = c.pnl_hoy;
+  box.append(el("div","lbl","Resultado de hoy"));
+  const b = el("div","big " + (pnl>0?"up":pnl<0?"dn":""));
+  b.append(document.createTextNode(sgn(pnl)), el("small",null, c.moneda || "USD"));
+  box.append(b);
+  const tres = el("div","tres");
+  const t3 = (lbl, val, cls) => { const x = el("div","t3"); x.append(el("div","lbl",lbl), el("b",cls||null,val)); return x; };
+  tres.append(t3("Cerrado", sgn(c.realizado_hoy), c.realizado_hoy>0?"up":c.realizado_hoy<0?"dn":null),
+              t3("Abierto", sgn(c.flotante_hoy), c.flotante_hoy>0?"up":c.flotante_hoy<0?"dn":null),
+              t3("Operaciones", (c.ops_hoy ?? "—") + "/" + (c.max_ops_dia ?? "—")));
+  box.append(tres);
+  const pie = el("div","row"); pie.style.marginTop = "11px"; pie.style.position = "relative";
+  pie.append(el("span",null,"Saldo " + num(c.balance) + " · valor " + num(c.equity)));
+  box.append(pie);
+  return box;
+}
+
+function posiciones(d){
+  const card = el("div","card"), h = el("div","head");
+  h.append(el("h2",null,"Posiciones abiertas"), el("span","muted", String(d.posiciones.length)));
+  card.append(h);
+  if(!d.posiciones.length){ card.append(el("div","muted","Ninguna abierta ahora mismo.")); return card; }
+  d.posiciones.forEach(p=>{
+    const dg = p.simbolo === "EURUSD" ? 5 : 2;
+    const box = el("div","p");
+    const izq = el("div");
+    izq.append(el("span","tag "+p.lado,p.lado), el("b",null,p.simbolo),
+               el("span","muted"," · " + p.volumen + " lotes"));
+    box.append(izq, el("div","pl " + (p.pnl>0?"up":p.pnl<0?"dn":""), sgn(p.pnl)));
+    box.append(el("div","sub","entrada " + num(p.precio,dg) + " · SL " + num(p.sl,dg) + " · TP " + num(p.tp,dg)));
+    card.append(box);
+  });
+  return card;
+}
+
+function marcador(m){
+  if(!m) return null;
+  const wrap = el("div","mk");
+  wrap.append(el("span","lado " + (m.lado>0?"compra":m.lado<0?"venta":"nada"),
+                 m.lado>0 ? "▲ COMPRA " + m.puntos : m.lado<0 ? "▼ VENTA " + m.puntos : "— SIN SESGO"));
+  const bar = el("div","bar"), f = el("i"), u = el("u");
+  f.style.width = Math.min(100, m.puntos) + "%";
+  f.style.background = m.lado>0 ? "var(--good)" : m.lado<0 ? "var(--critical)" : "rgba(156,156,156,.45)";
+  u.style.left = m.umbral + "%";
+  bar.append(f,u);
+  wrap.append(bar, el("span","falta" + (m.faltan ? "" : " listo"), m.faltan ? "faltan " + m.faltan : "✓ listo"));
+  return wrap;
+}
+
+function tendencias(m){
+  if(!m || !m.tendencias) return null;
+  const ks = ["H1","H4","D1"].filter(k => m.tendencias[k] !== undefined);
+  if(!ks.length) return null;
+  const r = el("div","row");
+  r.append(el("span",null,"tendencia"));
+  ks.forEach(k=>{ const v = m.tendencias[k];
+    r.append(el("span","tf " + (v>0?"up":v<0?"dn":"muted"), k + " " + FLECHA(v))); });
+  return r;
+}
+
+function senal(s, dg){
+  if(!s || !s.accion) return null;
+  const compra = s.accion === "COMPRA";
+  const box = el("div","senal " + (compra?"compra":"venta"));
+  const sh = el("div","sh");
+  sh.append(el("b", compra?"up":"dn", (compra?"▲ ":"▼ ") + s.accion),
+            el("span","muted", "confianza " + (s.confianza ?? "—") + " · " + hora(s.t)));
+  box.append(sh);
+  const niv = el("div","niv");
+  const c = (cls, lbl, v) => { const x = el("div",cls); x.append(el("s",null,lbl), el("em",null,num(v,dg))); return x; };
+  niv.append(c("e","Entrada",s.entrada), c("s","Stop loss",s.sl), c("t","Take profit",s.tp));
+  box.append(niv);
+  const estado = s.ejecutada ? "✅ orden abierta" : "no se abrió — " + (s.motivo || "—");
+  box.append(el("div","nota", estado + (s.rr ? " · R:R " + s.rr : "")));
+  return box;
+}
+
+function instrumento(i, analizando){
+  const dg = i.digitos ?? 2;
+  const card = el("div","ins" + (analizando === i.simbolo ? " act" : ""));
+  const ic = el("div","ic");
+  ic.append(el("b",null,i.nombre), el("span","px num", num(i.precio, dg)));
+  card.append(ic);
+  const r1 = el("div","row");
+  r1.append(el("span", i.abierto ? "up" : "muted", i.abierto ? "● abierto" : "○ cerrado"),
+            el("span",null,(i.estrategia || "—") + " " + (i.estado_estrategia || "")),
+            el("span",null,"ops " + (i.ops_hoy ?? 0)));
+  if(i.posiciones) r1.append(el("span", i.pnl>0?"up":"dn", i.posiciones + " abierta " + sgn(i.pnl)));
+  card.append(r1);
+  const m = marcador(i.marcador); if(m) card.append(m);
+  const t = tendencias(i.marcador); if(t) card.append(t);
+  const s = senal(i.senal, dg); if(s) card.append(s);
+  else card.append(el("div","muted","Todavía sin señal de COMPRA o VENTA."));
+  return card;
+}
+
+function historial(d){
+  const card = el("div","card"), h = el("div","head");
+  h.append(el("h2",null,"Últimas señales"));
+  card.append(h);
+  if(!d.decisiones.length){ card.append(el("div","muted","Sin señales registradas.")); return card; }
+  d.decisiones.forEach(x=>{
+    const compra = x.accion === "COMPRA", ej = String(x.ejecutada).toLowerCase() === "true";
+    const f = el("div","h");
+    f.append(el("span","muted num", hora(x.ts_local)),
+             el("b", compra?"up":"dn", (compra?"▲":"▼") + " " + x.simbolo),
+             el("span","w", (ej ? "abierta · " : "") + (x.motivo_ejecucion || x.motivo || "")));
+    card.append(f);
+  });
+  return card;
+}
+
+function pintar(d){
+  cabecera(d);
+  const c = $("cuerpo"); c.textContent = "";
+  c.style.display = "flex"; c.style.flexDirection = "column"; c.style.gap = "13px";
+  c.append(cajaDia(d), posiciones(d));
+  const h = el("div","head"); h.append(el("h2",null,"Instrumentos"),
+    el("span","muted", d.servicio.analizando ? "analizando " + d.servicio.analizando : ""));
+  c.append(h);
+  d.instrumentos.forEach(i => c.append(instrumento(i, d.servicio.analizando)));
+  c.append(historial(d));
+  const s = d.servicio;
+  $("pie").textContent = "solo lectura · esta app no abre ni cierra operaciones · datos de hace "
+    + (s.latido_seg == null ? "—" : s.latido_seg + " s");
+}
+
+function error(msg, detalle){
+  $("estado").className = "pill off";
+  $("estado").textContent = ""; $("estado").append(el("i"), el("span",null,"sin datos"));
+  const c = $("cuerpo"); c.textContent = "";
+  const a = el("div","aviso");
+  a.append(el("b",null,msg), el("div",null,detalle));
+  c.append(a);
+}
+
+async function tic(){
+  try{
+    pintar(await cargar());
+  }catch(e){
+    if(String(e.message) === "no-autorizado")
+      error("Abre la Mesa desde Telegram", "Esta página solo muestra datos cuando se abre con el botón de tu chat: " +
+            "así Telegram firma quién eres y el servidor puede comprobarlo.");
+    else
+      error("No pude leer el estado", "¿Está encendida la Mesa en la computadora? (" + e.message + ")");
+  }
+}
+tic();
+setInterval(tic, 10000);
+</script>
+</body>
+</html>

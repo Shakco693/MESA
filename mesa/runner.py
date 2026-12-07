@@ -864,7 +864,9 @@ def servicio(s) -> None:
     ultima_instancia = 0.0      # revisión de doble instancia: la 1.ª, al arrancar
     recortar_eventos(s.data_dir / "eventos.jsonl")
     from .panel import iniciar_en_hilo, tomar_orden
+    from .miniapp import iniciar_en_hilo as iniciar_miniapp
     iniciar_en_hilo(s.data_dir, s.log_dir, s.panel_port)
+    iniciar_miniapp(s.data_dir, s.tg_token, s.tg_chat_id, s.miniapp_port)
     hechos: tuple[str, set] = ("", set())      # (hora, instrumentos ya analizados en esa hora)
     cada = texto_ciclo(s)
     horario = "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59"

@@ -1,4 +1,4 @@
-"""CLI:  python -m mesa {servicio|ciclo|estado|test-telegram|prueba-demo|panel}"""
+"""CLI:  python -m mesa {servicio|ciclo|estado|test-telegram|prueba-demo|panel|miniapp}"""
 from __future__ import annotations
 
 import argparse
@@ -64,7 +64,8 @@ def prueba_demo(s, mt: MT5, tg: Telegram, est: Estado) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mesa")
-    ap.add_argument("cmd", choices=["servicio", "ciclo", "estado", "test-telegram", "prueba-demo", "panel"])
+    ap.add_argument("cmd", choices=["servicio", "ciclo", "estado", "test-telegram", "prueba-demo", "panel",
+                                    "miniapp"])
     a = ap.parse_args(argv)
     s = load_settings()
     configurar_logs(s.log_dir)
@@ -81,6 +82,31 @@ def main(argv=None) -> int:
             srv.serve_forever()
         except KeyboardInterrupt:
             pass
+        return 0
+    if a.cmd == "miniapp":
+        # publica la Mini App (solo lectura) que ya sirve el servicio y pone el botón en el chat
+        from .config import ROOT
+        from .miniapp import crear_servidor
+        from .tunel import abrir
+        import urllib.error
+        import urllib.request as _ur
+        try:
+            _ur.urlopen(f"http://127.0.0.1:{s.miniapp_port}/app", timeout=3).read(1)
+            propio = None
+            print(f"Mini App ya servida por el servicio en el puerto {s.miniapp_port}.")
+        except (urllib.error.URLError, OSError):
+            propio = crear_servidor(s.data_dir, s.tg_token, s.tg_chat_id, port=s.miniapp_port)
+            import threading as _th
+            _th.Thread(target=propio.serve_forever, daemon=True).start()
+            print(f"El servicio no estaba sirviendo la Mini App: la levanto yo en el puerto {s.miniapp_port}.")
+        print(f"Local: http://127.0.0.1:{s.miniapp_port}/app   (abriendo el túnel…)")
+        proc = abrir(ROOT, s.miniapp_port, s.tg_token, s.tg_chat_id)
+        if proc is None:
+            return 1
+        try:
+            proc.wait()
+        except KeyboardInterrupt:
+            proc.terminate()
         return 0
     if a.cmd == "test-telegram":
         mid = tg.enviar("🏦 Mesa BTC: prueba de conexión con Telegram ✅")
