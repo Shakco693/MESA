@@ -1,4 +1,4 @@
-"""Política de cartera QUANT MASTER: 2 posiciones globales, 6 ops/día, 3 pérdidas seguidas, riesgo abierto 0,50 %."""
+"""Política de cartera QUANT MASTER: 6 posiciones globales, 12 ops/día, 3 pérdidas seguidas, riesgo abierto 1,50 %."""
 import itertools
 from types import SimpleNamespace
 
@@ -16,18 +16,20 @@ def ctx(**kw):
 def test_limites_cartera_bloquean():
     lim = Limites()
     assert puede_operar(ctx(), lim)[0]
-    assert "2 posiciones" in puede_operar(ctx(posiciones_globales=2), lim)[1]
-    assert "6 operaciones" in puede_operar(ctx(ops_hoy_global=6), lim)[1]
+    assert puede_operar(ctx(posiciones_globales=5), lim)[0]        # la cartera admite 6 posiciones a la vez
+    assert "6 posiciones" in puede_operar(ctx(posiciones_globales=6), lim)[1]
+    assert puede_operar(ctx(ops_hoy_global=11), lim)[0]
+    assert "12 operaciones" in puede_operar(ctx(ops_hoy_global=12), lim)[1]
     assert "pérdidas seguidas" in puede_operar(ctx(perdidas_seguidas_hoy=3), lim)[1]
-    # 0,50 % de 10 000 = 50 USD
-    assert puede_operar(ctx(riesgo_abierto_usd=25.0, riesgo_nuevo_usd=25.0), lim)[0]
-    assert "riesgo abierto" in puede_operar(ctx(riesgo_abierto_usd=25.0, riesgo_nuevo_usd=25.01), lim)[1]
+    # 1,50 % de 10 000 = 150 USD
+    assert puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.0), lim)[0]
+    assert "riesgo abierto" in puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.01), lim)[1]
     assert not puede_operar(ctx(riesgo_abierto_usd=float("inf")), lim)[0]
 
 
 def test_filtros_cartera_coinciden_con_motor():
-    var = dict(posiciones_globales=[1, 2], ops_hoy_global=[5, 6], perdidas_seguidas_hoy=[2, 3],
-               riesgo_abierto_usd=[0.0, 30.0], riesgo_nuevo_usd=[20.0, 25.0])
+    var = dict(posiciones_globales=[5, 6], ops_hoy_global=[11, 12], perdidas_seguidas_hoy=[2, 3],
+               riesgo_abierto_usd=[0.0, 130.0], riesgo_nuevo_usd=[20.0, 25.0])
     for combo in itertools.product(*var.values()):
         c = ctx(**dict(zip(var, combo)))
         assert all(f["ok"] for f in evaluar_filtros(c)) == puede_operar(c)[0]

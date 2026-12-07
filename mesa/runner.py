@@ -26,9 +26,12 @@ PARAMS = Params()      # variante E (ver README: ventaja NO demostrada)
 
 
 def limites(s, max_spread: float | None = None) -> Limites:
-    """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario es global."""
+    """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario y los *_global, de cartera."""
     return Limites(s.min_confianza, s.max_spread_usd if max_spread is None else max_spread, s.max_posiciones,
-                   s.max_ops_dia, s.stop_diario_pct)
+                   s.max_ops_dia, s.stop_diario_pct,
+                   max_posiciones_global=getattr(s, "max_posiciones_global", 6),
+                   max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
+                   max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50))
 
 
 def tope_spread(s, sym: str) -> float:

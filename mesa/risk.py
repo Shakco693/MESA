@@ -49,10 +49,10 @@ class Limites:
     max_posiciones: int = 1
     max_ops_dia: int = 3
     stop_diario_pct: float = 1.0
-    max_posiciones_global: int = 2
-    max_ops_dia_global: int = 6
+    max_posiciones_global: int = 6
+    max_ops_dia_global: int = 12
     max_perdidas_seguidas: int = 3
-    max_riesgo_abierto_pct: float = 0.50
+    max_riesgo_abierto_pct: float = 1.50
 
 
 def riesgo_abierto_excedido(c: "Contexto", lim: "Limites") -> bool:

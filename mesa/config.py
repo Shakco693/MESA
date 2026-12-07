@@ -45,6 +45,10 @@ class Settings:
     riesgo_pct: float = 0.25          # % del balance por operación
     max_posiciones: int = 1           # POR instrumento
     max_ops_dia: int = 3              # POR instrumento
+    # Cartera (GLOBAL, todos los instrumentos con nuestro magic)
+    max_posiciones_global: int = 6    # posiciones abiertas a la vez en toda la cartera
+    max_ops_dia_global: int = 12      # operaciones abiertas hoy en toda la cartera
+    max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     min_rr: float = 1.5
     # Horario (hora El Salvador)
@@ -94,6 +98,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
         riesgo_pct=_f("RIESGO_PCT", 0.25),
         max_posiciones=_i("MAX_POSICIONES", 1),
         max_ops_dia=_i("MAX_OPS_DIA", 3),
+        max_posiciones_global=_i("MAX_POSICIONES_GLOBAL", 6),
+        max_ops_dia_global=_i("MAX_OPS_DIA_GLOBAL", 12),
+        max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", 1.50),
         stop_diario_pct=_f("STOP_DIARIO_PCT", 0.75),
         min_rr=_f("MIN_RR", 1.5),
         hora_inicio=_i("HORA_INICIO", 7),
@@ -118,6 +125,10 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.riesgo_pct = min(s.riesgo_pct, 0.25)
     s.max_posiciones = min(s.max_posiciones, 1)
     s.max_ops_dia = min(s.max_ops_dia, 3)
+    # Cartera: el .env puede APRETAR estos topes, nunca aflojarlos por encima del encargo (6 posiciones / 12 ops / 1,50 %)
+    s.max_posiciones_global = max(1, min(s.max_posiciones_global, 6))
+    s.max_ops_dia_global = max(1, min(s.max_ops_dia_global, 12))
+    s.max_riesgo_abierto_pct = min(s.max_riesgo_abierto_pct, 1.50)
     s.stop_diario_pct = min(s.stop_diario_pct, 0.75)   # política de cartera QUANT MASTER
     s.max_spread_usd = min(s.max_spread_usd, 80.0)
     s.min_confianza = max(s.min_confianza, 70)
