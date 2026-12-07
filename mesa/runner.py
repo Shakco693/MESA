@@ -26,16 +26,46 @@ log = logging.getLogger("mesa.runner")
 PARAMS = Params()      # variante E (ver README: ventaja NO demostrada)
 
 
-def limites(s, max_spread: float | None = None) -> Limites:
+def umbral_consenso(s, sym: str) -> int:
+    """Puntos a favor que necesita el consenso en `sym` (config.Settings.umbral_consenso; 70 si no aplica)."""
+    f = getattr(s, "umbral_consenso", None)
+    return int(f(sym)) if callable(f) else consenso.UMBRAL
+
+
+def margen_consenso(s, sym: str) -> int:
+    """Margen (a favor − en contra) que necesita el consenso en `sym` (45 si no aplica)."""
+    f = getattr(s, "margen_consenso", None)
+    return int(f(sym)) if callable(f) else consenso.MARGEN
+
+
+def min_confianza_de(s, sym: str | None) -> int:
+    """Confianza mínima del filtro de riesgo para `sym`: su umbral de consenso si lo tiene propio, si no la
+    MIN_CONFIANZA global. BTCUSD nunca tiene umbral propio, así que siempre va con la global."""
+    f = getattr(s, "min_confianza_de", None)
+    return int(f(sym)) if (sym is not None and callable(f)) else int(s.min_confianza)
+
+
+def limites(s, max_spread: float | None = None, simbolo: str | None = None) -> Limites:
     """Límites duros. max_posiciones y max_ops_dia son POR instrumento; el stop diario y los *_global, de cartera.
 
+    `simbolo`: si el instrumento tiene umbral de consenso propio (demo, nunca BTCUSD), ese umbral es su
+    confianza mínima; sin `simbolo` manda la MIN_CONFIANZA global, como siempre.
     En MODO=demo un 0 en cualquiera de los topes de CANTIDAD significa «sin límite» (ver risk.sin_tope)."""
-    return Limites(s.min_confianza, s.max_spread_usd if max_spread is None else max_spread, s.max_posiciones,
+    return Limites(min_confianza_de(s, simbolo),
+                   s.max_spread_usd if max_spread is None else max_spread, s.max_posiciones,
                    s.max_ops_dia, s.stop_diario_pct,
                    max_posiciones_global=getattr(s, "max_posiciones_global", 6),
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
                    max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
                    max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50))
+
+
+def texto_umbrales_consenso(s) -> str:
+    """«BTCUSD 70/45, GOLD 60/40, ...»: umbral/margen del consenso de cada instrumento, para el log y el panel."""
+    f = getattr(s, "texto_umbrales_consenso", None)
+    if callable(f):
+        return f()
+    return ", ".join(f"{x} {umbral_consenso(s, x)}/{margen_consenso(s, x)}" for x in getattr(s, "simbolos", []))
 
 
 def limites_pa(lim: Limites, modo: str) -> Limites:
@@ -260,12 +290,13 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     except Exception as e:
                         log.warning("PA gestión falló: %s", e)
                 prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
-            cons_info = {"activo": consenso_activo(s), "umbral": consenso.UMBRAL, "margen": consenso.MARGEN,
+            u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
+            cons_info = {"activo": consenso_activo(s), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
                                     "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
             if True:                            # los agentes SIEMPRE puntúan (para el panel); operar sigue exigiendo consenso_activo
                 vs0 = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
-                lado0, fav0, con0 = consenso.puntuar(vs0)
+                lado0, fav0, con0 = consenso.puntuar(vs0, u_cons, m_cons)
                 comp = sum(x.puntos for x in vs0 if x.lado > 0)
                 vent = sum(x.puntos for x in vs0 if x.lado < 0)
                 cons_info.update(compra=comp, venta=vent, lado=lado0, favor=fav0, contra=con0,
@@ -287,8 +318,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)
                 horas = (ahora - datetime.fromisoformat(ult)).total_seconds() / 3600 if ult else None
                 pc = consenso.proponer(r, g, vs, horas, espera_h=getattr(s, "espera_consenso_horas", consenso.ESPERA_H),
-                                       sym=sym)
-                fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs)[1:])
+                                       sym=sym, umbral=u_cons, margen=m_cons)
+                fila["consenso"] = "{}/{}".format(*consenso.puntuar(vs, u_cons, m_cons)[1:])
                 cons_info["motivo"] = pc.motivos[0]
                 if pc.accion != "ESPERAR":
                     prop, origen, gatillo = pc, consenso.FAMILIA, "consenso de agentes (experimental)"
@@ -363,7 +394,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
                                perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
                                riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd)
-                lim = limites(s, cap)
+                lim = limites(s, cap, sym)
                 if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
                     lim = limites_pa(lim, s.modo)
                 # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
@@ -442,11 +473,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
             b["resumen"] = f"{dec.accion} · confianza {dec.confianza}" + (f" · {ejecucion}" if ejecucion != "—" else "")
-            b["lineas"] = [f"Confianza reglas {dec.confianza_det} → final {dec.confianza} (mín. {s.min_confianza})",
+            b["lineas"] = [f"Confianza reglas {dec.confianza_det} → final {dec.confianza} (mín. {min_confianza_de(s, sym)})",
                            f"LLM: {dec.llm}", f"Modo {s.modo}{' (PAUSADO)' if est['pausado'] else ''}"
                            + (" · SIMULACRO" if simulacro else "")]
             b["datos"] = {"accion": dec.accion, "confianza": dec.confianza, "confianza_det": dec.confianza_det,
-                          "min_confianza": s.min_confianza, "llm": dec.llm, "motivo": dec.motivo,
+                          "min_confianza": min_confianza_de(s, sym), "llm": dec.llm, "motivo": dec.motivo,
                           "vetos": list(dec.vetos), "entrada": round(dec.entrada, dg), "sl": round(dec.sl, dg),
                           "tp": round(dec.tp, dg), "rr": dec.rr, "simbolo": sym, "ejecucion": ejecucion, "simulacro": simulacro,
                           "pausado": bool(est["pausado"])}
@@ -713,7 +744,11 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
          # el panel escribe «sin límite» en vez del número cuando el tope está desactivado (demo, 0)
          "sin_limite_ops": sin_tope(s.max_ops_dia, s.modo),
          "sin_limite_posiciones": sin_tope(s.max_posiciones, s.modo),
-         "stop_diario_texto": texto_tope(s.stop_diario_pct, s.modo, "%"), "limites_texto": texto_limites(s)}
+         "stop_diario_texto": texto_tope(s.stop_diario_pct, s.modo, "%"), "limites_texto": texto_limites(s),
+         # umbral/margen del consenso de cada instrumento (el panel pinta el del que esté mirando)
+         "umbral_consenso": {x: [umbral_consenso(s, x), margen_consenso(s, x)] for x in s.simbolos},
+         "min_confianza_simbolo": {x: min_confianza_de(s, x) for x in s.simbolos},
+         "umbrales_consenso_texto": texto_umbrales_consenso(s)}
     if mt is None:
         return d
     try:
@@ -876,6 +911,7 @@ def servicio(s) -> None:
                      for x in s.simbolos)
     topes = texto_limites(s)
     log.info("Límites de cantidad: %s", topes)
+    log.info("Umbral consenso por instrumento: %s", texto_umbrales_consenso(s))
     tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
               f"Análisis {cada}, {horario} (El Salvador).\nLímites: {topes}."
               + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))

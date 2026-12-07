@@ -30,8 +30,21 @@ estrategias sin que la mesa se quede sin cupo). Claves del `.env`: `MAX_POSICION
 `MAX_POSICIONES_GLOBAL`, `MAX_OPS_DIA_GLOBAL`, `MAX_PERDIDAS_SEGUIDAS`, `STOP_DIARIO_PCT`,
 `MAX_RIESGO_ABIERTO_PCT` y `ESPERA_CONSENSO_HORAS`. En `MODO=real` no cambia nada: valen los topes de siempre y
 un 0 **no** significa «sin límite». Lo que no depende del modo: riesgo 0,25 % por operación, SL/TP, spread,
-`MIN_RR`, `MIN_CONFIANZA`, el umbral del consenso y la regla anti-entrada tardía. Sin topes, lo que impide
+`MIN_RR` y la regla anti-entrada tardía. Sin topes, lo que impide
 duplicar una posición es la firma de la señal: **una señal = una operación** (`mesa/senal.py`).
+
+**Umbral del consenso por instrumento.** Por defecto el consenso pide 70 puntos a favor (de 100) y 45 de
+margen sobre el lado contrario. Cada instrumento puede llevar el suyo con `UMBRAL_CONSENSO_<SIMBOLO>` y
+`MARGEN_CONSENSO_<SIMBOLO>` en el `.env` (p. ej. `UMBRAL_CONSENSO_GOLD=60`, `MARGEN_CONSENSO_GOLD=40`). El
+umbral del instrumento es además su **confianza mínima** en el filtro de riesgo, para que el Jefe no tumbe
+con «confianza 60 < 70» una propuesta que el consenso ya aprobó. Condiciones:
+
+- solo en `MODO=demo`; en `real` y `solo_senales` se ignoran y todos van con 70/45;
+- suelo duro: umbral ≥ 50 y margen ≥ 25 (subirlos sí se puede, aprieta);
+- **Bitcoin no tiene ajuste**: `UMBRAL_CONSENSO_BTCUSD` se ignora siempre. `BTCUSD` va con 70/45 y con
+  `MIN_CONFIANZA` global, igual que antes.
+
+Al arrancar, el log deja la línea `Umbral consenso por instrumento: BTCUSD 70/45, GOLD 60/40, ...`.
 
 **Modos** (`MODO` en `.env`):
 - `solo_senales` (por defecto): analiza y avisa, nunca opera.
@@ -96,7 +109,7 @@ Mientras el servicio corre, abre **http://127.0.0.1:8777**, o haz doble clic en 
 - **Pausar / Reanudar órdenes:** los agentes siguen analizando, pero no se abre ninguna orden.
 - Debajo de la sala:
   - cuenta y KPIs;
-  - medidor de confianza con el umbral de 70;
+  - medidor de confianza con el umbral del instrumento (70 salvo que lleve el suyo);
   - posiciones propias;
   - historial de decisiones;
   - log en vivo.

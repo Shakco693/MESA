@@ -83,28 +83,37 @@ def votos(r: Radar, g: Graficos, sesgo_noticias: float | None, fng: int | None, 
     return v
 
 
-def puntuar(vs: list[Voto]) -> tuple[int, int, int]:
-    """(lado, puntos a favor, puntos en contra). Lado 0 si no hay consenso."""
+def puntuar(vs: list[Voto], umbral: int | None = None, margen: int | None = None) -> tuple[int, int, int]:
+    """(lado, puntos a favor, puntos en contra). Lado 0 si no hay consenso.
+
+    `umbral`/`margen`: los de ESTE instrumento (config.Settings.umbral_consenso/margen_consenso).
+    None = los globales UMBRAL/MARGEN, que son los que usa BTCUSD siempre."""
+    u = UMBRAL if umbral is None else int(umbral)
+    m = MARGEN if margen is None else int(margen)
     comp = sum(x.puntos for x in vs if x.lado > 0)
     vent = sum(x.puntos for x in vs if x.lado < 0)
     lado = 1 if comp > vent else -1 if vent > comp else 0
     favor, contra = (comp, vent) if lado > 0 else (vent, comp)
-    if lado == 0 or favor < UMBRAL or favor - contra < MARGEN:
+    if lado == 0 or favor < u or favor - contra < m:
         return 0, favor, contra
     return lado, favor, contra
 
 
 def proponer(r: Radar, g: Graficos, vs: list[Voto], horas_desde_ultima: float | None,
-             espera_h: float | None = None, sym: str | None = None) -> Propuesta:
+             espera_h: float | None = None, sym: str | None = None,
+             umbral: int | None = None, margen: int | None = None) -> Propuesta:
     """`espera_h`: horas entre entradas de consenso del mismo instrumento (ESPERA_CONSENSO_HORAS).
-    0 = sin espera (por defecto en demo); None = la de siempre (ESPERA_H)."""
+    0 = sin espera (por defecto en demo); None = la de siempre (ESPERA_H).
+    `umbral`/`margen`: los de ESTE instrumento; None = los globales (70/45)."""
     espera_h = ESPERA_H if espera_h is None else float(espera_h)
-    lado, favor, contra = puntuar(vs)
+    u = UMBRAL if umbral is None else int(umbral)
+    m = MARGEN if margen is None else int(margen)
+    lado, favor, contra = puntuar(vs, u, m)
     resumen = [f"{x.agente}: {'COMPRA' if x.lado > 0 else 'VENTA' if x.lado < 0 else '—'} ({x.puntos}) {x.razon}" for x in vs]
     if lado == 0:
-        falta = max(UMBRAL - favor, MARGEN - (favor - contra), 0)
+        falta = max(u - favor, m - (favor - contra), 0)
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
-            f"consenso insuficiente: {favor} a favor / {contra} en contra (necesita ≥ {UMBRAL} y margen ≥ {MARGEN}; faltan {falta})"]
+            f"consenso insuficiente: {favor} a favor / {contra} en contra (necesita ≥ {u} y margen ≥ {m}; faltan {falta})"]
             + resumen)
     if espera_h > 0 and horas_desde_ultima is not None and horas_desde_ultima < espera_h:
         return Propuesta("ESPERAR", confianza=0, radar=r, graficos=g, motivos=[
