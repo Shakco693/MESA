@@ -12,7 +12,7 @@ from .bitacora import Bitacora, escribir_json, recortar_eventos
 from .boss import Decision, decidir
 from .config import NOMBRE
 from .journal import Estado, registrar
-from .mt5_client import MT5, MT5Error
+from .mt5_client import MT5, MT5Error, TZ_SERVER
 from .risk import Contexto, Limites, lotes, puede_operar
 from . import estrategia_f2 as f2
 from . import consenso
@@ -273,6 +273,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if not simulacro:
                 _anotar_votos(est, sym, cons_info, estrategia_aplica=(origen not in (consenso.FAMILIA,) and prop.accion != "ESPERAR"))
             hubo = prop.accion != "ESPERAR"
+            accion_prop = prop.accion          # el lado propuesto: los vetos del Escéptico lo pasan a ESPERAR
             prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto,
                              veto_tendencia=origen not in ("F2", consenso.FAMILIA))
             if origen == consenso.FAMILIA:
@@ -400,6 +401,18 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
                 b["estado_final"] = "alerta"
                 b["tipo_alerta"], b["causa"] = "senal", f"{dec.accion} {sym}: {ejecucion}"
+            elif hubo:
+                # hubo señal y algo la tumbó (spread, tendencia, R:R, noticia, LLM, confianza). También gasta
+                # su turno: si no, al levantarse el veto volvería a verse como nueva y entraría tarde.
+                sen = _senal_de(origen, sym, accion_prop, h1, e2 if origen == "F2" else None, fila, r)
+                ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
+                fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
+                vetos = "; ".join(dec.vetos) or dec.motivo[:80] or "sin confianza"
+                if not simulacro:
+                    sn.quemar(est, sym, f"vetada al nacer: {vetos}")
+                fila["motivo_ejecucion"] = (ver.motivo if not ver.ok else
+                                            f"descartada: tarde (edad {ver.edad_min:.1f} min / "
+                                            f"movimiento {ver.mov_atr:+.2f} ATR) — vetada al nacer: {vetos}")
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
             b["resumen"] = f"{dec.accion} · confianza {dec.confianza}" + (f" · {ejecucion}" if ejecucion != "—" else "")
@@ -446,19 +459,34 @@ def _anotar_en_csv(s, sym: str, fila: dict, ahora: datetime, simulacro: bool) ->
     return True
 
 
+def _utc(ts, mas: timedelta | None = None) -> datetime:
+    """Marca de tiempo de una VELA pasada a UTC. El índice de `mt.velas()` viene en hora de SERVIDOR naive
+    (Europe/Athens, UTC+2/+3): tomarlo por UTC restaba 2-3 h a la edad de la señal y dejaba la ventana de F2
+    abierta 3-4 h en vez de 1. El desplazamiento se suma YA en UTC, que evita las horas ambiguas del cambio."""
+    t = ts.to_pydatetime() if hasattr(ts, "to_pydatetime") else ts
+    srv = datetime(t.year, t.month, t.day, t.hour, t.minute, t.second, tzinfo=TZ_SERVER)
+    u = datetime.fromtimestamp(srv.timestamp(), tz=timezone.utc)
+    return u + mas if mas else u
+
+
 def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.Senal:
     """Identidad y reloj de la señal según su familia (ver mesa/senal.py).
 
-    PA: el patrón y su vela M15, con el ATR14 M15. F2: el día cerrado, con el ATR22 D1, y la edad se cuenta
-    desde el cierre de ese día (no desde que la vimos). Consenso y legado: la vela H1 cerrada, con el ATR H1."""
-    if origen == "PA":
+    Todas se fechan por SU VELA, no por el primer ciclo que las vio: así ni un veto que dura media hora ni un
+    reinicio del servicio resucitan una señal vieja con edad 0.
+      PA:       la vela M5 que confirmó (se entra en la siguiente, no más tarde), ATR14 M15;
+      F2:       el cierre del día, ATR22 D1;
+      consenso: el cierre de la vela H1, ATR H1."""
+    if origen == "PA" and fila.get("pa_confirm"):
         return sn.Senal(sym, origen, accion, f"{fila.get('pa_patron')}|{fila.get('pa_t')}",
-                        float(fila.get("pa_atr") or r.atr))
+                        float(fila.get("pa_atr") or r.atr),
+                        nace_en=_utc(datetime.fromisoformat(fila["pa_confirm"]), timedelta(minutes=5)),
+                        precio_nace=float(fila.get("pa_precio") or r.precio))
     if origen == "F2" and e2 is not None:
-        cierre = e2.dia.to_pydatetime() + timedelta(days=1)       # el día `dia` cerró al empezar el siguiente
         return sn.Senal(sym, origen, accion, str(e2.dia), float(e2.atr),
-                        nace_en=cierre.replace(tzinfo=timezone.utc), precio_nace=float(e2.cierre))
-    return sn.Senal(sym, origen, accion, str(h1.index[-1]), float(r.atr))
+                        nace_en=_utc(e2.dia, timedelta(days=1)), precio_nace=float(e2.cierre))
+    return sn.Senal(sym, origen, accion, str(h1.index[-1]), float(r.atr),
+                    nace_en=_utc(h1.index[-1], timedelta(hours=1)), precio_nace=float(h1.close.iloc[-1]))
 
 
 def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
@@ -508,6 +536,7 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
                              motivos=[f"PA {mot}"] + list(spa.evidencias))
             origen, gatillo = "PA", f"PA {spa.patron} ({pa.NOMBRE[spa.patron]})"
             fila["pa_patron"], fila["pa_t"], fila["pa_atr"] = spa.patron, str(spa.t), float(spa.atr)
+            fila["pa_confirm"], fila["pa_precio"] = str(spa.t_confirm) if spa.t_confirm is not None else "", float(e)
     elif not activa:
         mot = "SOMBRA: " + mot
     if activa and dpa["estado"] == "EXPERIMENTAL":

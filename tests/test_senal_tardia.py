@@ -4,6 +4,7 @@ El caso que la motivó está al final: EURUSD 2026-12-07, consenso VENTA 75 espe
 00:28 y ejecutado a las 00:31 al cerrarse las dos posiciones de BTCUSD.
 """
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -187,3 +188,79 @@ def test_eurusd_sin_la_regla_habria_entrado(est, s):
     v = sn.revisar(est, s, sig, 1.08277, nace + timedelta(minutes=26), 30)
     assert v.mov_atr < 0                       # el precio fue EN CONTRA: el movimiento solo no bastaba
     assert v.edad_min > s.max_edad_consenso_min
+
+
+# ---------------------------------------------------------------- la señal se fecha por SU VELA
+# El índice de mt.velas() viene en hora de SERVIDOR naive (Europe/Athens, UTC+2 en invierno y +3 en verano).
+# Tomarlo por UTC restaba 2-3 h a la edad y dejaba la ventana de F2 abierta 3-4 h en vez de 1.
+import pandas as pd                                                          # noqa: E402
+
+from mesa.runner import _senal_de, _utc                                      # noqa: E402
+
+
+def _h1(apertura="2026-12-07 05:00", cierre_px=1.08203):
+    i = pd.to_datetime([apertura])
+    return pd.DataFrame({"open": [1.0], "high": [1.0], "low": [1.0], "close": [cierre_px]}, index=i)
+
+
+def _e2(dia="2026-12-06", atr=3370.4, cierre=46400.0):
+    return SimpleNamespace(dia=pd.Timestamp(dia), atr=atr, cierre=cierre)
+
+
+def test_utc_traduce_la_hora_de_servidor():
+    """Invierno EET (UTC+2) y verano EEST (UTC+3): la vela de las 00:00 de servidor no son las 00:00 UTC."""
+    assert _utc(pd.Timestamp("2026-12-06 00:00")) == datetime(2026, 12, 5, 22, 0, tzinfo=timezone.utc)
+    assert _utc(pd.Timestamp("2026-07-06 00:00")) == datetime(2026, 7, 5, 21, 0, tzinfo=timezone.utc)
+    # el desplazamiento se suma ya en UTC
+    assert _utc(pd.Timestamp("2026-12-06 00:00"), timedelta(days=1)) == datetime(2026, 12, 6, 22, 0, tzinfo=timezone.utc)
+
+
+def test_f2_nace_en_el_cierre_real_del_dia_no_en_las_00_utc(est, s):
+    """El día de servidor 2026-12-06 cerró a las 22:00 UTC, no a las 00:00 UTC del 7."""
+    sen = _senal_de("F2", "BTCUSD", "VENTA", _h1(), _e2(), {}, SimpleNamespace(precio=46400.0, atr=1.0))
+    assert sen.nace_en == datetime(2026, 12, 6, 22, 0, tzinfo=timezone.utc)
+    assert sen.precio_nace == 46400.0 and sen.atr == pytest.approx(3370.4)
+    # a las 00:00 UTC del 7 ya pasaron 2 h: fuera de la ventana de 1 h de F2
+    v = sn.revisar(est, s, sen, 46400.0, datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc), 30)
+    assert not v.ok and v.edad_min == pytest.approx(120.0)
+    # dentro de la primera hora sí entra
+    est2 = Estado(est.path.with_name("b.json"))
+    assert sn.revisar(est2, s, sen, 46400.0, datetime(2026, 12, 6, 22, 30, tzinfo=timezone.utc), 30).ok
+
+
+def test_consenso_nace_al_cerrar_su_vela_h1(est, s):
+    """La vela de servidor que abre a las 05:00 cierra a las 06:00 de servidor = 04:00 UTC."""
+    sen = _senal_de("CONSENSO", "EURUSD", "VENTA", _h1(), None, {}, SimpleNamespace(precio=1.0821, atr=0.0010933))
+    assert sen.nace_en == datetime(2026, 12, 7, 4, 0, tzinfo=timezone.utc)
+    assert sen.precio_nace == 1.08203                      # el cierre de la vela, no el precio del ciclo
+
+
+def test_una_senal_vieja_no_resucita_con_edad_cero(est, s):
+    """El fallo que arreglaba esto: si un veto (spread, tendencia, R:R) dura 40 min, al levantarse el ciclo
+    veía la MISMA señal por primera vez y, fechándola por el primer avistamiento, entraba con edad 0."""
+    sen = _senal_de("CONSENSO", "EURUSD", "VENTA", _h1(), None, {}, SimpleNamespace(precio=1.0821, atr=0.0010933))
+    # primer avistamiento 40 min después de que cerrara la vela (antes estuvo vetada y no se registró)
+    v = sn.revisar(est, s, sen, 1.08203, datetime(2026, 12, 7, 4, 40, tzinfo=timezone.utc), 30)
+    assert v.nueva                                          # es la primera vez que la vemos...
+    assert not v.ok and v.edad_min == pytest.approx(40.0)   # ...pero su vela cerró hace 40 min: tarde
+
+
+def test_pa_se_fecha_en_su_vela_m5_de_confirmacion(est, s):
+    fila = {"pa_patron": "EP", "pa_t": "2026-12-07 07:15:00", "pa_atr": 644.0,
+            "pa_confirm": "2026-12-07 07:35:00", "pa_precio": 47649.95}
+    sen = _senal_de("PA", "BTCUSD", "VENTA", _h1(), None, fila, SimpleNamespace(precio=47649.95, atr=1.0))
+    # la M5 que confirmó abre a las 07:35 de servidor y cierra a las 07:40 = 05:40 UTC; se entra en la siguiente
+    assert sen.nace_en == datetime(2026, 12, 7, 5, 40, tzinfo=timezone.utc)
+    assert sn.revisar(est, s, sen, 47649.95, datetime(2026, 12, 7, 5, 42, tzinfo=timezone.utc), 30).ok
+    est2 = Estado(est.path.with_name("c.json"))
+    assert not sn.revisar(est2, s, sen, 47649.95, datetime(2026, 12, 7, 5, 46, tzinfo=timezone.utc), 30).ok
+
+
+def test_vetada_al_nacer_no_entra_cuando_se_levanta_el_veto(est, s):
+    """Spread alto a las 04:01, señal vetada y quemada. A las 04:03 el spread baja: ya no entra."""
+    sen = _senal_de("CONSENSO", "EURUSD", "VENTA", _h1(), None, {}, SimpleNamespace(precio=1.0821, atr=0.0010933))
+    t = datetime(2026, 12, 7, 4, 1, tzinfo=timezone.utc)
+    assert sn.revisar(est, s, sen, 1.08203, t, 30).ok
+    sn.quemar(est, "EURUSD", "vetada al nacer: spread 0.0009 > 0.0006")
+    v = sn.revisar(est, s, sen, 1.08203, t + timedelta(minutes=2), 30)
+    assert not v.ok and "spread 0.0009" in v.motivo

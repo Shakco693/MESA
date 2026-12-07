@@ -37,7 +37,7 @@ Se ejecuta solo si se cumplen las dos condiciones:
 | | CONSENSO | PA | F2 |
 |---|---|---|---|
 | Edad máxima | 5 min, nunca menos que un ciclo | su vela M5 de confirmación (5 min) | 1.ª hora tras el cierre diario |
-| Reloj desde | el primer ciclo que la vio | el primer ciclo que la vio | el **cierre del día**, la viera o no |
+| Reloj desde | el **cierre de su vela H1** | el cierre de su **vela M5 de confirmación** | el **cierre del día** |
 | Precio de referencia | cierre de la vela H1 | precio al detectar el patrón | cierre del día |
 | ATR | ATR H1 | ATR14 M15 | ATR22 D1 |
 
@@ -54,6 +54,10 @@ El caso que la motivó: **EURUSD 2026-12-07**. El consenso dio VENTA 75 sobre la
 durante media hora el único motivo fue «cartera: 2 posiciones abiertas (máx 2)». A las 06:30:46 saltaron los
 stops de las dos de BTCUSD y a las 06:31 la orden entró a 1,08277 — 26 minutos y 0,68 ATR después de la señal.
 Con la regla, esa orden ya no se abre.
+
+Las tres se fechan por **su vela**, nunca por el primer ciclo que las vio: así ni un veto que dura media hora
+ni un reinicio del servicio resucitan una señal vieja con edad 0. Las marcas de las velas vienen en hora de
+SERVIDOR (Europe/Athens, UTC+2/+3) y se traducen a UTC antes de medir la edad.
 
 Los topes se pueden APRETAR desde el entorno (`MAX_EDAD_CONSENSO_MIN`, `MAX_EDAD_PA_MIN`, `MAX_EDAD_F2_MIN`,
 `MAX_MOV_ATR`), nunca aflojar por encima de los valores de arriba.

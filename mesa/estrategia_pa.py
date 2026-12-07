@@ -51,6 +51,7 @@ class SenalPA:
     atr: float
     motivo: str
     evidencias: list = field(default_factory=list)
+    t_confirm: object = None       # APERTURA de la vela M5 que confirmó (la regla anti-entrada tardía la fecha ahí)
 
 
 def tendencia_h1(m15: pd.DataFrame) -> np.ndarray:
@@ -208,4 +209,5 @@ def evaluar_vivo(m15: pd.DataFrame, m5: pd.DataFrame, p: ParamsPA, usadas: set) 
         return None, f"{s.patron} ({NOMBRE[s.patron]}) {'COMPRA' if s.lado > 0 else 'VENTA'} esperando confirmación M5 ({cerradas}/{p.confirm_m5})"
     if k < len(m5) - 2:
         return None, f"{s.patron} confirmado en M5 {m5.index[k]:%H:%M} pero ya pasó: no se persigue"
+    s.t_confirm = m5.index[k]
     return s, f"{s.patron} {NOMBRE[s.patron]} {'COMPRA' if s.lado > 0 else 'VENTA'}: {s.motivo}; confirmado en M5 {m5.index[k]:%H:%M}"
