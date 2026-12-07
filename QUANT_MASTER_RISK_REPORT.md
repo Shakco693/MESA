@@ -218,3 +218,57 @@ Verificado sobre las velas H1 reales del 7-dic con la configuración exacta que 
 **Riesgo a vigilar:** las 10 del Oro son la misma idea repetida en velas H1 consecutivas. Con
 `ESPERA_CONSENSO_HORAS=0` (demo) y sin topes de cantidad ni stop diario, una sola idea puede abrir diez
 posiciones. La espera original del consenso era de 4 h.
+
+
+## Recalibración con el RESULTADO, no sólo con el número de señales (2026-12-07, 16:00)
+
+Las dos calibraciones anteriores contaron **cuántas** señales salían. Ninguna miró **cómo acababan**. El
+replay `aas_diag/replay_umbral.py` (sólo lectura: no manda órdenes, no escribe `state.json`, no toca
+posiciones) vuelve a pasar cada vela H1 cerrada por el código REAL del servicio —`radar`/`graficos`, el voto
+por RÉGIMEN recién añadido, `sentiment.analizar` con el VIX y el USDX de cada momento, `consenso.votos` y
+`consenso.proponer` con la persecución de cada instrumento, el escéptico, la regla anti-entrada tardía y
+«una señal = una operación»— y además **resuelve cada señal** sobre las velas siguientes con el SL y el TP
+reales (1,5 / 3,0 ATR H1; si una vela toca SL y TP, cuenta como pérdida).
+
+Los titulares del pasado no se recuperan (las fuentes sólo publican las últimas horas), así que se mide en
+dos escenarios que **acotan** la realidad: **A** = Noticias vota 0 (pesimista) y **B** = Noticias acompaña
+al lado que ya domina (optimista). El escenario B reproduce exactamente la VENTA real de US100Cash del
+7-dic a las 15:00 (ticket 640363343): 55 a favor / 0 en contra, entrada 26 449,19, SL 26 674,64,
+TP 25 998,28. Eso es lo que da confianza en que el replay no es una maqueta.
+
+Ventana de 32 días, operaciones y suma de R (gana +2R, pierde −1R, abierta 0):
+
+| instrumento | esc. | 70/45 | 60/40 | 55/35 | 50/30 | 50/25 |
+|---|---|---:|---:|---:|---:|---:|
+| GOLD | A | 4 op +2R | **106 op +23R** | 150 op −7R | 153 op −4R | 153 op −4R |
+| GOLD | B | 106 op +23R | **153 op −4R** | 294 op +44R | 297 op +50R | 297 op +50R |
+| US100Cash | A | 7 op +14R | 86 op +14R | **102 op +16R** | 109 op +11R | 109 op +11R |
+| US100Cash | B | 86 op +14R | 109 op +11R | **255 op +72R** | 263 op +76R | 263 op +76R |
+| EURUSD | A | 8 op +7R | **92 op +55R** | 92 op +55R | 92 op +55R | 92 op +55R |
+| EURUSD | B | 92 op +55R | **92 op +55R** | 340 op +72R | 349 op +76R | 349 op +76R |
+
+Hay una identidad útil en la tabla: el escenario B con umbral U sale igual que el A con U−10, porque el voto
+de Noticias vale justo 10 puntos. Lo que de verdad pasará con un umbral U queda **entre A(U) y A(U−10)**.
+
+**Elegido, uno por instrumento** —que es para lo que existen las claves por símbolo:
+
+| instrumento | antes | **ahora** | por qué |
+|---|---|---|---|
+| GOLD | 55/35 | **60/40** | con 55/35 el escenario conservador se va a NEGATIVO (−7R en 150 op). Con 60/40 el intervalo queda [−4R, +23R]: plano o positivo, y ~3 señales al día |
+| US100Cash | 55/35 | **55/35** | el único que mejora al aflojar en los DOS escenarios (+16R y +72R). No se toca |
+| EURUSD | 55/35 | **60/40** | con 60/40 da las mismas 92 operaciones y los mismos +55R en los dos escenarios (+0,60R por operación). Bajar a 55/35 añade 248 operaciones que rinden +0,21R |
+| BTCUSD | 70/45 | **70/45** | congelado (`config.SIN_AJUSTE_CONSENSO`). Intacto |
+
+70/45 queda descartado para los tres: con los titulares planos dispara 4-8 veces en 32 días, que es el
+problema original. El suelo duro del código (50/25) no se toca y nadie baja de ahí.
+
+**Avisos honestos.**
+
+1. En los **últimos 5 días** el consenso pierde en Oro y EURUSD con *cualquiera* de los cinco umbrales
+   (Oro −15R con 60/40, EURUSD −5R; ni 70/45 se salva). Es el régimen de esos días, no el umbral.
+   El Nasdaq sí gana en esa ventana (+27R con 55/35 en el escenario B, 16 ganadas y 5 perdidas).
+2. Sigue en pie el aviso de la sección anterior: con `ESPERA_CONSENSO_HORAS=0` una sola idea abre una
+   posición por vela H1. Hoy el Oro habría abierto **10 VENTAS seguidas** del mismo movimiento con 55/35.
+   Subirlo a 60/40 no arregla eso por sí solo; la palanca que lo arregla es la espera, no el umbral.
+3. El replay no simula deslizamiento ni comisión, y el spread sólo entra en el veto de R:R.
+4. El consenso sigue siendo **experimental y sólo demo**.

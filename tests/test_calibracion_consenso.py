@@ -1,19 +1,35 @@
-"""Calibración del consenso del 2026-12-07: Oro, Nasdaq y EURUSD a 55/35; Bitcoin congelado en 70/45.
+"""Calibración del consenso del 2026-12-07 (tarde): Oro 60/40, Nasdaq 55/35, EURUSD 60/40.
+Bitcoin congelado en 70/45.
 
-Por qué 55/35. Con 70/45 el consenso disparaba entre 0,04 y 0,08 veces al día por instrumento —una señal
-cada ~20 días— y la Mesa pasó dos días enteros sin abrir nada fuera de Bitcoin. Medido sobre ~5,5 meses de
-velas H1 con la historia real de VIX y USDX y la persecución ya en 3,0 ATR (señales por día):
+Por la mañana se puso 55/35 a los tres contando sólo CUÁNTAS señales salían. Por la tarde el replay
+(`aas_diag/replay_umbral.py`, sólo lectura) volvió a pasar cada vela H1 cerrada por el código REAL del
+servicio —`radar`/`graficos`, el voto por RÉGIMEN que ahora usan estos tres instrumentos, el VIX y el USDX
+de cada momento, la persecución 3,0 ATR, el escéptico, la regla anti-entrada tardía y «una señal = una
+operación»— y además RESOLVIÓ cada señal sobre las velas siguientes con el SL/TP reales (1,5 / 3,0 ATR H1).
 
-    umbral/margen   70/45   65/40   60/40   55/35   50/25   (suelo duro del código: 50/25)
-    GOLD             0,05    0,54    0,56    1,28    1,37
-    US100Cash        0,04    0,55    0,59    1,13    1,23
-    EURUSD           0,08    0,81    0,83    1,27    1,32
-    BTCUSD           0,00    0,00    0,02    0,95    1,04   ← congelado, se queda en 70/45
+Como los titulares del pasado no se pueden recuperar, se midió en dos escenarios que acotan la realidad:
+A (Noticias vota 0) y B (Noticias acompaña al lado dominante). Ventana de 32 días, suma de R:
 
-55/35 deja ~1,2 señales al día por instrumento sin bajar al suelo. Sigue siendo mayoría clara: 55 puntos de
-100 con 35 de margen son cuatro agentes de acuerdo y ninguno en contra.
+    umbral/margen     70/45        60/40          55/35          50/30
+    GOLD        A    4 op  +2R   106 op  +23R   150 op   −7R   153 op   −4R
+                B  106 op +23R   153 op   −4R   294 op  +44R   297 op  +50R
+    US100Cash   A    7 op +14R    86 op  +14R   102 op  +16R   109 op  +11R
+                B   86 op +14R   109 op  +11R   255 op  +72R   263 op  +76R
+    EURUSD      A    8 op  +7R    92 op  +55R    92 op  +55R    92 op  +55R
+                B   92 op +55R    92 op  +55R   340 op  +72R   349 op  +76R
 
-Las pruebas de abajo reproducen las velas H1 REALES del 7-dic-2026 que decidieron la calibración.
+De ahí sale un umbral por instrumento, que es justo para lo que se hicieron las claves:
+  · GOLD 60/40 — con 55/35 el escenario conservador se pone en NEGATIVO (−7R en 150 operaciones).
+  · US100Cash 55/35 — es el único de los tres que gana en los dos escenarios al aflojar (+16R / +72R).
+  · EURUSD 60/40 — con 60/40 da las MISMAS 92 operaciones y los mismos +55R en los dos escenarios;
+    bajar a 55/35 añade 248 operaciones que sólo rinden +0,21R cada una.
+
+70/45 queda descartado para los tres: con los titulares planos dispara 4-8 veces en 32 días (el problema
+que se quería arreglar). El suelo duro del código sigue siendo 50/25 y nadie baja de ahí.
+
+Detalle en aas_diag/umbral_replay_report.md y aas_diag/replay_umbral_out.txt.
+
+Las pruebas de abajo reproducen velas H1 REALES del 7-dic-2026 con la calibración elegida.
 """
 from types import SimpleNamespace
 
@@ -26,9 +42,9 @@ from mesa.runner import limites
 
 CLAVES = [f"{p}_CONSENSO_{s}" for p in ("UMBRAL", "MARGEN")
           for s in ("GOLD", "US100CASH", "EURUSD", "BTCUSD")]
-CALIBRADO = {"UMBRAL_CONSENSO_GOLD": 55, "MARGEN_CONSENSO_GOLD": 35,
+CALIBRADO = {"UMBRAL_CONSENSO_GOLD": 60, "MARGEN_CONSENSO_GOLD": 40,
              "UMBRAL_CONSENSO_US100CASH": 55, "MARGEN_CONSENSO_US100CASH": 35,
-             "UMBRAL_CONSENSO_EURUSD": 55, "MARGEN_CONSENSO_EURUSD": 35}
+             "UMBRAL_CONSENSO_EURUSD": 60, "MARGEN_CONSENSO_EURUSD": 40}
 
 
 @pytest.fixture
@@ -67,24 +83,33 @@ def propuesta(s, sym, r, g, sent=0):
 
 
 # ---------------------------------------------------------------- la calibración
-def test_la_calibracion_es_55_35_salvo_bitcoin(s):
-    for sym in ("GOLD", "US100Cash", "EURUSD"):
-        assert (s.umbral_consenso(sym), s.margen_consenso(sym)) == (55, 35)
+def test_cada_instrumento_tiene_el_suyo_y_bitcoin_no_se_toca(s):
+    """Un umbral por instrumento, que es para lo que existen las claves UMBRAL/MARGEN_CONSENSO_<SIMBOLO>."""
+    assert (s.umbral_consenso("GOLD"), s.margen_consenso("GOLD")) == (60, 40)
+    assert (s.umbral_consenso("US100Cash"), s.margen_consenso("US100Cash")) == (55, 35)
+    assert (s.umbral_consenso("EURUSD"), s.margen_consenso("EURUSD")) == (60, 40)
     assert (s.umbral_consenso("BTCUSD"), s.margen_consenso("BTCUSD")) == (70, 45)
 
 
+def test_ninguno_baja_del_suelo_duro(s):
+    """El suelo 50/25 es del código: ni esta calibración ni el .env pueden bajar de ahí."""
+    for sym in ("GOLD", "US100Cash", "EURUSD", "BTCUSD"):
+        assert s.umbral_consenso(sym) >= 50 and s.margen_consenso(sym) >= 25
+
+
 def test_el_umbral_del_instrumento_es_su_confianza_minima(s):
-    """Si no, una propuesta de 55 puntos en Oro la tumbaría el filtro de riesgo con «confianza 55 < 70»."""
-    assert s.min_confianza_de("GOLD") == 55
+    """Si no, una propuesta de 60 puntos en Oro la tumbaría el filtro de riesgo con «confianza 60 < 70»."""
+    assert s.min_confianza_de("GOLD") == 60
+    assert s.min_confianza_de("US100Cash") == 55
     assert s.min_confianza_de("BTCUSD") == 70
     base = dict(modo="demo", cuenta_demo=True, pausado=False, spread_usd=0.5, posiciones_propias=0,
                 ops_hoy=0, pnl_hoy=0.0, balance_inicio_dia=10_000.0)
-    assert puede_operar(Contexto(confianza=55, **base), limites(s, 1.0, "GOLD"))[0]
-    assert not puede_operar(Contexto(confianza=55, **base), limites(s, 80.0, "BTCUSD"))[0]
+    assert puede_operar(Contexto(confianza=60, **base), limites(s, 1.0, "GOLD"))[0]
+    assert not puede_operar(Contexto(confianza=60, **base), limites(s, 80.0, "BTCUSD"))[0]
 
 
 # ---------------------------------------------------------------- velas reales del 7-dic-2026
-def test_nasdaq_7dic_02h_abre_con_55_y_no_con_70(s):
+def test_nasdaq_7dic_02h_abre_con_55_y_no_con_70(s):   # el Nasdaq se queda en 55/35
     """Vela H1 de las 02:00: VENTA 60 a favor / 0 en contra, precio a −2,1 ATR de la EMA50.
     Los 60 puntos salen de H4 15 + D1 10 + estructura 20 + ruptura 15 (H1 neutral y VIX plano ese día).
     Con 70/45 se quedaba fuera; con 55/35 abre. Fue una de las 2 operaciones del día."""
@@ -96,9 +121,9 @@ def test_nasdaq_7dic_02h_abre_con_55_y_no_con_70(s):
     assert propuesta(s, "BTCUSD", r, g, sent=0).accion == "ESPERAR"
 
 
-def test_eurusd_7dic_06h_abre_con_55(s):
+def test_eurusd_7dic_06h_abre_con_60(s):
     """Vela de las 06:00: VENTA 65 / 0 (H1 10 + H4 15 + D1 10 + estructura 20 + dólar fuerte 10).
-    Con 70/45 tampoco llegaba."""
+    Con 70/45 no llegaba; con el 60/40 elegido entra de sobra."""
     r, g = R(h1=-1, h4=-1, d1=-1, ext=-0.7, precio=1.0817, atr=0.0013), G(estructura=-1)
     p = propuesta(s, "EURUSD", r, g, sent=-1)
     assert p.accion == "VENTA" and p.confianza == 65
@@ -124,10 +149,13 @@ def test_oro_7dic_no_abria_con_ningun_umbral_legal(s):
 
 
 def test_oro_si_abre_cuando_sus_tendencias_se_alinean(s):
-    """Con H4 y D1 saliendo del neutral, el Oro llega a 65 y con 55/35 abre."""
+    """Con H4 y D1 fuera del neutral el Oro llega a 55 puntos, que con su 60/40 TODAVÍA no bastan;
+    hace falta que H1 acompañe (65). Es exactamente la diferencia entre 55/35 y 60/40 en el Oro, y la
+    que evita las 10 entradas seguidas de la misma idea que el replay vio hoy con 55/35."""
     r, g = R(h1=0, h4=-1, d1=-1, ext=0.9, precio=3757.0, atr=21.5), G(estructura=-1)
-    p = propuesta(s, "GOLD", r, g, sent=-1)
-    assert p.accion == "VENTA" and p.confianza == 55
+    assert propuesta(s, "GOLD", r, g, sent=-1).accion == "ESPERAR"          # 55 puntos: se queda fuera
+    p = propuesta(s, "GOLD", R(h1=-1, h4=-1, d1=-1, ext=0.9, precio=3757.0, atr=21.5), g, sent=-1)
+    assert p.accion == "VENTA" and p.confianza == 65
 
 
 # ---------------------------------------------------------------- Bitcoin congelado
@@ -135,7 +163,7 @@ def test_bitcoin_no_cambia_con_ninguna_de_las_dos_palancas(s):
     """Umbral 70/45 y persecución 2,5: las dos palancas que se movieron hoy lo dejan igual."""
     assert consenso.max_persecucion("BTCUSD") == 2.5
     assert (s.umbral_consenso("BTCUSD"), s.margen_consenso("BTCUSD")) == (70, 45)
-    # 60 puntos y precio a 2,8 ATR: los otros tres abren, Bitcoin no, por las dos razones a la vez
+    # 65 puntos y precio a 2,8 ATR: los otros tres abren, Bitcoin no, por las dos razones a la vez
     r, g = R(h1=-1, h4=-1, d1=-1, ext=-2.8, precio=47000.0, atr=800.0), G(estructura=-1)
     assert propuesta(s, "GOLD", r, g, sent=-1).accion == "VENTA"
     assert propuesta(s, "BTCUSD", r, g, sent=-1).accion == "ESPERAR"
