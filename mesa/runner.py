@@ -242,6 +242,18 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 vent = sum(x.puntos for x in vs0 if x.lado < 0)
                 cons_info.update(compra=comp, venta=vent, lado=lado0, favor=fav0, contra=con0,
                                  votos=[{"agente": x.agente, "lado": x.lado, "puntos": x.puntos, "razon": x.razon} for x in vs0])
+                # puntuación EN VIVO con la vela en formación: solo para mostrar (cambia con cada tick; no decide)
+                try:
+                    h1v, h4v, d1v = (mt.velas(tf, VENTANA[tf], incluir_actual=True) for tf in ("H1", "H4", "D1"))
+                    rv, gv = radar(h1v, h4v, d1v, PARAMS), graficos(h1v, PARAMS)
+                    vsv = consenso.votos(rv, gv, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
+                    cons_info["en_vivo"] = {"compra": sum(x.puntos for x in vsv if x.lado > 0),
+                                            "venta": sum(x.puntos for x in vsv if x.lado < 0), "precio": rv.precio,
+                                            "t": ahora.isoformat(timespec="seconds"),
+                                            "votos": [{"agente": x.agente, "lado": x.lado, "puntos": x.puntos, "razon": x.razon}
+                                                      for x in vsv]}
+                except Exception as e:
+                    log.debug("puntuación en vivo %s: %s", sym, e)
             if prop.accion == "ESPERAR" and consenso_activo(s):
                 vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding, sent=(inf_s.voto, inf_s.voto_razon))
                 ult = (est.d.get("consenso_ultima") or {}).get(sym)

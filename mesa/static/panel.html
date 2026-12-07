@@ -270,8 +270,9 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
 </section>
 <section class="instr" id="instr" aria-label="Instrumentos"></section>
 <section class="multi" aria-label="Gráfico y puntuación por instrumento">
-  <h3>Gráfico y puntuación de los agentes por instrumento</h3>
-  <p>Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 del gráfico grande). Debajo, cuántos puntos (de 100) da cada agente a COMPRA o VENTA; si la estrategia no da señal, el Jefe abre por consenso con ≥ 70 a favor (su confianza mínima) y margen ≥ 45.</p>
+  <div class="graf-cab"><h3>Gráfico y puntuación de los agentes por instrumento</h3>
+    <div class="seg" role="group" aria-label="Temporalidad"><button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button></div></div>
+  <p>Velas <span id="m-tf">H4</span> (cambia con el selector H4/H1 del gráfico grande). Debajo, cuántos puntos (de 100) da cada agente a COMPRA o VENTA <b>en vivo</b> (vela en curso, se actualiza cada ciclo). El Jefe decide con la vela H1 <b>cerrada</b> (línea «Para operar»): si la estrategia no da señal, abre por consenso con ≥ 70 a favor y margen ≥ 45.</p>
   <div class="multi-grid" id="multi"></div>
 </section>
 
@@ -292,31 +293,6 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
 
 <section class="inferior">
   <div style="display:grid;gap:14px;align-content:start">
-    <div class="card decision">
-      <h3>Decisión del Jefe</h3>
-      <div class="accion ESPERAR" id="d-accion">—</div>
-      <div class="medidor" aria-hidden="true"><div class="relleno" id="d-relleno" style="width:0"></div><div class="umbral" id="d-umbral" style="left:70%"></div></div>
-      <div class="medidor-et num"><span>Confianza <b id="d-conf">—</b>/100</span><span>umbral 70</span></div>
-      <dl class="grid2" id="d-datos"></dl>
-    </div>
-    <div class="card">
-      <div class="graf-cab">
-        <h3 id="g-titulo">velas H4</h3>
-        <div class="seg" role="group" aria-label="Instrumento" id="g-sym"></div>
-        <div class="seg" role="group" aria-label="Temporalidad">
-          <button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button>
-        </div>
-      </div>
-      <div class="leyenda" aria-hidden="true">
-        <span><svg viewBox="0 0 22 12"><rect x="7" y="1" width="8" height="10" rx="1" fill="#191919" stroke="#d6dae1" stroke-width="1.3"/></svg>vela alcista (hueca)</span>
-        <span><svg viewBox="0 0 22 12"><rect x="7" y="1" width="8" height="10" rx="1" fill="#7d8592"/></svg>vela bajista (rellena)</span>
-        <span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" stroke="#338ced" stroke-width="2"/></svg>EMA20</span>
-        <span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" stroke="#e76624" stroke-width="2"/></svg>EMA80</span>
-        <span>▲▼ cruce EMA20/80</span>
-      </div>
-      <div class="graf" id="graf"><div class="tooltip" id="g-tip" role="status"></div></div>
-      <details class="datos"><summary>Ver datos (últimas 15 velas)</summary><div id="g-tabla"></div></details>
-    </div>
     <div class="card">
       <h3>Posiciones propias (magic 7700000)</h3>
       <div id="posiciones" class="vacio">—</div>
@@ -504,7 +480,7 @@ function pintarInstrumentos(cuenta, vivo){
     else if(u && u.estado) ult.append(document.createTextNode("Sin ciclo: "+u.estado+" ("+hora(u.t_estado)+")"));
     else ult.append(document.createTextNode("Aún sin ciclo"));
     b.append(ult);
-    const vv = i.votos;
+    const vv = i.votos && i.votos.en_vivo ? i.votos.en_vivo : i.votos;
     if(vv && vv.votos){ const sc = el("div","sc");
       const bar = el("div","bar"); const ic=el("i"); ic.style.left="0"; ic.style.width=Math.min(50,(vv.compra||0)/2)+"%"; ic.style.background="var(--good)";
       const iv=el("i"); iv.style.right="0"; iv.style.width=Math.min(50,(vv.venta||0)/2)+"%"; iv.style.background="var(--critical)"; bar.append(ic,iv);
@@ -672,10 +648,9 @@ async function refrescar(){
   try{
     const r = await fetch("/api/estado", {cache:"no-store"}); const d = await r.json();
     if(!rolesDef.length) construir(d.roles_def);
-    if(d.cuenta && d.cuenta.simbolos) botonesSimbolo(d.cuenta.simbolos);
     ultimo = d;
     pintarCabecera(d.cuenta); pintarKPIs(d.cuenta); pintarInstrumentos(d.cuenta, d.vivo); pintarAgentes(d.vivo); pintarTablero(d.vivo, d.cuenta);
-    pintarDecision(d.vivo, d.cuenta); pintarHistorial(d.decisiones||[]); pintarLog(d.log||[]);
+    pintarHistorial(d.decisiones||[]); pintarLog(d.log||[]); refrescarMulti();
     if(d.vivo && d.vivo.estado==="en_curso") pendiente = false;
   }catch(e){
     $("p-servicio").className="pill bad"; $("p-servicio").lastChild.textContent="Panel sin conexión";
@@ -694,11 +669,7 @@ function ticksBonitos(min, max, n){
   for(let v=Math.ceil(min/paso)*paso; v<=max; v+=paso) out.push(v);
   return out;
 }
-function dibujarGrafico(){
-  $("g-titulo").textContent = symSel + " · velas " + tfSel + (grafico ? "" : " (sin datos aún)");
-  dibujarEn($("graf"), $("g-tip"), grafico, symSel, $("g-tabla"));
-  dibujarMulti();
-}
+function dibujarGrafico(){ dibujarMulti(); }
 function dibujarEn(box, tip, grafico, symSel, tablaEl){
   [...box.querySelectorAll("svg")].forEach(x=>x.remove());
   tip.style.display = "none";
@@ -788,19 +759,22 @@ const graficosTodos = {};
 function pintarVotos(box, v){
   box.textContent = "";
   if(!v || !v.votos){ box.append(el("div","nota", v && v.motivo ? v.motivo : "Sin puntuación todavía (esperando un ciclo con el mercado abierto).")); return; }
+  const vivo = v.en_vivo || null, u = v.umbral || 70, src = vivo || v;
   const barra = (nombre, pts, color) => { const w = el("div"); const vb = el("div","vb"); const f = el("i");
-    f.style.width = Math.min(100,pts)+"%"; f.style.background = color; const m = el("b"); m.style.left = (v.umbral||65)+"%"; vb.append(f,m);
-    const ve = el("div","ve"); ve.append(el("span",null,nombre+" "+pts+"/100"), el("span",null,"mínimo "+(v.umbral||65))); w.append(vb,ve); return w; };
-  box.append(barra("COMPRA", v.compra||0, "var(--good)"), barra("VENTA", v.venta||0, "var(--critical)"));
+    f.style.width = Math.min(100,pts)+"%"; f.style.background = color; const m = el("b"); m.style.left = u+"%"; vb.append(f,m);
+    const ve = el("div","ve"); ve.append(el("span",null,nombre+" "+pts+"/100"), el("span",null,"mínimo "+u)); w.append(vb,ve); return w; };
+  box.append(el("div","nota", vivo ? "EN VIVO · ciclo de las "+hora(vivo.t)+" (vela en curso, provisional)" : "Vela H1 cerrada"));
+  box.append(barra("COMPRA", src.compra||0, "var(--good)"), barra("VENTA", src.venta||0, "var(--critical)"));
   const ul = el("ul");
-  v.votos.forEach(x=>{ const li = el("li");
+  src.votos.forEach(x=>{ const li = el("li");
     li.append(el("span","p "+(x.lado>0?"c-up":x.lado<0?"c-dn":"c-0"), (x.lado? "+"+x.puntos+" " : "0 ")+(x.lado>0?"COMPRA":x.lado<0?"VENTA":"neutral")),
               el("span",null, x.agente+": "+x.razon)); ul.append(li); });
   box.append(ul);
-  const nota = v.estrategia_aplica ? "La estrategia del instrumento dio señal; la votación es informativa."
-             : v.lado ? ("Consenso "+(v.lado>0?"COMPRA":"VENTA")+" "+v.favor+" a favor / "+v.contra+" en contra. "+(v.motivo||""))
-             : (v.motivo || ("Sin consenso: "+v.favor+" a favor / "+v.contra+" en contra."));
-  box.append(el("div","nota", nota + (v.t ? " · ciclo de las "+hora(v.t) : "") + (v.activo===false ? " · modo consenso apagado" : "")));
+  const decide = v.estrategia_aplica ? "la estrategia del instrumento dio señal; la votación es informativa."
+             : v.lado ? ("consenso "+(v.lado>0?"COMPRA":"VENTA")+" "+v.favor+" a favor / "+v.contra+" en contra. "+(v.motivo||""))
+             : (v.motivo || ("sin consenso: "+v.favor+" a favor / "+v.contra+" en contra."));
+  const op = el("div","nota"); op.append(el("b",null,"Para operar (vela H1 cerrada): COMPRA "+(v.compra||0)+" · VENTA "+(v.venta||0)+" — "));
+  op.append(document.createTextNode(decide + (v.activo===false ? " · modo consenso apagado" : ""))); box.append(op);
 }
 function dibujarMulti(){
   const cont = $("multi"); const cuenta = ultimo && ultimo.cuenta; if(!cuenta || !cuenta.instrumentos) return;
@@ -818,27 +792,25 @@ function dibujarMulti(){
     pintarVotos(c.querySelector(".vt"), i.votos);
   });
 }
+let firmaVotos = {};
+function refrescarMulti(){
+  const c = ultimo && ultimo.cuenta; if(!c || !c.instrumentos) return;
+  c.instrumentos.forEach(i=>{ const e = document.getElementById("m-"+i.simbolo); if(!e) return;
+    e.querySelector(".px").textContent = i.bid!=null ? fmt(i.bid, i.digitos ?? 2) : "—";
+    e.querySelector(".st").textContent = (i.abierto ? "abierto" : "mercado cerrado") + (i.posiciones ? " · "+i.posiciones+" posición" : "");
+    const f = JSON.stringify(i.votos||null); if(firmaVotos[i.simbolo] !== f){ firmaVotos[i.simbolo] = f; pintarVotos(e.querySelector(".vt"), i.votos); } });
+}
 async function cargarTodos(){
   const cuenta = ultimo && ultimo.cuenta; const sims = (cuenta && cuenta.simbolos) || ["BTCUSD","GOLD","US100Cash","EURUSD"];
   await Promise.all(sims.map(async s=>{ try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(s),{cache:"no-store"}); graficosTodos[s] = await r.json(); }catch(e){} }));
   dibujarMulti();
 }
-async function cargarGrafico(){
-  const pedido = symSel;
-  try{ const r = await fetch("/api/grafico?s="+encodeURIComponent(pedido),{cache:"no-store"}); const g = await r.json();
-    if(pedido === symSel){ grafico = g; dibujarGrafico(); } }catch(e){}
-}
-function elegirSimbolo(sym){ symSel = sym; grafico = null;
-  [...document.querySelectorAll("#g-sym button")].forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.s===sym)));
-  [...document.querySelectorAll(".ins")].forEach(b=>b.setAttribute("aria-pressed", String(b.id==="in-"+sym)));
-  dibujarGrafico(); cargarGrafico(); }
-function botonesSimbolo(lista){ const g=$("g-sym"); if(g.childElementCount===lista.length) return; g.textContent="";
-  lista.forEach(sym=>{ const b=el("button",null,CORTO[sym]||sym); b.dataset.s=sym; b.title=sym; b.setAttribute("aria-pressed",String(sym===symSel)); b.onclick=()=>elegirSimbolo(sym); g.append(b); }); }
+function elegirSimbolo(sym){ symSel = sym; const c = document.getElementById("m-"+sym); if(c) c.scrollIntoView({behavior:"smooth", block:"center"});
+  [...document.querySelectorAll(".ins")].forEach(b=>b.setAttribute("aria-pressed", String(b.id==="in-"+sym))); }
 function elegirTF(tf){ tfSel=tf; $("g-h4").setAttribute("aria-pressed", tf==="H4"); $("g-h1").setAttribute("aria-pressed", tf==="H1"); dibujarGrafico(); }
 $("g-h4").onclick=()=>elegirTF("H4"); $("g-h1").onclick=()=>elegirTF("H1");
 window.addEventListener("resize", ()=>dibujarGrafico());
-cargarGrafico(); setInterval(cargarGrafico, 30000);
-setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000); setInterval(()=>{ const c=ultimo&&ultimo.cuenta; if(c&&c.instrumentos) c.instrumentos.forEach(i=>{ const e=document.getElementById("m-"+i.simbolo); if(e) pintarVotos(e.querySelector(".vt"), i.votos); }); }, 5000);
+setTimeout(cargarTodos, 1500); setInterval(cargarTodos, 30000);
 
 refrescar(); setInterval(refrescar, 1000); relojes();
 </script>
