@@ -135,7 +135,11 @@ class MT5:
         """ops_hoy: entradas de hoy de `simbolo` (None = todos). PnL hoy y balance al inicio del día: GLOBALES
         (todos los instrumentos propios), porque el stop diario (−0,75 %) es de toda la Mesa."""
         deals = [d for d in self._deals_propios() if self._dia_local(d.time) == hoy_local]
-        ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN and (simbolo is None or d.symbol == simbolo))
+        # las órdenes de comprobación de conexión ("PRUEBA", `python -m mesa prueba`) no son operaciones de trading:
+        # no consumen el cupo diario (su PnL sí cuenta para el stop diario)
+        ops = sum(1 for d in deals if d.entry == self.mt5.DEAL_ENTRY_IN and d.magic == self.s.magic
+                  and "PRUEBA" not in str(getattr(d, "comment", "") or "").upper()
+                  and (simbolo is None or d.symbol == simbolo))
         realizado = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
                         for d in deals if d.entry in (self.mt5.DEAL_ENTRY_OUT, self.mt5.DEAL_ENTRY_INOUT, self.mt5.DEAL_ENTRY_OUT_BY))
         flotante = sum(p.profit + p.swap for p in self.posiciones_propias_todas())

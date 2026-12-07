@@ -92,8 +92,21 @@ def test_cierre_externo_de_posicion_propia_cuenta_en_pnl_y_lista(monkeypatch):
     monkeypatch.setattr(c, "_dia_local", lambda ts: "hoy")
     monkeypatch.setattr(c, "cuenta", lambda: SimpleNamespace(balance=1000.0))
     r = c.resumen_dia("hoy")
-    assert r["ops_hoy"] == 2 and round(r["realizado"], 2) == 1.94
+    assert r["ops_hoy"] == 1 and round(r["realizado"], 2) == 1.94      # la PRUEBA no consume cupo
     ops = {o["ticket"]: o for o in r["operaciones"]}
     assert set(ops) == {1, 2}
     assert ops[1]["cerrada_por"] == "manual" and ops[1]["resultado"] == 2.25 and not ops[1]["prueba"]
     assert ops[2]["prueba"] and ops[2]["cerrada_por"] == "mesa"
+
+
+def test_orden_prueba_no_consume_cupo_diario(monkeypatch):
+    import time
+    ahora = int(time.time())
+    D = lambda pid, com, ent=0, pr=0.0: SimpleNamespace(magic=7700000, position_id=pid, time=ahora - 100, profit=pr,
+                                                        swap=0.0, commission=0.0, entry=ent, symbol="BTCUSD", type=0,
+                                                        volume=0.01, price=1.0, comment=com)
+    c = _cli(_M5(deals=[D(1, "mesa_btc PRUEBA"), D(1, "", 1, -0.31), D(2, "mesa_btc")]))
+    monkeypatch.setattr(c, "_dia_local", lambda ts: "hoy")
+    monkeypatch.setattr(c, "cuenta", lambda: SimpleNamespace(balance=1000.0))
+    r = c.resumen_dia("hoy", simbolo="BTCUSD")
+    assert r["ops_hoy"] == 1 and round(r["realizado"], 2) == -0.31
