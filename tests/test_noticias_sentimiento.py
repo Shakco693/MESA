@@ -63,5 +63,28 @@ def test_consenso_usa_el_voto_del_sentimiento_del_instrumento():
 def test_alerta_macro_no_salta_por_otros_bancos_centrales():
     T = lambda s: news.Titular(s, "FXStreet", AHORA - timedelta(minutes=10))  # noqa: E731
     assert not news.impacto_por_reglas([T("Australian Dollar flatlines as traders await RBA rate decision")], 2, AHORA, "EURUSD")[0]
-    assert news.impacto_por_reglas([T("ECB rate decision: Lagarde signals cut")], 2, AHORA, "EURUSD")[0]
+    assert news.impacto_por_reglas([T("ECB cuts rates; Lagarde signals more easing")], 2, AHORA, "EURUSD")[0]
     assert news.impacto_por_reglas([T("FOMC holds rates steady")], 2, AHORA, "GOLD")[0]
+
+
+def test_alto_impacto_solo_hechos_no_opiniones():
+    T = lambda s: news.Titular(s, "FXStreet", AHORA - timedelta(minutes=10))  # noqa: E731
+    imp = lambda s, sym="EURUSD": news.impacto_por_reglas([T(s)], 2, AHORA, sym)[0]  # noqa: E731
+    # opiniones / expectativas: NO vetan
+    assert not imp("ECB’s Moulin says central bank will likely need to hike rates at upcoming meeting")
+    assert not imp("US President Donald Trump demands Fed make ‘giant’ rate cut ahead of expected hike", "GOLD")
+    assert not imp("Fed could cut rates in March, says Waller", "US100Cash")
+    assert not imp("FOMC minutes preview: what to expect", "BTCUSD")
+    # hechos: SÍ vetan
+    assert imp("ECB raises interest rates by 25 bps")
+    assert imp("Fed holds rates steady at 4.5%", "US100Cash")
+    assert imp("Fed cuts rates in emergency meeting", "BTCUSD")
+    assert imp("US CPI hotter than expected at 3.4%", "GOLD")
+    assert imp("Exchange halts withdrawals after hack", "BTCUSD")
+
+
+def test_filtro_fxstreet_eurusd_no_toma_otros_dolares():
+    import re
+    f = news.FILTRO_FUENTE[("EURUSD", "FXStreet")]
+    assert not re.search(f, "australian dollar flatlines near 0.6600")
+    assert re.search(f, "us dollar index climbs") and re.search(f, "eur/usd holds gains")

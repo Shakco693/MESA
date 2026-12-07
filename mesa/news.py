@@ -33,7 +33,7 @@ FUENTES_POR_SIMBOLO = {
 }
 # FXStreet cubre todo el mercado: para el oro solo se toman sus titulares de oro
 FILTRO_FUENTE = {("GOLD", "FXStreet"): r"\bgold\b|xau",
-                 ("EURUSD", "FXStreet"): r"eur/usd|eurusd|\beuro\b|\becb\b|\bfed\b|fomc|\bdollar\b|\busd\b|lagarde|powell"}
+                 ("EURUSD", "FXStreet"): r"eur/usd|eurusd|\beuro\b|\becb\b|\bfed\b|fomc|\bus dollar\b|\busd\b|greenback|lagarde|powell"}
 UA = {"User-Agent": "mesa-trading-btc/0.2 (+rss reader)"}
 
 # Calendario económico (ForexFactory, semana actual). Divisas que mueven cada instrumento.
@@ -51,19 +51,26 @@ ACTIVO = {
 SUBE = r"\b(rises?|rising|rall(y|ies)|gains?|jumps?|surges?|climbs?|soars?|rebounds?|advances?|higher|record high|bullish)\b"
 BAJA = r"\b(falls?|falling|drops?|slides?|slumps?|plunges?|declines?|lower|tumbles?|sinks?|retreats?|bearish|sell-?off)\b"
 
-# Alto impacto = eventos que mueven BTC de golpe. Lista corta a propósito (evitar vetos por ruido).
-PATRONES_ALTO_IMPACTO = [
-    r"\bhack(ed|ers?)?\b", r"\bexploit", r"\bsec\b.*\b(sues|charges|lawsuit|approv|reject|den(y|ies))",
-    r"\betf\b.*\b(approv|reject|den(y|ies)|outflow|inflow)", r"\bfomc\b", r"\bfed\b.*\b(rate|hike|cut)",
-    r"\brate (hike|cut|decision)\b", r"\bcpi\b", r"\bbankrupt", r"\binsolven", r"\bhalts? withdrawals?\b",
-    r"\bban(s|ned)?\b.*\b(crypto|bitcoin)", r"\bemergency\b", r"\bliquidations?\b.*\b(billion|\$\d)",
-]
-# Macro (todos los instrumentos no cripto): decisiones de tipos, datos clave, shocks
+# Alto impacto = HECHOS que mueven el precio de golpe. Opiniones, previsiones y comentarios NO cuentan
+# (las decisiones programadas las cubre el calendario económico). Lista corta a propósito (evitar vetos por ruido).
+_BANCO = r"\b(fed|fomc|ecb|federal reserve|european central bank)\b"
+_DECIDE = r"\b(raises|raised|hikes|hiked|cuts|lowers|lowered|holds|held|keeps|kept|leaves|left|lifts|lifted)\b"
 PATRONES_MACRO = [
-    r"\bfomc\b", r"\bfed\b.*\b(rate|hike|cut|decision)", r"\becb\b.*\b(rate|hike|cut|decision)",
-    r"\b(us|u\.s\.|fed|ecb|eurozone)\b.*\brate (hike|cut|decision)\b", r"\bcpi\b.*\b(jump|surge|hotter|cooler|beat|miss)", r"\bnonfarm|\bnfp\b.*\b(beat|miss|surge|plunge)",
-    r"\bemergency\b", r"\bflash crash\b", r"\bcircuit breaker", r"\bdefault(s|ed)?\b.*\b(us|government|treasury)",
+    _BANCO + r".{0,40}" + _DECIDE + r".{0,30}\b(rates?|interest|policy)\b",          # "ECB raises rates", "Fed holds rates"
+    r"\bemergency\b.{0,20}\b(rate|cut|hike|meeting)\b",
+    r"\b(cpi|inflation)\b.{0,40}\b(hotter|cooler|beats?|miss(es)?|surprise)",
+    r"\b(nonfarm|payrolls|nfp)\b.{0,40}\b(beat|miss|surge|plunge|surprise)",
+    r"\bflash crash\b", r"\bcircuit breaker", r"\bdefault(s|ed)?\b.{0,30}\b(us|government|treasury)",
 ]
+PATRONES_CRIPTO = [
+    r"\bhack(ed|ers?)?\b", r"\bexploit", r"\bsec\b.*\b(sues|charges|lawsuit|approv|reject|den(y|ies))",
+    r"\betf\b.*\b(approv|reject|den(y|ies)|outflow|inflow)", r"\bbankrupt", r"\binsolven", r"\bhalts? withdrawals?\b",
+    r"\bban(s|ned)?\b.*\b(crypto|bitcoin)", r"\bliquidations?\b.*\b(billion|\$\d)",
+]
+PATRONES_ALTO_IMPACTO = PATRONES_CRIPTO + PATRONES_MACRO          # BTCUSD
+# Si el titular es una opinión o una expectativa, no es un hecho de alto impacto
+OPINION = (r"\b(says?|said|sees|expects?|expected|likely|could|may|might|would|should|needs? to|demands?|calls? for|"
+           r"urges?|wants?|bets?|odds|preview|ahead of|awaits?|await|eyes|signals?|hints?|warns?|forecast|outlook|if)\b|\?")
 
 
 @dataclass
@@ -239,9 +246,11 @@ def impacto_por_reglas(titulares: list[Titular], horas: float = 2.0, ahora: date
     for t in titulares:
         if t.fecha < lim:
             continue
-        low = t.titulo.lower()
+        low = t.titulo.lower().replace("’", "'")
         for pat in patrones:
-            if re.search(pat, low):
+            m = re.search(pat, low)
+            # opinión/expectativa DENTRO de la frase del hecho ("fed could cut rates") => no es un hecho
+            if m and not (pat in PATRONES_MACRO and re.search(OPINION, m.group(0))):
                 return True, f"{t.fuente}: {t.titulo[:110]}"
     return False, ""
 
