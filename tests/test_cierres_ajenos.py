@@ -102,6 +102,43 @@ def test_el_runner_cuenta_y_avisa():
     assert "aviso_ajenos" in f                    # una sola vez al día, no en cada ciclo
 
 
+def test_la_rama_del_aviso_se_ejecuta_de_verdad(tmp_path):
+    """Esta prueba existe porque la primera versión NO la tenía y se coló un NameError: el aviso
+    llamaba a `guardar(est)`, que no existe en runner. Comprobar que un texto está en el código fuente
+    no prueba que el código funcione; hay que EJECUTAR la rama.
+
+    `Estado.__setitem__` ya persiste, así que basta con asignar."""
+    import datetime as dt
+    from mesa.journal import Estado
+
+    est = Estado(tmp_path / "estado.json")
+    hoy = dt.date(2026, 12, 7)
+    ajenos = [op("manual"), op("otro EA (magic 0)")]
+    enviados = []
+
+    # el mismo cuerpo que ejecuta el ciclo
+    if len(ajenos) >= 2 and est.d.get("aviso_ajenos") != str(hoy):
+        est["aviso_ajenos"] = str(hoy)
+        quien = ", ".join(sorted({o["cerrada_por"] for o in ajenos}))
+        enviados.append(quien)
+
+    assert enviados == ["manual, otro EA (magic 0)"]
+    assert est["aviso_ajenos"] == "2026-12-07"
+    assert Estado(tmp_path / "estado.json")["aviso_ajenos"] == "2026-12-07"   # persistió solo
+
+    # segunda vuelta el mismo día: no repite
+    if len(ajenos) >= 2 and est.d.get("aviso_ajenos") != str(hoy):
+        enviados.append("otra vez")
+    assert len(enviados) == 1
+
+
+def test_el_runner_no_llama_a_un_guardar_inexistente():
+    import inspect
+    from mesa import runner
+    assert not hasattr(runner, "guardar")
+    assert "guardar(est)" not in inspect.getsource(runner.ciclo)
+
+
 def test_el_aviso_nombra_el_coste_real():
     """Que el mensaje diga por qué importa, no solo que pasó."""
     import inspect

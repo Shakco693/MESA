@@ -426,8 +426,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 # ¿nos está cerrando posiciones otro sistema? (ver MT5.cierres_ajenos_hoy)
                 ajenos = mt.cierres_ajenos_hoy(loc.date())
                 if len(ajenos) >= 2 and est.get("aviso_ajenos") != str(loc.date()):
-                    est["aviso_ajenos"] = str(loc.date())
-                    guardar(est)
+                    est["aviso_ajenos"] = str(loc.date())      # __setitem__ ya persiste
                     quien = ", ".join(sorted({o["cerrada_por"] for o in ajenos}))
                     tg.enviar(f"⛔ Otro sistema ha cerrado {len(ajenos)} posiciones de la Mesa hoy ({quien}). "
                               f"Se deja de abrir: con un cierre forzado en ganancia DON pasa de PF 1,76 a 0,04. "
