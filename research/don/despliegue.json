@@ -224,6 +224,46 @@
     }
    },
    "lectura": "Los cuatro instrumentos actuales son los correctos, y no por suerte: son los que tienen tendencias largas y limpias que una ruptura de 200 velas puede capturar. Los indices europeos y australianos pasan demasiado tiempo en rango; las criptos pequenas caen con demasiada violencia."
+  },
+  "devolucion": {
+   "fecha": "2026-12-08",
+   "pregunta": "«Abrimos operaciones que llegan a positivo y cerramos en negativo»",
+   "script": "research/montecarlo/devolver.py",
+   "muestra": {
+    "n": 1438,
+    "anios": 24,
+    "perdedoras": 1030
+   },
+   "la_observacion_es_real": {
+    "mfe_medio_perdedora_r": 1.08,
+    "perdedoras_que_alcanzaron": {
+     "0.00": 1018,
+     "0.25": 797,
+     "0.50": 633,
+     "1.00": 413,
+     "1.50": 279,
+     "2.00": 185
+    }
+   },
+   "mfe_medio_perdedora_r": 1.08,
+   "r_medio_ganadora": 4.98,
+   "acierto_sin_regla_pct": 28.4,
+   "acierto_parcial_1_5_pct": 45.5,
+   "stop_a_entrada": {
+    "0.5": -1855.9,
+    "1.0": -906.9,
+    "1.5": -428.2,
+    "2.0": -238.4,
+    "3.0": -74.1
+   },
+   "cierre_parcial": {
+    "1.0": -452.8,
+    "1.5": -414.6,
+    "2.0": -383.9,
+    "3.0": -318.9
+   },
+   "lectura": "Las 14 variantes pierden dinero. El 100 % de las ganadoras pasa por +1 R camino de su +4,98 R medio, y en ese instante son indistinguibles de una perdedora que va a devolverlo: proteger ahi salva 413 perdedoras de -1 R y mata 408 ganadoras de +4,98 R. El dano decrece de forma monotona al alejar el umbral, y el limite de esa serie es no hacerlo. El trailing de 6 ATR ya es la version de esto que si funciona, por estar lo bastante lejos.",
+   "fuga_real": "El deslizamiento, no la devolucion: 35,53 USD sobre un resultado de +41,74 en Bitcoin los dias 7 y 8 de diciembre. Eso es ejecucion, no estadistica."
   }
  }
 }

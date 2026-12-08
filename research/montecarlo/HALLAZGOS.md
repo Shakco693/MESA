@@ -245,3 +245,67 @@ ventaja negativa medida sobre 5.221 operaciones de backtest (PF 0,67 · t −12,
 
 El +41,74 de PA en 11 operaciones no contradice su t −12,53: once operaciones no miden nada. Es
 exactamente el tipo de «funciona por ahora» que el protocolo existe para distinguir de una ventaja.
+
+## 11. «Llegan a positivo y cierran en negativo»
+
+Observación del usuario, repetida varias veces. Es cierta, y merece una medida, no una opinión.
+Probado sobre las 1.438 operaciones de DON (24 años, costes reales).
+
+### Sí ocurre, y no es trivial
+
+| las perdedoras llegaron a... | cuántas | % de las perdedoras |
+|---|---|---|
+| +0,00 R | 1.018 | 99 % |
+| +0,25 R | 797 | 77 % |
+| +0,50 R | 633 | 61 % |
+| **+1,00 R** | **413** | **40 %** |
+| +1,50 R | 279 | 27 % |
+| +2,00 R | 185 | 18 % |
+
+**Mejor momento medio de una perdedora: +1,08 R.** No es «rozó el cero»: llegan a estar bien colocadas.
+
+### Pero protegerlo destruye el sistema
+
+Stop movido a la entrada al alcanzar +X R:
+
+| regla | n | PF | R medio | acierto | caída | t | total | vs actual |
+|---|---|---|---|---|---|---|---|---|
+| **sin regla** | 1438 | **1,76** | **+0,612R** | 28,4 % | 36,4R | **+6,36** | **+879,7R** | — |
+| +0,5 R | 3698 | 0,39 | −0,264R | 3,2 % | 1013,6R | −11,46 | −976,3R | **−1.855,9R** |
+| +1,0 R | 2195 | 0,98 | −0,012R | 11,8 % | 124,3R | −0,26 | −27,3R | −906,9R |
+| +1,5 R | 1723 | 1,41 | +0,262R | 18,3 % | 53,5R | +3,72 | +451,5R | −428,2R |
+| +2,0 R | 1567 | 1,58 | +0,409R | 22,1 % | 44,1R | +4,97 | +641,3R | −238,4R |
+| +3,0 R | 1465 | 1,70 | +0,550R | 26,3 % | 44,1R | +5,95 | +805,6R | −74,1R |
+
+Cerrar media posición al alcanzar +X R:
+
+| regla | PF | R medio | acierto | t | total | vs actual |
+|---|---|---|---|---|---|---|
+| 50 % en +1,0 R | 1,55 | +0,297R | 33,0 % | +5,40 | +426,8R | −452,8R |
+| 50 % en +1,5 R | 1,53 | +0,323R | **45,5 %** | +5,55 | +465,1R | −414,6R |
+| 50 % en +2,0 R | 1,51 | +0,345R | 40,3 % | +5,60 | +495,8R | −383,9R |
+| 50 % en +3,0 R | 1,51 | +0,390R | 33,2 % | +5,77 | +560,8R | −318,9R |
+
+**Las catorce variantes pierden dinero.** La de media posición es la trampa más cruel: sube el acierto
+del 28 % al 45,5 % —se siente mucho mejor— y gana 415 R menos.
+
+### Por qué
+
+La ganadora media vale **+4,98 R**; la perdedora media cuesta −1 R. El **100 %** de las ganadoras pasa
+por +1 R camino de +4,98 R. En el instante en que una operación marca +1 R es **indistinguible** de una
+perdedora que va a devolverlo: se ven exactamente igual. Proteger ahí salva 413 perdedoras de −1 R y
+mata 408 ganadoras de +4,98 R.
+
+Esa es la aritmética de una estrategia que acierta el 28 %: no gana acertando, gana dejando correr. Todo
+mecanismo de protección cobra su prima en la cola que paga el resto.
+
+El daño además **disminuye de forma monótona** al alejar el umbral (−1.856 → −907 → −428 → −238 → −74 R).
+El límite de esa serie es no hacerlo en absoluto — la forma más limpia de cerrar la línea.
+
+### Lo que sí se puede arreglar
+
+La Mesa ya hace una versión de esto: el trailing de DON sigue al máximo a 6 ATR. La diferencia es la
+distancia, lo bastante lejos para no ahogar la operación (ver punto 6: ensancharlo tampoco ayuda).
+
+La fuga real es el **deslizamiento**, no la devolución: 35,53 USD sobre un resultado de +41,74 en Bitcoin
+los días 7 y 8 de diciembre. Eso no es estadística, es ejecución.

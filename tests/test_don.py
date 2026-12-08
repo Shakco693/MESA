@@ -333,3 +333,30 @@ def test_ningun_instrumento_nuevo_entra_y_consta_por_que():
     assert jp["t"] >= 2.0 and jp["percentil"] >= 95           # pasa el filtro absoluto...
     assert not jp["sobrevive_benjamini_hochberg"]             # ...pero no el de comparaciones múltiples
     assert jp["diluye_la_cartera"]["r_medio_despues"] < jp["diluye_la_cartera"]["r_medio_antes"]
+
+
+def test_proteger_la_ganancia_destruye_la_estrategia():
+    """«Llegan a positivo y cierran en negativo» es cierto: el mejor momento medio de una perdedora es
+    +1,08 R y el 40 % de ellas alcanza +1,00 R. Pero el 100 % de las GANADORAS pasa por ahí camino de su
+    +4,98 R medio, y en ese instante son indistinguibles. Las catorce variantes probadas (stop a la
+    entrada y cierre parcial, a cinco y cuatro umbrales) pierden dinero.
+
+    Esta prueba existe para que nadie vuelva a añadir «proteger en +1 R» creyendo que es dinero gratis."""
+    d = conf()["devolucion"]
+    assert d["mfe_medio_perdedora_r"] >= 1.0            # la observación es real
+    assert d["r_medio_ganadora"] > 4.0                  # y por eso no se puede proteger
+    for v in d["stop_a_entrada"].values():
+        assert v < 0, "alguna variante de stop a la entrada salió positiva: revisar"
+    for v in d["cierre_parcial"].values():
+        assert v < 0, "algún cierre parcial salió positivo: revisar"
+    # el daño decrece al alejar el umbral: el límite de la serie es no hacerlo
+    be = d["stop_a_entrada"]
+    assert be["0.5"] < be["1.0"] < be["1.5"] < be["2.0"] < be["3.0"] < 0
+
+
+def test_el_cierre_parcial_sube_el_acierto_y_baja_la_ganancia():
+    """La trampa psicológica: cerrar media posición en +1,5 R sube el acierto del 28 % al 45 % y gana
+    415 R menos. Que esté escrito evita confundir «se siente mejor» con «gana más»."""
+    d = conf()["devolucion"]
+    assert d["acierto_sin_regla_pct"] < d["acierto_parcial_1_5_pct"]
+    assert d["cierre_parcial"]["1.5"] < 0
