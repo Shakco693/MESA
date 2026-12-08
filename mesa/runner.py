@@ -60,7 +60,8 @@ def limites(s, max_spread: float | None = None, simbolo: str | None = None) -> L
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
                    max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
                    max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50),
-                   min_sl_spreads=getattr(s, "min_sl_spreads", 4.0))
+                   min_sl_spreads=getattr(s, "min_sl_spreads", 4.0),
+                   max_cierres_ajenos=getattr(s, "max_cierres_ajenos", 2))
 
 
 def texto_umbrales_consenso(s) -> str:
@@ -422,6 +423,16 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         vol = info.volume_min
                 riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
                 dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
+                # ¿nos está cerrando posiciones otro sistema? (ver MT5.cierres_ajenos_hoy)
+                ajenos = mt.cierres_ajenos_hoy(loc.date())
+                if len(ajenos) >= 2 and est.get("aviso_ajenos") != str(loc.date()):
+                    est["aviso_ajenos"] = str(loc.date())
+                    guardar(est)
+                    quien = ", ".join(sorted({o["cerrada_por"] for o in ajenos}))
+                    tg.enviar(f"⛔ Otro sistema ha cerrado {len(ajenos)} posiciones de la Mesa hoy ({quien}). "
+                              f"Se deja de abrir: con un cierre forzado en ganancia DON pasa de PF 1,76 a 0,04. "
+                              f"Revisa que no esté corriendo BOT_Cierre_Positivo (CLOSED.ex5) en el terminal.")
+                    log.warning("Cierres ajenos hoy: %d (%s) — se bloquea la apertura", len(ajenos), quien)
                 ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
                                spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
                                ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
@@ -429,6 +440,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                posiciones_globales=len(mt.posiciones_propias_todas()),
                                ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
                                perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
+                               cierres_ajenos_hoy=len(ajenos),
                                riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd,
                                dist_sl=d_sl)
                 lim = limites(s, cap, sym)

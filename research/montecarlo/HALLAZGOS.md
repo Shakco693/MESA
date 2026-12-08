@@ -345,3 +345,56 @@ a los patrones de stop ceñido, que son los que se estaban comiendo el deslizami
 La operación que motivó la regla (8-dic 04:00, stop a 4,3×, deslizó 0,25 R) queda **justo por encima** del
 umbral y se seguiría operando. Es deliberado: es un filtro estadístico, no una garantía por operación, y a
 4,3× el backtest dice que todavía compensa.
+
+## 13. El tercero que cierra nuestras posiciones
+
+Llevaba días avisando de «ruido de Miniverso en la cuenta» sin concretarlo. Concretado.
+
+### Qué es
+
+`BOT_Cierre_Positivo` — fichero `CLOSED.ex5` en `MQL5/Experts` del terminal XM Global. Su configuración:
+
+```
+InpMagicFiltro  = -1      // Magic (-1 = TODOS)   <- también las de la Mesa
+InpMinProfitUSD = 10.00   // cierra en cuanto gana 10 USD
+InpCerrarAlTick = true    // revisa cada tick
+```
+
+El log del terminal lo confirma: `[BCP v2] Detenido Acumulado=2817.72 Cierres=76`.
+
+En 30 días cerró **12 de las 28 posiciones de la Mesa (43 %)**. El 7-dic cerró 10, cinco de ellas de
+golpe a las 23:45.
+
+### Por qué es incompatible con DON, no solo molesto
+
+Al 0,10 % de riesgo con balance 84.520, **1 R ≈ 85 USD**. Un techo de 10 USD corta toda ganadora en
+**+0,12 R**, mientras las perdedoras siguen costando 1 R entera. Sobre las 1.438 operaciones de 24 años:
+
+| | PF | R medio | total | t | en dinero |
+|---|---|---|---|---|---|
+| sin el bot | **1,76** | +0,612 | +880 R | +6,36 | **+74.349 USD** |
+| con el bot | **0,04** | −0,767 | −1.103 R | −46,95 | **−93.185 USD** |
+
+La ganadora media pasa de **+4,98 R a +0,12 R**. DON gana dejando correr: un techo le quita exactamente
+aquello de lo que vive. No rinde menos — no puede funcionar.
+
+### Lo que se hizo, y lo que no se puede hacer
+
+**No hay defensa a nivel de MT5.** Cualquier proceso con acceso al terminal puede cerrar cualquier
+posición. La Mesa no puede impedirlo; solo puede darse cuenta y dejar de alimentar la fuga.
+
+Desplegado: `MAX_CIERRES_AJENOS=2`. Si otro sistema cierra dos posiciones nuestras en un día, la Mesa
+deja de abrir y avisa por Telegram nombrando el fichero a revisar. Un cierre suelto no cuenta (puede ser
+el usuario a mano) y los SL/TP propios nunca cuentan: eso es la estrategia funcionando.
+
+Probado contra el histórico real: el 7-dic habría parado tras el segundo cierre, evitando los ocho
+siguientes.
+
+### Lo que queda en manos del usuario
+
+El EA está **detenido y sin adjuntar a ningún gráfico** ahora mismo, y no hay procesos de Miniverso
+corriendo: solo la Mesa. Pero el fichero sigue ahí y basta arrastrarlo a un gráfico para que vuelva.
+
+No se ha borrado nada: es un fichero del usuario y puede querer usarlo en otra cuenta. Pero mientras la
+Mesa opere en la 345557367, **ese EA no puede estar adjunto**. No es una preferencia: con él activo, la
+única estrategia confirmada del proyecto tiene PF 0,04.

@@ -124,6 +124,7 @@ class Settings:
     max_perdidas_seguidas: int = 3    # cierres seguidos en pérdida hoy que cierran el grifo
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     min_sl_spreads: float = 4.0           # distancia mínima entrada→SL, en spreads: un SL pegado al spread se lo come el deslizamiento
+    max_cierres_ajenos: int = 2           # si otro sistema cierra tantas posiciones nuestras en un día, se deja de abrir
     stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     espera_consenso_horas: float = 4.0    # horas entre entradas de CONSENSO del mismo instrumento (0 = sin espera)
     min_rr: float = 1.5
@@ -224,6 +225,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_perdidas_seguidas=_i("MAX_PERDIDAS_SEGUIDAS", SIN_LIMITE if demo else 3),
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
         min_sl_spreads=_f("MIN_SL_SPREADS", 4.0),
+        max_cierres_ajenos=_i("MAX_CIERRES_AJENOS", 2),
         stop_diario_pct=_f("STOP_DIARIO_PCT", float(SIN_LIMITE) if demo else 0.75),
         espera_consenso_horas=_f("ESPERA_CONSENSO_HORAS", 0.0 if demo else 4.0),
         min_rr=_f("MIN_RR", 1.5),

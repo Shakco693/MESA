@@ -195,6 +195,20 @@ class MT5:
                         "prueba": "PRUEBA" in (e.comment or "").upper()})
         return sorted(out, key=lambda x: x["hora"])
 
+    def cierres_ajenos_hoy(self, hoy_local) -> list[dict]:
+        """Posiciones NUESTRAS que ha cerrado otro, hoy. Ni la Mesa ni su SL/TP.
+
+        Existe por el EA `BOT_Cierre_Positivo` (CLOSED.ex5) que corre en este mismo terminal: cierra
+        cualquier posición de CUALQUIER magic en cuanto gana 10 USD (InpMagicFiltro = -1). Lleva 76
+        cierres registrados en el log del terminal.
+
+        Para DON eso no es una molestia, es incompatible: al 0,10 % de riesgo 1 R son ~85 USD, así que
+        un techo de 10 USD corta toda ganadora en +0,12 R mientras las perdedoras siguen costando 1 R.
+        Medido sobre las 1.438 operaciones de 24 años, el PF pasa de 1,76 a 0,04 y el total de
+        +74.349 USD a -93.185. Si eso está activo, abrir más operaciones solo alimenta la fuga."""
+        return [o for o in self.operaciones_dia(hoy_local)
+                if o["estado"] == "cerrada" and o["cerrada_por"] not in ("mesa", "SL/TP") and not o["prueba"]]
+
     def riesgo_abierto_usd(self) -> float:
         """Pérdida (USD) si saltan los SL de TODAS las posiciones propias. Un SL ya en ganancia cuenta 0;
         una posición sin SL cuenta como riesgo infinito (bloquea abrir más)."""

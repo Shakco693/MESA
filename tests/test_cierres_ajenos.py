@@ -1,0 +1,109 @@
+"""Defensa contra un tercero que cierra nuestras posiciones (8-dic-2026).
+
+En el mismo terminal XM vive el EA `BOT_Cierre_Positivo` (CLOSED.ex5). Su configuración por defecto:
+
+    InpMagicFiltro  = -1      // Magic (-1 = TODOS)  <- también las de la Mesa
+    InpMinProfitUSD = 10.00   // cierra en cuanto gana 10 USD
+    InpCerrarAlTick = true    // cada tick
+
+El log del terminal lo confirma: `[BCP v2] Detenido Acumulado=2817.72 Cierres=76`. Y en 30 días cerró
+12 de las 28 posiciones de la Mesa, el 43 %.
+
+Para DON no es una molestia, es una incompatibilidad aritmética. Al 0,10 % de riesgo 1 R son ~85 USD,
+así que un techo de 10 USD corta TODA ganadora en +0,12 R mientras las perdedoras siguen costando 1 R.
+Medido sobre las 1.438 operaciones de 24 años:
+
+    sin el bot   PF 1,76 · R +0,612 · total +880 R  = +74.349 USD
+    con el bot   PF 0,04 · R -0,767 · total -1103 R = -93.185 USD
+
+No hay defensa a nivel de MT5: cualquier proceso con acceso al terminal puede cerrar lo que quiera. Lo
+único que la Mesa puede hacer es darse cuenta, dejar de abrir y avisar — abrir más solo alimenta la fuga.
+"""
+import pytest
+
+from mesa.config import load_settings
+from mesa.risk import Contexto, Limites, evaluar_filtros, puede_operar
+
+BASE = dict(modo="demo", cuenta_demo=True, pausado=False, confianza=100, spread_usd=40.0,
+            posiciones_propias=0, ops_hoy=0, pnl_hoy=0.0, balance_inicio_dia=100_000.0, dist_sl=600.0)
+L = Limites(min_confianza=0)
+
+
+def ctx(n, **kw):
+    return Contexto(**{**BASE, **kw}, cierres_ajenos_hoy=n)
+
+
+def test_un_cierre_suelto_no_para_la_mesa():
+    """Puede ser el usuario cerrando a mano. Uno no es un patrón."""
+    assert puede_operar(ctx(1), L) == (True, "ok")
+
+
+def test_dos_cierres_ajenos_paran_la_apertura():
+    ok, mot = puede_operar(ctx(2), L)
+    assert not ok and "cerrado 2 posiciones nuestras" in mot and "alimenta la fuga" in mot
+
+
+def test_se_puede_desactivar():
+    assert puede_operar(ctx(50), Limites(min_confianza=0, max_cierres_ajenos=0)) == (True, "ok")
+
+
+def test_el_panel_lo_muestra():
+    for n in (0, 1, 2, 7):
+        fila = [f for f in evaluar_filtros(ctx(n), L) if "Cierres ajenos" in f["filtro"]]
+        assert len(fila) == 1
+        assert fila[0]["ok"] is (n < L.max_cierres_ajenos)
+        assert fila[0]["detalle"] == str(n)
+
+
+def test_el_ajuste_llega_desde_el_entorno(monkeypatch, tmp_path):
+    monkeypatch.setenv("MODO", "demo")
+    monkeypatch.setenv("MAX_CIERRES_AJENOS", "5")
+    monkeypatch.setattr("mesa.config.ROOT", tmp_path)
+    (tmp_path / ".env").write_text("", encoding="utf-8")
+    assert load_settings(tmp_path / ".env").max_cierres_ajenos == 5
+
+
+# ---------------------------------------------------------------- qué cuenta como «ajeno»
+class FalsoMT5:
+    """Solo lo que necesita cierres_ajenos_hoy: operaciones_dia devuelve una lista fija."""
+    def __init__(self, ops):
+        self._ops = ops
+
+    def operaciones_dia(self, hoy_local, simbolo=None):
+        return self._ops
+
+
+def op(por, estado="cerrada", prueba=False):
+    return {"estado": estado, "cerrada_por": por, "prueba": prueba}
+
+
+def test_el_contador_distingue_quien_cerro():
+    from mesa.mt5_client import MT5
+    casos = [op("mesa"), op("SL/TP"), op("manual"), op("otro EA (magic 0)"),
+             op("mesa", estado="abierta"), op("manual", prueba=True)]
+    n = MT5.cierres_ajenos_hoy(FalsoMT5(casos), None)
+    assert [o["cerrada_por"] for o in n] == ["manual", "otro EA (magic 0)"]
+
+
+def test_nuestro_sl_y_tp_nunca_cuentan_como_ajenos():
+    """Un SL que salta es la estrategia funcionando, no una interferencia."""
+    from mesa.mt5_client import MT5
+    assert MT5.cierres_ajenos_hoy(FalsoMT5([op("SL/TP")] * 9), None) == []
+
+
+# ---------------------------------------------------------------- integración
+def test_el_runner_cuenta_y_avisa():
+    import inspect
+    from mesa import runner
+    f = inspect.getsource(runner.ciclo)
+    assert "cierres_ajenos_hoy(loc.date())" in f
+    assert "cierres_ajenos_hoy=len(ajenos)" in f
+    assert "CLOSED.ex5" in f                      # el aviso dice dónde mirar
+    assert "aviso_ajenos" in f                    # una sola vez al día, no en cada ciclo
+
+
+def test_el_aviso_nombra_el_coste_real():
+    """Que el mensaje diga por qué importa, no solo que pasó."""
+    import inspect
+    from mesa import runner
+    assert "PF 1,76 a 0,04" in inspect.getsource(runner.ciclo)
