@@ -157,3 +157,63 @@ segundo retroceso (≈25 %). O se endurece o se reconoce que es decorativo.
 
 **3. EURUSD está desequilibrado**: 3 compras contra 14 ventas. El paso 6 (COMPRA vs VENTA por separado) no
 se podrá responder para ese instrumento con esta muestra.
+
+
+## Primera medición de rentabilidad (7-dic-2026) — PRELIMINAR
+
+61 señales sobre los 82 días de M1 disponibles. Entrada al cierre de la vela de confirmación, simulación
+M1 hacia delante, el SL manda si una vela toca los dos, salida por tiempo a 4 h, spread real descontado.
+
+| TP | n | acierto | PF | R medio | total R | caída | racha | t | regla de corte |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 0,5 R | 61 | 75,4 % | 1,23 | +0,053 | +3,2 | 8,5 R | 4 | +0,65 | **CORTA** (caída > 6 R) |
+| 1,0 R | 61 | 70,5 % | 1,64 | +0,225 | +13,7 | 4,2 R | 2 | +1,85 | pasa |
+| **1,5 R** | 61 | 62,3 % | **1,81** | **+0,349** | **+21,3** | 4,5 R | 4 | **+2,25** | pasa |
+
+**El TP corto es peor, y es justo lo que avisaba el encargo.** Con 0,5 R el acierto sube al 75,4 % —suena
+muy bien— pero el empate está en el 67 %, así que el margen es mínimo: PF 1,23 y una caída de 8,5 R que
+dispara la regla de corte. La modalidad «conservadora» es la única de las tres que no sobreviviría.
+
+### Por instrumento y lado (TP 1 R)
+
+| instrumento | n | acierto | PF | R medio | t |
+|---|---:|---:|---:|---:|---:|
+| **US100Cash** | 23 | 78,3 % | **3,06** | **+0,500** | **+2,75** |
+| GOLD | 21 | 71,4 % | 1,89 | +0,298 | +1,42 |
+| **EURUSD** | 17 | 58,8 % | **0,54** | **−0,236** | −1,05 |
+
+Partido por lado, aparece el patrón: **las ventas sostienen el resultado y las compras no**. GOLD ventas
+PF 3,46 / t +2,15 frente a GOLD compras PF 0,96 (plano). US100Cash ventas PF 4,36 frente a compras 2,24.
+EURUSD ventas PF 0,43 es el lastre, y sus compras son n=3 (no dicen nada).
+
+### Por sesión (TP 1 R)
+
+| sesión (hora de servidor) | n | acierto | R medio |
+|---|---:|---:|---:|
+| Asia 00-08 | 21 | 76,2 % | +0,371 |
+| **Londres 08-16** | 22 | 59,1 % | **−0,073** |
+| NY 16-24 | 18 | 77,8 % | +0,419 |
+
+### Veredicto
+
+Con TP 1,5 R la estrategia **pasa 4 de los 5 umbrales** de este protocolo: PF 1,81 (≥1,25), expectativa
++0,349 R con t 2,25 (≥2,0), caída 4,5 R (≤6) y racha 4 (≤8). **Falla el quinto, y es el que más importa:
+n = 61 frente a los 200 por instrumento exigidos.**
+
+Tres razones para no deducir de aquí que la estrategia funciona:
+
+1. **La muestra es un solo régimen.** 82 días en los que todo caía. Que las ventas vayan bien y las compras
+   no es exactamente lo que cabría esperar de un mercado bajista: puede ser el régimen, no la ventaja.
+2. **Es todo in-sample.** No hay separación IS/OOS: con n=61 un 60/40 daría 37/24, demasiado poco para que
+   signifique algo. Además la configuración C se eligió mirando estos mismos datos —por número de señales,
+   no por rentabilidad, lo que limita el sesgo, pero no lo elimina—.
+3. **Por instrumento el n es de 17 a 23.** Cualquier t calculado sobre eso es frágil.
+
+### Qué hacer con esto
+
+- **No pasa a EXPERIMENTAL.** Sigue en SOMBRA. Es un resultado prometedor, no una ventaja demostrada.
+- **Quitar EURUSD** de la lista: PF 0,54, expectativa negativa y un lado (compras) con n=3.
+- **TP 1,5 R**, no 0,5 R, si algún día opera. Los datos contradicen la preferencia inicial del encargo.
+- **Acumular hacia delante en SOMBRA**: ~22 señales al mes entre los tres instrumentos; en un año se llega
+  a una muestra con la que esta medición significaría algo de verdad.
+- Vigilar si el resultado aguanta cuando el mercado deje de caer. Es la prueba que falta.
