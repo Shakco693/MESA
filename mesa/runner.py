@@ -17,6 +17,7 @@ from .risk import Contexto, Limites, lotes, puede_operar, sin_tope, texto_tope
 from . import estrategia_f2 as f2
 from . import consenso
 from . import estrategia_pa as pa
+from . import estrategia_lh as lh
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -290,6 +291,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     except Exception as e:
                         log.warning("PA gestión falló: %s", e)
                 prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
+            # LH va en SOMBRA: observa y registra, nunca cambia `prop`
+            try:
+                _lh_sombra(s, mt, est, fila, ahora, sym, simulacro)
+            except Exception as e:
+                log.warning("LH sombra %s: %s", sym, str(e)[:160])
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -566,6 +572,58 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      entrada + lado * f2.TP_ATR * e2.atr, f2.CONFIANZA, f2.TP_ATR / f2.SL_ATR,
                      [f"F2: {e2.motivo()}", f"stop chandelier {f2.SL_ATR:g} ATR22 D1 ({e2.atr:,.5g}), TP seguridad {f2.TP_ATR:g} ATR"],
                      [], r, g)
+
+
+LH_CSV = "lh_senales.csv"
+LH_COLS = ("ts_utc", "ts_local", "simbolo", "lado", "t_h4", "nivel", "extremo_barrido",
+           "entrada", "stop", "tp", "r_puntos", "atr_m1", "spread", "motivo")
+
+
+def _lh_sombra(s, mt: MT5, est: Estado, fila: dict, ahora: datetime, sym: str, simulacro: bool = False) -> None:
+    """Familia LH en SOMBRA: detecta, deja constancia y NO opera. Nunca toca la propuesta del ciclo.
+
+    Para qué: acumular muestra hacia delante (el bróker solo guarda 82 días de M1, y el protocolo pide 200
+    operaciones por instrumento) y comprobar la PARIDAD —que el detector en vivo ve lo mismo que el del
+    backtest sobre las mismas velas—. Si algún día pasa a EXPERIMENTAL, se engancha donde PA, no aquí."""
+    dep = lh.despliegue()
+    if sym not in (dep.get("simbolos") or []):
+        return
+    p = lh.params_desplegados()
+    try:
+        h4 = mt.velas("H4", lh.VELAS_H4)
+        m1 = mt.velas("M1", lh.VELAS_M1)
+    except Exception as e:
+        fila["lh"] = f"sin velas ({str(e)[:60]})"
+        return
+    usadas = set(est.d.get("lh_usadas", []))
+    try:
+        sig, mot = lh.evaluar(h4, m1[m1.index >= h4.index[-1]], p, usadas)
+    except Exception as e:                                   # LH jamás puede tumbar el ciclo
+        fila["lh"] = f"error del detector: {str(e)[:70]}"
+        log.warning("LH %s falló: %s", sym, str(e)[:160])
+        return
+    estado = dep.get("estado", "SOMBRA")
+    if sig is None:
+        fila["lh"] = f"{estado}: {mot}"
+        return
+    clave = f"{sym}|{sig.t_h4}"
+    fila["lh"] = (f"{estado}: SEÑAL {'COMPRA' if sig.lado > 0 else 'VENTA'} "
+                  f"entrada {sig.entrada:,.5g} stop {sig.stop:,.5g}")
+    if simulacro or clave in usadas:
+        return
+    est["lh_usadas"] = (list(usadas) + [clave])[-400:]
+    tp = lh.objetivo(sig.entrada, sig.stop, sig.lado, p)
+    loc = ahora.astimezone(ZoneInfo(s.tz_local))
+    registrar(s.data_dir / LH_CSV, {
+        "ts_utc": ahora.isoformat(timespec="seconds"), "ts_local": loc.isoformat(timespec="seconds"),
+        "simbolo": sym, "lado": "COMPRA" if sig.lado > 0 else "VENTA", "t_h4": str(sig.t_h4),
+        "nivel": sig.nivel, "extremo_barrido": sig.extremo_barrido, "entrada": sig.entrada,
+        "stop": sig.stop, "tp": tp, "r_puntos": round(abs(sig.entrada - sig.stop), 8),
+        "atr_m1": round(sig.atr, 8), "spread": round(mt.spread_usd(), 8), "motivo": sig.motivo[:300],
+    }, columnas=LH_COLS)
+    log.info("LH %s [%s, NO opera]: %s %s entrada %s stop %s TP %s", sym, estado,
+             "COMPRA" if sig.lado > 0 else "VENTA", sig.t_h4, f"{sig.entrada:,.5g}",
+             f"{sig.stop:,.5g}", f"{tp:,.5g}")
 
 
 def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro=False):

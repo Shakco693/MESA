@@ -13,7 +13,7 @@ COLUMNAS = [
     "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
     "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia", "pa",
-    "senal_edad_min", "senal_mov_atr",
+    "senal_edad_min", "senal_mov_atr", "lh",
 ]
 
 
@@ -32,11 +32,14 @@ def configurar_logs(log_dir: Path) -> None:
     root.addHandler(sh)
 
 
-def registrar(csv_path: Path, fila: dict) -> None:
+def registrar(csv_path: Path, fila: dict, columnas: tuple | list | None = None) -> None:
+    """Añade una fila al CSV. `columnas` permite reutilizarlo para otros registros (p. ej. las señales de
+    la familia LH en sombra); sin ella, el CSV de decisiones de siempre."""
+    COLS = list(columnas) if columnas else COLUMNAS
     if csv_path.exists():
         with csv_path.open(encoding="utf-8", newline="") as f:
             cab = next(csv.reader(f), [])
-        if cab != COLUMNAS:
+        if cab != COLS:
             # formato anterior (p. ej. antes de la columna `simbolo`): se archiva intacto y se empieza uno nuevo
             viejo = csv_path.with_name(f"{csv_path.stem}_formato_anterior.csv")
             n = 1
@@ -46,16 +49,16 @@ def registrar(csv_path: Path, fila: dict) -> None:
             csv_path.rename(viejo)
             # se copian sus filas al formato nuevo (antes de esta columna la Mesa solo operaba BTCUSD)
             with viejo.open(encoding="utf-8", newline="") as f_in, csv_path.open("w", encoding="utf-8", newline="") as f_out:
-                w = csv.DictWriter(f_out, fieldnames=COLUMNAS, extrasaction="ignore")
+                w = csv.DictWriter(f_out, fieldnames=COLS, extrasaction="ignore")
                 w.writeheader()
                 for r in csv.DictReader(f_in):
-                    w.writerow({k: (r.get(k) or ("BTCUSD" if k == "simbolo" else "")) for k in COLUMNAS})
+                    w.writerow({k: (r.get(k) or ("BTCUSD" if k == "simbolo" else "")) for k in COLS})
     nuevo = not csv_path.exists()
     with csv_path.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNAS, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
         if nuevo:
             w.writeheader()
-        w.writerow({k: fila.get(k, "") for k in COLUMNAS})
+        w.writerow({k: fila.get(k, "") for k in COLS})
 
 
 class Estado:

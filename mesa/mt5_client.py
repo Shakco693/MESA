@@ -72,7 +72,8 @@ class MT5:
     def velas(self, tf: str, n: int, incluir_actual: bool = False) -> pd.DataFrame:
         """Solo velas CERRADAS (desde la posición 1), índice = hora de servidor naive.
         incluir_actual=True añade la vela EN FORMACIÓN: SOLO para mostrar (puntuación en vivo), nunca para decidir."""
-        tfm = {"M5": self.mt5.TIMEFRAME_M5, "M15": self.mt5.TIMEFRAME_M15, "H1": self.mt5.TIMEFRAME_H1,
+        tfm = {"M1": self.mt5.TIMEFRAME_M1, "M5": self.mt5.TIMEFRAME_M5, "M15": self.mt5.TIMEFRAME_M15,
+               "H1": self.mt5.TIMEFRAME_H1,
                "H4": self.mt5.TIMEFRAME_H4, "D1": self.mt5.TIMEFRAME_D1}[tf]
         r = self.mt5.copy_rates_from_pos(self.symbol, tfm, 0 if incluir_actual else 1, n)
         if r is None or len(r) == 0:
