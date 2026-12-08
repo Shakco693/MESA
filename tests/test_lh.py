@@ -234,12 +234,13 @@ def test_sin_velas_m1_suficientes_no_decide():
 
 
 # ---------------------------------------------------------------- despliegue
-def test_la_familia_nace_en_sombra():
-    """No opera hasta que el protocolo diga lo contrario. Igual que PA cuando no aprobó el backtest."""
+def test_la_familia_opera_en_demo_con_su_aviso():
+    """Política del usuario desde el 8-dic-2026: nada en SOMBRA, todo se prueba en demo. Pero el despliegue
+    tiene que dejar escrito que la medición es preliminar (61 señales, un solo régimen, todo in-sample)."""
     d = lh.despliegue()
-    assert d["estado"] == "SOMBRA"
-    assert d["estado"] not in lh.ESTADOS_OPERA
-    assert d.get("riesgo_pct", 0) == 0.0
+    assert d["estado"] == "EXPERIMENTAL" and d["estado"] in lh.ESTADOS_OPERA
+    assert d["riesgo_pct"] == 0.10
+    assert "preliminar" in d["nota"] and "PROTOCOLO" in d["nota"]
 
 
 def test_los_parametros_del_despliegue_se_leen():

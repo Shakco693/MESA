@@ -298,11 +298,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 except Exception as e:
                     log.warning("DON gestión falló: %s", e)
             prop, origen, gatillo = _don_en_esceptico(s, mt, est, h1, prop, origen, gatillo, fila, simulacro)
-            # LH va en SOMBRA: observa y registra, nunca cambia `prop`
             try:
-                _lh_sombra(s, mt, est, fila, ahora, sym, simulacro)
+                prop, origen, gatillo = _lh_en_ciclo(s, mt, est, fila, ahora, sym, prop, origen, gatillo, simulacro)
             except Exception as e:
-                log.warning("LH sombra %s: %s", sym, str(e)[:160])
+                log.warning("LH %s: %s", sym, str(e)[:160])
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -352,6 +351,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if origen == consenso.FAMILIA:
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
                 dep = consenso_despliegue()
+            if origen == "LH":
+                dl = lh.despliegue()
+                dep = {**dl, "familia": "LH"}
+                fila["estrategia"] = f"LH {dl['estado']}"
             if origen == "DON":
                 dep = don_despliegue(sym)
                 fila["estrategia"] = f"DON {dep['estado']}"
@@ -436,7 +439,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         res = mt.abrir(lado, vol, d_sl, d_tp,
                                        comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
                                                    f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
-                                                   "mesa_don" if dep.get("familia") == "DON" else "mesa_btc"))
+                                                   "mesa_don" if dep.get("familia") == "DON" else
+                                                   "mesa_lh" if dep.get("familia") == "LH" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
                         instancia.registrar(est, res["ticket"])
                         # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
@@ -666,40 +670,52 @@ LH_COLS = ("ts_utc", "ts_local", "simbolo", "lado", "t_h4", "nivel", "extremo_ba
            "entrada", "stop", "tp", "r_puntos", "atr_m1", "spread", "motivo")
 
 
-def _lh_sombra(s, mt: MT5, est: Estado, fila: dict, ahora: datetime, sym: str, simulacro: bool = False) -> None:
-    """Familia LH en SOMBRA: detecta, deja constancia y NO opera. Nunca toca la propuesta del ciclo.
+def _lh_en_ciclo(s, mt: MT5, est: Estado, fila: dict, ahora: datetime, sym: str, prop, origen, gatillo,
+                 simulacro: bool = False):
+    """Familia LH. SIEMPRE detecta y registra; OPERA solo si su despliegue está en ESTADOS_OPERA.
+
+    En SOMBRA se comporta como un observador puro (devuelve la propuesta tal cual). En EXPERIMENTAL propone
+    como cualquier otra familia, respetando la prioridad: si F2, PA o DON ya dieron señal, LH no pisa.
 
     Para qué: acumular muestra hacia delante (el bróker solo guarda 82 días de M1, y el protocolo pide 200
     operaciones por instrumento) y comprobar la PARIDAD —que el detector en vivo ve lo mismo que el del
     backtest sobre las mismas velas—. Si algún día pasa a EXPERIMENTAL, se engancha donde PA, no aquí."""
     dep = lh.despliegue()
     if sym not in (dep.get("simbolos") or []):
-        return
+        return prop, origen, gatillo
     p = lh.params_desplegados()
     try:
         h4 = mt.velas("H4", lh.VELAS_H4)
         m1 = mt.velas("M1", lh.VELAS_M1)
     except Exception as e:
         fila["lh"] = f"sin velas ({str(e)[:60]})"
-        return
+        return prop, origen, gatillo
     usadas = set(est.d.get("lh_usadas", []))
     try:
         sig, mot = lh.evaluar(h4, m1[m1.index >= h4.index[-1]], p, usadas)
     except Exception as e:                                   # LH jamás puede tumbar el ciclo
         fila["lh"] = f"error del detector: {str(e)[:70]}"
         log.warning("LH %s falló: %s", sym, str(e)[:160])
-        return
+        return prop, origen, gatillo
     estado = dep.get("estado", "SOMBRA")
     if sig is None:
         fila["lh"] = f"{estado}: {mot}"
-        return
+        return prop, origen, gatillo
     clave = f"{sym}|{sig.t_h4}"
     fila["lh"] = (f"{estado}: SEÑAL {'COMPRA' if sig.lado > 0 else 'VENTA'} "
                   f"entrada {sig.entrada:,.5g} stop {sig.stop:,.5g}")
-    if simulacro or clave in usadas:
-        return
-    est["lh_usadas"] = (list(usadas) + [clave])[-400:]
     tp = lh.objetivo(sig.entrada, sig.stop, sig.lado, p)
+    if estado in lh.ESTADOS_OPERA and prop.accion == "ESPERAR":
+        prop = Propuesta("COMPRA" if sig.lado > 0 else "VENTA", sig.entrada, sig.stop, tp,
+                         confianza=max(s.min_confianza, 80),
+                         rr=round(abs(tp - sig.entrada) / abs(sig.entrada - sig.stop), 2),
+                         radar=prop.radar, graficos=prop.graficos, motivos=[f"LH: {sig.motivo}"])
+        origen, gatillo = "LH", "LH barrido de liquidez H4 + continuación M1"
+    elif estado in lh.ESTADOS_OPERA:
+        fila["lh"] += " (otra familia tiene prioridad)"
+    if simulacro or clave in usadas:
+        return prop, origen, gatillo
+    est["lh_usadas"] = (list(usadas) + [clave])[-400:]
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
     registrar(s.data_dir / LH_CSV, {
         "ts_utc": ahora.isoformat(timespec="seconds"), "ts_local": loc.isoformat(timespec="seconds"),
@@ -708,9 +724,10 @@ def _lh_sombra(s, mt: MT5, est: Estado, fila: dict, ahora: datetime, sym: str, s
         "stop": sig.stop, "tp": tp, "r_puntos": round(abs(sig.entrada - sig.stop), 8),
         "atr_m1": round(sig.atr, 8), "spread": round(mt.spread_usd(), 8), "motivo": sig.motivo[:300],
     }, columnas=LH_COLS)
-    log.info("LH %s [%s, NO opera]: %s %s entrada %s stop %s TP %s", sym, estado,
+    log.info("LH %s [%s]: %s %s entrada %s stop %s TP %s", sym, estado,
              "COMPRA" if sig.lado > 0 else "VENTA", sig.t_h4, f"{sig.entrada:,.5g}",
              f"{sig.stop:,.5g}", f"{tp:,.5g}")
+    return prop, origen, gatillo
 
 
 def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro=False):
@@ -805,7 +822,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don")):
+        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh")):
             continue                       # consenso, PA y DON tienen su propia gestión
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))

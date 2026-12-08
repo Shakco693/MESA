@@ -156,15 +156,15 @@ def test_bitcoin_entro_en_la_familia_el_8_dic():
     assert ev["percentil_azar"] == 100 and ev["t"] >= 3.0 and ev["pf"] >= 1.75
 
 
-def test_pa_ya_no_opera():
-    """Si PA volviera a operar, Bitcoin estaría otra vez con la única familia de ventaja negativa."""
+def test_pa_opera_otra_vez_pero_con_su_aviso():
+    """Reactivada el 8-dic por la política de «nada en sombra, todo a demo». El despliegue DEBE seguir
+    diciendo lo que mide el backtest: 5.221 operaciones, PF 0,67, t −12,53. Ventaja negativa medida."""
     import json
     from mesa import estrategia_pa as pa
-    assert pa.despliegue()["estado"] == "SOMBRA"
-    assert pa.despliegue()["estado"] not in pa.ESTADOS_OPERA
+    assert pa.despliegue()["estado"] in pa.ESTADOS_OPERA
     crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
-    assert crudo["riesgo_pct"] == 0.0
-    assert "t -12,53" in crudo["corte"]                 # queda escrito POR QUÉ se apagó
+    assert "t -12,53" in crudo["reactivada"]["aviso"]
+    assert "negativa" in crudo["reactivada"]["aviso"]
 
 
 def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):

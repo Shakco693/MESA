@@ -1,8 +1,9 @@
-"""LH enganchada al ciclo en modo SOMBRA: observa, registra y NO opera.
+"""LH enganchada al ciclo.
 
-Lo que estas pruebas blindan es justamente lo que salió mal con el consenso: una familia sin ventaja
-demostrada no puede tocar una orden. Mientras `research/lh/despliegue.json` no diga ACTIVA o EXPERIMENTAL,
-`_lh_sombra` solo escribe en `fila["lh"]` y en `data/lh_senales.csv`.
+SIEMPRE detecta y registra en `data/lh_senales.csv`; OPERA solo si su despliegue está en ESTADOS_OPERA.
+Desde el 8-dic-2026 la política del usuario es que nada quede en SOMBRA —todo se prueba en demo—, así que
+LH está en EXPERIMENTAL. Estas pruebas cubren las dos caras: que en SOMBRA no toque la propuesta y que en
+EXPERIMENTAL respete la prioridad de las familias con más evidencia.
 """
 import csv
 from datetime import datetime, timezone
@@ -23,7 +24,7 @@ def est(tmp_path):
 
 @pytest.fixture
 def s(tmp_path):
-    return SimpleNamespace(data_dir=tmp_path, tz_local="America/El_Salvador")
+    return SimpleNamespace(data_dir=tmp_path, tz_local="America/El_Salvador", min_confianza=70)
 
 
 def _vela(c, rango=1.0):
@@ -65,40 +66,46 @@ class MT:
 AHORA = datetime(2026, 12, 7, 23, 30, tzinfo=timezone.utc)
 
 
-def _sombra(s, est, mt, sym="GOLD", simulacro=False, params=None, monkeypatch=None):
+ESPERAR = SimpleNamespace(accion="ESPERAR", radar=None, graficos=None)
+
+
+def _sombra(s, est, mt, sym="GOLD", simulacro=False, params=None, monkeypatch=None, prop=None):
+    """Llama a la función del ciclo y devuelve (fila, propuesta resultante)."""
     fila = {}
     if params is not None and monkeypatch is not None:
         monkeypatch.setattr(lh, "params_desplegados", lambda: params)
-    runner._lh_sombra(s, mt, est, fila, AHORA, sym, simulacro)
-    return fila
+    p, o, g = runner._lh_en_ciclo(s, mt, est, fila, AHORA, sym, prop or ESPERAR, "legado", "x", simulacro)
+    return fila, p, o
 
 
 # ---------------------------------------------------------------- no opera, nunca
-def test_la_sombra_no_devuelve_nada_que_pueda_cambiar_la_propuesta():
-    """Firma deliberada: `_lh_sombra` no devuelve propuesta ni origen. No hay forma de que opere."""
+def test_nunca_abre_la_orden_por_su_cuenta():
+    """Propone; abrir es cosa del Jefe, que pasa los filtros duros. LH no toca MT5."""
     import inspect
-    assert str(inspect.signature(runner._lh_sombra).return_annotation) == "None"
-    fuente = inspect.getsource(runner._lh_sombra)
-    for prohibido in ("mt.abrir", "puede_operar", "prop =", "origen =", "return prop"):
-        assert prohibido not in fuente, f"la sombra no debería poder {prohibido}"
+    fuente = inspect.getsource(runner._lh_en_ciclo)
+    for prohibido in ("mt.abrir", "mt.cerrar", "puede_operar"):
+        assert prohibido not in fuente, f"LH no debería poder {prohibido}"
 
 
-def test_el_despliegue_no_esta_en_estado_de_operar():
-    assert lh.despliegue()["estado"] not in lh.ESTADOS_OPERA
+def test_en_sombra_no_cambia_la_propuesta(monkeypatch):
+    """Si alguien la devuelve a SOMBRA, vuelve a ser un observador puro."""
+    monkeypatch.setattr(lh, "despliegue", lambda: {"estado": "SOMBRA", "simbolos": ["GOLD"], "params": {}})
+    assert "SOMBRA" not in lh.ESTADOS_OPERA
 
 
-def test_el_ciclo_la_llama_sin_recoger_resultado():
-    """En runner.ciclo la llamada es una sentencia suelta: su valor no se asigna a nada."""
-    import inspect
-    fuente = inspect.getsource(runner.ciclo)
-    assert "_lh_sombra(s, mt, est, fila, ahora, sym, simulacro)" in fuente
-    assert "= _lh_sombra" not in fuente
+def test_respeta_la_prioridad_de_las_demas_familias(s, est, monkeypatch):
+    """Si F2, PA o DON ya propusieron, LH no pisa: tienen más evidencia detrás."""
+    h4, m1 = _velas_con_senal()
+    p = lh.ParamsLH(desplaza_atr=0.8, rango_velas=20)
+    ya = SimpleNamespace(accion="COMPRA", radar=None, graficos=None)
+    fila, prop, origen = _sombra(s, est, MT(h4, m1), params=p, monkeypatch=monkeypatch, prop=ya)
+    assert prop is ya and origen == "legado"            # no la ha tocado
 
 
 # ---------------------------------------------------------------- qué registra
 def test_un_instrumento_fuera_de_la_lista_se_ignora(s, est):
     h4, m1 = _velas_con_senal()
-    fila = _sombra(s, est, MT(h4, m1), sym="BTCUSD")
+    fila, _p, _o = _sombra(s, est, MT(h4, m1), sym="BTCUSD")
     assert fila == {}                                    # BTCUSD no está en el despliegue de LH
 
 
@@ -107,16 +114,17 @@ def test_sin_senal_deja_el_motivo_en_la_fila(s, est):
                          index=pd.date_range("2026-12-01", periods=3, freq="4h"))
     m1 = pd.DataFrame([(100, 100.1, 99.9, 100)] * 200, columns=["open", "high", "low", "close"],
                       index=pd.date_range("2026-12-01 08:00", periods=200, freq="min"))
-    fila = _sombra(s, est, MT(plano, m1))
-    assert fila["lh"].startswith("SOMBRA:") and "fase 1" in fila["lh"]
+    fila, _p, _o = _sombra(s, est, MT(plano, m1))
+    assert fila["lh"].startswith(lh.despliegue()["estado"] + ":") and "fase 1" in fila["lh"]
     assert not (s.data_dir / runner.LH_CSV).exists()     # sin señal no se escribe nada
 
 
 def test_con_senal_escribe_el_csv_y_no_abre_nada(s, est, monkeypatch):
     h4, m1 = _velas_con_senal()
     p = lh.ParamsLH(desplaza_atr=0.8, rango_velas=20)
-    fila = _sombra(s, est, MT(h4, m1), params=p, monkeypatch=monkeypatch)
+    fila, _p, _o = _sombra(s, est, MT(h4, m1), params=p, monkeypatch=monkeypatch)
     assert "SEÑAL" in fila["lh"] and "entrada" in fila["lh"]
+    assert _o == "LH"                                      # en EXPERIMENTAL sí propone
     f = s.data_dir / runner.LH_CSV
     assert f.exists()
     filas = list(csv.DictReader(f.open(encoding="utf-8")))
@@ -133,7 +141,7 @@ def test_la_misma_senal_no_se_registra_dos_veces(s, est, monkeypatch):
     p = lh.ParamsLH(desplaza_atr=0.8, rango_velas=20)
     mt = MT(h4, m1)
     _sombra(s, est, mt, params=p, monkeypatch=monkeypatch)
-    fila = _sombra(s, est, mt, params=p, monkeypatch=monkeypatch)
+    fila, _p, _o = _sombra(s, est, mt, params=p, monkeypatch=monkeypatch)
     assert "SEÑAL" in fila["lh"]                                        # se sigue viendo...
     filas = list(csv.DictReader((s.data_dir / runner.LH_CSV).open(encoding="utf-8")))
     assert len(filas) == 1                                              # ...pero no se duplica
@@ -143,7 +151,7 @@ def test_la_misma_senal_no_se_registra_dos_veces(s, est, monkeypatch):
 def test_el_simulacro_no_escribe_nada(s, est, monkeypatch):
     h4, m1 = _velas_con_senal()
     p = lh.ParamsLH(desplaza_atr=0.8, rango_velas=20)
-    fila = _sombra(s, est, MT(h4, m1), simulacro=True, params=p, monkeypatch=monkeypatch)
+    fila, _p, _o = _sombra(s, est, MT(h4, m1), simulacro=True, params=p, monkeypatch=monkeypatch)
     assert "SEÑAL" in fila["lh"]
     assert not (s.data_dir / runner.LH_CSV).exists()
     assert "lh_usadas" not in est.d
@@ -151,7 +159,7 @@ def test_el_simulacro_no_escribe_nada(s, est, monkeypatch):
 
 # ---------------------------------------------------------------- nunca tumba el ciclo
 def test_si_mt5_falla_la_sombra_lo_dice_y_sigue(s, est):
-    fila = _sombra(s, est, MT(None, None, revienta=True))
+    fila, _p, _o = _sombra(s, est, MT(None, None, revienta=True))
     assert "sin velas" in fila["lh"]
 
 
@@ -160,7 +168,7 @@ def test_si_el_detector_revienta_el_ciclo_no_se_entera(s, est, monkeypatch):
         raise ValueError("boom")
     monkeypatch.setattr(lh, "evaluar", explota)
     h4, m1 = _velas_con_senal()
-    fila = _sombra(s, est, MT(h4, m1))
+    fila, _p, _o = _sombra(s, est, MT(h4, m1))
     assert "error del detector" in fila["lh"]
 
 

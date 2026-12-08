@@ -1,5 +1,5 @@
 {
- "estado": "SOMBRA",
+ "estado": "EXPERIMENTAL",
  "simbolo": "BTCUSD",
  "patrones": [
   "RR",
@@ -22,9 +22,14 @@
   "confirm_m5": 3,
   "rr_ef_min": 1.52
  },
- "riesgo_pct": 0.0,
+ "riesgo_pct": 0.1,
  "nota": "EXPERIMENTAL por pedido del usuario 2026-12-06 (opción 1). NO aprobó el protocolo: backtest negativo (research/pa/resultados.json y resultados_variante_tp.json, PF 0,56-0,81). Solo demo, riesgo 0,10 %, Escéptico sin cambios; vigilancia corta cada patrón por separado.",
  "estado_anterior": "EXPERIMENTAL",
  "fecha_corte": "2026-12-08T07:00:00+00:00",
- "corte": "apagada por el usuario el 8-dic-2026 al ver el forense: 5.221 operaciones de backtest con PF 0,67, R medio -0,195 R y t -12,53. En vivo dio +449,82 el 7-dic y -326,79 el 8-dic, que es la varianza normal alrededor de una media perdedora. Bitcoin pasa a la familia DON."
+ "corte": "apagada por el usuario el 8-dic-2026 al ver el forense: 5.221 operaciones de backtest con PF 0,67, R medio -0,195 R y t -12,53. En vivo dio +449,82 el 7-dic y -326,79 el 8-dic, que es la varianza normal alrededor de una media perdedora. Bitcoin pasa a la familia DON.",
+ "reactivada": {
+  "fecha": "2026-12-08",
+  "motivo": "Politica del usuario 8-dic-2026: nada en SOMBRA, todo se prueba en DEMO hasta confirmar en vivo. No se congela ni se apaga nada por backtest; la vigilancia sigue activa y puede cortar.",
+  "aviso": "Backtest: 5.221 operaciones, PF 0,67, R medio -0,195 R, t -12,53. Ventaja negativa medida."
+ }
 }
