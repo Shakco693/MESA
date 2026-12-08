@@ -73,3 +73,41 @@ antes de spread. Es la trampa que el propio encargo señala y la primera que hay
 - Pasa los 8 pasos → `EXPERIMENTAL` en demo, riesgo 0,10 %, con la regla de corte de `vigilancia.py` activa.
 - No los pasa → se queda en `SOMBRA` y se documenta por qué. Igual que PA, que no aprobó y por eso
   solo opera por petición expresa del usuario y con aviso.
+
+
+## Primera pasada sobre velas reales (7-dic-2026)
+
+Embudo de detección sobre ~29 días de velas H4 + M1 reales de MT5, con los parámetros de partida:
+
+| instrumento | velas H4 | contexto | barrido recuperado | BOS | **señal** |
+|---|---:|---:|---:|---:|---:|
+| GOLD | 173 | 47 (27 %) | 23 (49 %) | 21 (91 %) | **4** (19 %) |
+| US100Cash | 173 | 60 (35 %) | 24 (40 %) | 23 (96 %) | **4** (17 %) |
+| EURUSD | 166 | 60 (36 %) | 20 (33 %) | 18 (90 %) | **1** (6 %) |
+
+**El dato del paso 7 ya está: en torno al 40 % de los barridos se recuperan, y de esos solo el 6-19 %
+llega a una entrada válida.** El filtro que más corta es, como se quería, el segundo retroceso: 53 de los
+62 barridos con desplazamiento se caen ahí.
+
+Esta primera pasada encontró tres defectos del detector, los tres corregidos:
+
+1. **El barrido solo miraba el nivel H4.** El encargo dice «rompe el mínimo del RANGO **o** el mínimo
+   relevante H4» y faltaba el primero, que es el caso común: con solo el nivel H4 salían **0 barridos en
+   168 oportunidades**. Añadido `rango_inicial()`.
+2. **La búsqueda del desplazamiento no tenía tope**, así que recorría las 4 h enteras y acababa encontrando
+   algo siempre: el 100 % de los barridos daban BOS. Acotada a `desplaza_max` velas.
+3. **Señales con el stop pegado a la entrada** (EURUSD 16-nov: entrada 1,1006 y stop 1,1006). 1 R valía
+   casi nada y el lote que habría salido del sizing era enorme. Añadido `sl_min_atr`.
+
+### Lo que esto todavía no dice
+
+Frecuencia: **9 señales en 29 días entre los tres instrumentos**, ~0,1 al día por instrumento. A ese ritmo
+reunir las 200 operaciones por instrumento que pide este protocolo llevaría **años**. Antes de medir
+rentabilidad hay que decidir una de dos:
+
+- **aflojar la detección** (mecha mínima, tamaño del desplazamiento, banda del retroceso) y volver a medir
+  el embudo, o
+- **ampliar la muestra**: más instrumentos y más historia M1.
+
+No se toca ningún parámetro para «conseguir» señales sin volver a pasar por aquí: ese fue exactamente el
+error del 7-dic con el consenso —aflojar hasta que disparara, sin comprobar si disparaba mejor—.

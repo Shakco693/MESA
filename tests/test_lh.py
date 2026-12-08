@@ -54,27 +54,51 @@ def test_sin_mecha_suficiente_no_hay_liquidez_que_barrer():
 
 
 # ---------------------------------------------------------------- fases 2 y 3: barrido
+P0 = lh.ParamsLH(rango_velas=0)      # sin rango previo, para probar el barrido aislado
+
+
 def test_el_barrido_tiene_que_recuperarse():
     """Romper el nivel no basta: si el precio se queda fuera fue ruptura, no manipulación."""
     rompe_y_sigue = m1([vela(100), vela(99), vela(97), vela(95), vela(93), vela(92)])
-    assert lh.barrido(rompe_y_sigue, 1, 98.0, P) is None
+    assert lh.barrido(rompe_y_sigue, 1, 98.0, P0) is None
 
     rompe_y_vuelve = m1([vela(100), vela(99), vela(97), vela(97.5), vela(99.5), vela(100)])
-    r = lh.barrido(rompe_y_vuelve, 1, 98.0, P)
+    r = lh.barrido(rompe_y_vuelve, 1, 98.0, P0)
     assert r is not None
-    _, ext, mot = r
-    assert ext < 98.0 and "recuperado" in mot
+    _, ext, nivel, mot = r
+    assert ext < 98.0 and nivel == 98.0 and "recuperado" in mot
 
 
 def test_sin_romper_el_nivel_no_hay_barrido():
-    assert lh.barrido(m1([vela(100), vela(99.5), vela(99.2), vela(100)]), 1, 98.0, P) is None
+    assert lh.barrido(m1([vela(100), vela(99.5), vela(99.2), vela(100)]), 1, 98.0, P0) is None
 
 
 def test_el_extremo_del_barrido_es_el_minimo_alcanzado():
     """Detrás de ese extremo irá el stop, así que tiene que ser el peor punto, no el primero."""
     v = m1([vela(100), vela(97.8), vela(96.5), vela(97.2), vela(99.0)])
-    _, ext, _ = lh.barrido(v, 1, 98.0, P)
+    _, ext, _, _ = lh.barrido(v, 1, 98.0, P0)
     assert ext == pytest.approx(min(x[2] for x in [vela(97.8), vela(96.5), vela(97.2)]))
+
+
+def test_el_barrido_no_cuenta_dentro_del_rango_inicial():
+    """El rango es la fase 1: romper su extremo MIENTRAS se forma no es barrido, es el propio rango."""
+    v = m1([vela(97.0), vela(96.0), vela(99.0), vela(100.0), vela(100.0)])
+    assert lh.barrido(v, 1, 98.0, lh.ParamsLH(rango_velas=4)) is None
+    assert lh.barrido(v, 1, 98.0, lh.ParamsLH(rango_velas=0)) is not None
+
+
+def test_vale_el_minimo_del_rango_o_el_de_la_h4():
+    """El encargo admite los dos niveles. Gana el que se barra antes."""
+    v = m1([vela(100)] * 3 + [(99.0, 99.1, 97.4, 97.6), (97.6, 99.2, 97.5, 99.0)])
+    r = lh.barrido(v, 1, [98.0, 95.0], lh.ParamsLH(rango_velas=3))
+    assert r is not None and r[2] == 98.0            # el de 95 no llegó a romperse
+    assert lh.barrido(v, 1, [95.0], lh.ParamsLH(rango_velas=3)) is None
+
+
+def test_rango_inicial():
+    v = m1([vela(100), vela(103), vela(97), vela(101), vela(500)])
+    lo, hi = lh.rango_inicial(v, lh.ParamsLH(rango_velas=4))
+    assert lo < 97 and hi < 104                      # la quinta vela queda fuera del rango
 
 
 # ---------------------------------------------------------------- fase 4: desplazamiento
@@ -119,6 +143,28 @@ def test_un_retroceso_demasiado_profundo_invalida():
     assert lh.retrocesos(m1(hondo), 0, 1, base, techo, P) is None
 
 
+def test_el_desplazamiento_tiene_que_llegar_pronto():
+    """Sin tope, la búsqueda recorría las 4 h y SIEMPRE encontraba algo: el 100 % de los barridos daban BOS
+    en la primera medición sobre velas reales. Si tarda, ya no es consecuencia del barrido."""
+    tarde = ([vela(100, rango=0.5) for _ in range(60)] + [vela(100 + i * 0.8, rango=0.5) for i in range(1, 8)])
+    p_corto = lh.ParamsLH(desplaza_atr=1.0, atr_n=14, estructura_n=12, desplaza_max=10)
+    p_largo = lh.ParamsLH(desplaza_atr=1.0, atr_n=14, estructura_n=12, desplaza_max=90)
+    assert lh.desplazamiento(m1(tarde), 20, 1, p_corto) is None
+    assert lh.desplazamiento(m1(tarde), 20, 1, p_largo) is not None
+
+
+def test_no_se_entra_con_el_stop_pegado_a_la_entrada():
+    """Seguridad: con entrada ≈ stop, 1 R vale casi nada y el lote que sale del sizing es enorme.
+    Ocurrió en velas reales (EURUSD 16-nov: entrada 1,1006 y stop 1,1006)."""
+    c = h4([(100, 101, 99, 100), (100, 104, 96, 103)])
+    v = m1([vela(99, rango=0.6) for _ in range(20)] +
+           [(97.5, 97.8, 95.5, 95.8), (95.8, 96.2, 95.6, 95.9), (95.9, 96.8, 95.8, 96.6)] +
+           [vela(96.6 + i * 0.4, rango=0.6) for i in range(1, 6)] +
+           [(98.6, 98.7, 95.9, 96.0), (96.0, 98.8, 95.95, 98.7)], inicio="2026-12-01 04:00")
+    s, mot = lh.evaluar(c, v, lh.ParamsLH(desplaza_atr=0.6, rango_velas=20, sl_min_atr=5.0))
+    assert s is None and ("pegada al stop" in mot or mot.startswith("fase"))
+
+
 # ---------------------------------------------------------------- stop y objetivo
 def test_el_stop_va_detras_de_la_mecha_del_barrido():
     """No a N ATR de la entrada: detrás de la estructura que originó el movimiento."""
@@ -152,7 +198,7 @@ def _escenario_compra():
 
 def test_el_detector_encadena_las_siete_fases():
     c, v = _escenario_compra()
-    s, mot = lh.evaluar(c, v, lh.ParamsLH(desplaza_atr=0.8))
+    s, mot = lh.evaluar(c, v, lh.ParamsLH(desplaza_atr=0.8, rango_velas=20))
     assert s is not None, f"el escenario completo debería dar señal y dio: {mot}"
     assert s.lado == 1
     assert s.nivel == 96.0                                  # el mínimo H4 que se barrió
@@ -165,7 +211,7 @@ def test_el_detector_encadena_las_siete_fases():
 def test_el_escenario_sin_el_segundo_retroceso_no_entra():
     """Mismo caso, cortando antes del segundo retroceso: la estrategia espera, no entra."""
     c, v = _escenario_compra()
-    s, mot = lh.evaluar(c, v.iloc[:-2], lh.ParamsLH(desplaza_atr=0.8))
+    s, mot = lh.evaluar(c, v.iloc[:-2], lh.ParamsLH(desplaza_atr=0.8, rango_velas=20))
     assert s is None and "SEGUNDO retroceso" in mot
 
 

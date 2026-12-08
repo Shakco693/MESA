@@ -43,10 +43,13 @@ class ParamsLH:
     """Todo lo ajustable, en un sitio. Los valores son el punto de partida de la especificación."""
     mecha_min: float = 0.25        # la mecha del extremo debe ser ≥ este % del rango de la vela H4
     cuerpo_min: float = 0.15       # ...y la vela debe tener cuerpo: no vale un doji
+    rango_velas: int = 45          # velas M1 iniciales que forman el rango de consolidación (fase 1)
     barrido_max_velas: int = 90    # velas M1 tras abrir la H4 para que ocurra el barrido
     recupera_max: int = 15         # velas M1 para recuperar el nivel tras romperlo
     estructura_n: int = 12         # ventana M1 para los máximos/mínimos de la estructura
     desplaza_atr: float = 1.0      # el desplazamiento debe medir ≥ este múltiplo del ATR M1
+    desplaza_max: int = 45         # ...y tiene que llegar dentro de estas velas tras recuperar el nivel
+    sl_min_atr: float = 0.5        # distancia mínima entrada-stop, en ATR M1 (sin esto el lote se dispara)
     retro_max: int = 25            # velas M1 para que llegue el segundo retroceso
     retro_min_pct: float = 0.20    # un retroceso tiene que devolver al menos esto del desplazamiento
     retro_max_pct: float = 0.85    # ...y no más (si no, el movimiento está invalidado)
@@ -123,27 +126,45 @@ def contexto_h4(h4: pd.DataFrame, p: ParamsLH) -> tuple[int, float, str]:
 
 
 # ------------------------------------------------------------------ fases 2 y 3: barrido y recuperación
-def barrido(m1: pd.DataFrame, lado: int, nivel: float, p: ParamsLH) -> tuple[int, float, str] | None:
-    """(índice M1 donde se recupera el nivel, extremo alcanzado por la mecha, motivo), o None.
+def rango_inicial(m1: pd.DataFrame, p: ParamsLH) -> tuple[float, float]:
+    """(mínimo, máximo) del rango de consolidación con que abre la vela H4. Es la fase 1 de la ejecución:
+    «el precio consolida inicialmente», y su extremo es la liquidez que normalmente se barre."""
+    w = m1.iloc[:min(len(m1), p.rango_velas)]
+    return float(w["low"].min()), float(w["high"].max())
 
-    Barrer no basta: el precio tiene que VOLVER dentro. Si se queda fuera, no fue manipulación, fue ruptura."""
+
+def barrido(m1: pd.DataFrame, lado: int, niveles, p: ParamsLH) -> tuple[int, float, float, str] | None:
+    """(índice M1 donde se recupera, extremo de la mecha, nivel barrido, motivo), o None.
+
+    `niveles` son los candidatos del encargo: «el precio rompe el mínimo del RANGO o el mínimo relevante H4».
+    Se busca desde el principio de la ventana —el barrido ocurre al poco de abrir la H4, no al final— y se
+    exige que el precio VUELVA dentro: si se queda fuera no fue manipulación, fue ruptura."""
+    if isinstance(niveles, (int, float)):
+        niveles = [float(niveles)]
+    niveles = [float(x) for x in niveles if x == x]
     n = min(len(m1), p.barrido_max_velas)
-    if n < 3:
+    if n < 3 or not niveles:
         return None
-    w = m1.iloc[-n:]
-    fuera = (w["low"] < nivel) if lado > 0 else (w["high"] > nivel)
-    if not fuera.any():
-        return None
-    i = int(np.argmax(fuera.to_numpy()))                       # primera vela que rompe
-    ext = float(w["low"].iloc[i]) if lado > 0 else float(w["high"].iloc[i])
-    for j in range(i + 1, min(i + 1 + p.recupera_max, len(w))):
-        ext = min(ext, float(w["low"].iloc[j])) if lado > 0 else max(ext, float(w["high"].iloc[j]))
-        dentro = float(w["close"].iloc[j]) > nivel if lado > 0 else float(w["close"].iloc[j]) < nivel
-        if dentro:
-            abs_i = len(m1) - n + j
-            return abs_i, ext, (f"barrido de {nivel:,.5g} hasta {ext:,.5g} y recuperado en "
-                                f"{w.index[j]:%H:%M} ({j - i} velas)")
-    return None
+    w = m1.iloc[:n]
+    desde = min(len(w) - 1, p.rango_velas)          # el barrido ocurre DESPUÉS de formarse el rango
+    mejor = None
+    for nivel in niveles:
+        fuera = (w["low"] < nivel) if lado > 0 else (w["high"] > nivel)
+        fuera.iloc[:desde] = False
+        if not fuera.any():
+            continue
+        i = int(np.argmax(fuera.to_numpy()))
+        ext = float(w["low"].iloc[i]) if lado > 0 else float(w["high"].iloc[i])
+        for j in range(i + 1, min(i + 1 + p.recupera_max, len(w))):
+            ext = min(ext, float(w["low"].iloc[j])) if lado > 0 else max(ext, float(w["high"].iloc[j]))
+            dentro = float(w["close"].iloc[j]) > nivel if lado > 0 else float(w["close"].iloc[j]) < nivel
+            if dentro:
+                cand = (j, ext, nivel, f"barrido de {nivel:,.5g} hasta {ext:,.5g} y recuperado en "
+                                       f"{w.index[j]:%H:%M} ({j - i} velas)")
+                if mejor is None or cand[0] < mejor[0]:     # el barrido más temprano manda
+                    mejor = cand
+                break
+    return mejor
 
 
 # ------------------------------------------------------------------ fase 4: desplazamiento / CHOCH
@@ -155,7 +176,10 @@ def desplazamiento(m1: pd.DataFrame, desde: int, lado: int, p: ParamsLH) -> tupl
     a = atr_m1(m1, p.atr_n)
     if a <= 0:
         return None
-    for j in range(desde + 1, len(m1)):
+    # acotado: si el desplazamiento no llega pronto, lo que venga después ya no es consecuencia del barrido.
+    # Sin este tope la búsqueda recorría las 4 h enteras y acababa encontrando algo SIEMPRE (100 % de los
+    # barridos daban BOS en la primera medición sobre velas reales: no filtraba nada).
+    for j in range(desde + 1, min(len(m1), desde + 1 + p.desplaza_max)):
         ini = max(0, j - p.estructura_n)
         ref = float(m1["high"].iloc[ini:j].max()) if lado > 0 else float(m1["low"].iloc[ini:j].min())
         c = float(m1["close"].iloc[j])
@@ -223,10 +247,13 @@ def evaluar(h4: pd.DataFrame, m1: pd.DataFrame, p: ParamsLH,
     if len(post) < 10:
         return None, f"fase 2 · solo {len(post)} velas M1 desde que abrió la H4: aún no hay nada que juzgar"
 
-    b = barrido(post, lado, nivel, p)
+    lo_r, hi_r = rango_inicial(post, p)
+    niveles = [lo_r, nivel] if lado > 0 else [hi_r, nivel]
+    b = barrido(post, lado, niveles, p)
     if b is None:
-        return None, f"fase 2-3 · sin barrido de {nivel:,.5g} recuperado todavía"
-    j_rec, ext, mot_b = b
+        return None, (f"fase 2-3 · sin barrido recuperado de "
+                      f"{(lo_r if lado > 0 else hi_r):,.5g} (rango) ni {nivel:,.5g} (H4)")
+    j_rec, ext, nivel_bar, mot_b = b
     fases.append(f"2-3 barrido: {mot_b}")
 
     d = desplazamiento(post, j_rec, lado, p)
@@ -249,9 +276,15 @@ def evaluar(h4: pd.DataFrame, m1: pd.DataFrame, p: ParamsLH,
     a = atr_m1(post, p.atr_n)
     entrada = float(post["close"].iloc[j_ent])
     stop = ext - lado * p.margen_sl * a                 # detrás de la mecha que originó el barrido
-    if (entrada - stop) * lado <= 0:
+    dist = (entrada - stop) * lado
+    if dist <= 0:
         return None, "fase 7 · el stop quedaría del lado equivocado de la entrada"
-    return SenalLH(lado, t_h4, nivel, ext, post.index[j_ent], entrada, stop, a,
+    if dist < p.sl_min_atr * a:
+        # con la entrada pegada al stop, 1 R vale casi nada y el lote que saldría del sizing es enorme.
+        # Pasó de verdad en la primera pasada sobre velas reales (EURUSD: entrada 1,1006 y stop 1,1006).
+        return None, (f"fase 7 · entrada demasiado pegada al stop ({dist / a:.2f} ATR < "
+                      f"{p.sl_min_atr:g}): el riesgo no se puede medir")
+    return SenalLH(lado, t_h4, nivel_bar, ext, post.index[j_ent], entrada, stop, a,
                    f"LH {'COMPRA' if lado > 0 else 'VENTA'}: {mot_b}; {mot_d}; {mot_r}", fases), "señal LH lista"
 
 
