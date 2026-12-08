@@ -4,8 +4,7 @@
  "nombre": "H4-M1 LIQUIDITY HUNTER",
  "simbolos": [
   "GOLD",
-  "US100Cash",
-  "EURUSD"
+  "US100Cash"
  ],
  "riesgo_pct": 0.0,
  "params": {
@@ -27,5 +26,6 @@
   "sl_min_atr": 0.5
  },
  "nota": "SOMBRA: detecta y registra, NO opera. Especificacion del usuario 2026-12-07. No pasa a EXPERIMENTAL hasta que el protocolo de research/lh/PROTOCOLO.md de resultado: IS/OOS, walk-forward, spread y comisiones reales, y por debajo de los umbrales de corte de mesa/vigilancia.py.",
- "nota_calibracion": "Deteccion aflojada el 7-dic-2026 (config C del barrido de parametros). Se relajo SOLO el contexto H4 (mecha 25%->15%, cuerpo 15%->10%) y los plazos (recuperacion 15->25 velas, ventana de barrido 90->150, retroceso 25->60). NO se toco la banda del retroceso, el tamano del desplazamiento ni la ventana de estructura: eso ES la hipotesis que se quiere probar, y aflojar lo que se mide es como se enganaron las decisiones del consenso."
+ "nota_calibracion": "Deteccion aflojada el 7-dic-2026 (config C del barrido de parametros). Se relajo SOLO el contexto H4 (mecha 25%->15%, cuerpo 15%->10%) y los plazos (recuperacion 15->25 velas, ventana de barrido 90->150, retroceso 25->60). NO se toco la banda del retroceso, el tamano del desplazamiento ni la ventana de estructura: eso ES la hipotesis que se quiere probar, y aflojar lo que se mide es como se enganaron las decisiones del consenso.",
+ "nota_eurusd": "EURUSD retirado el 8-dic-2026: PF 0,54 y expectativa -0,236 R en la primera medicion, con las compras en n=3. Tampoco funciona con ninguna otra familia probada."
 }
