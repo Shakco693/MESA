@@ -131,3 +131,60 @@ es la firma de un régimen favorable reciente, no de una ventaja estable.
   y eso no es una estrategia: es una apuesta direccional.
 - Falta medir, antes de desplegar nada: tope de tiempo más largo, break-even/trailing, filtro de sesión y
   deslizamiento.
+
+
+---
+
+# Revalidación con la historia larga de BRAIN (8-dic-2026)
+
+`Miniverso/BRAIN/quant_lab/market.db` tiene **3,4 millones de velas**: Oro **25,5 años** de H1 y Nasdaq
+**15,2**, frente a los 10,2 que yo estaba usando. (`symbol_specs` mapea XAUUSD→GOLD y NAS100→US100Cash.)
+
+## Solo compras, Donchian con filtro de tendencia
+
+| | n | PF | R medio | t |
+|---|---:|---:|---:|---:|
+| **GOLD** (25,5 años) | 957 – 1 423 | 1,20 – 1,23 | +0,133 a +0,168 | **+2,46 a +3,13** |
+| **NASDAQ** (15,2 años) | 844 – 1 246 | 1,19 – **1,31** | +0,127 a **+0,212** | **+2,62 a +3,38** |
+
+Las cuatro configuraciones de cada uno pasan de t = 2. Y por bloques de 5 años, **todos positivos**:
+Oro 4 de 4 (incluido 2010-2014, su mercado bajista), Nasdaq 3 de 3.
+
+## Pero la prueba contra el azar no cambia de veredicto
+
+| | ops | R real | azar medio | azar p95 | percentil | veredicto |
+|---|---:|---:|---:|---:|---:|---|
+| **GOLD** | 1 024 | +0,165 | +0,110 | +0,176 | **90 %** | indistinguible del azar |
+| **NASDAQ** | 904 | +0,212 | +0,080 | +0,157 | **100 %** | **la ruptura APORTA** |
+
+Con 10 años el Oro salía en el percentil 70; con 25 sube al 90, pero **sigue sin pasar del 95 %**. Más datos
+lo han acercado, no lo han salvado: entrar largo al azar dentro del mismo régimen alcista rinde casi lo
+mismo que esperar la ruptura. **Lo que gana en el Oro es estar largo, no la señal.**
+
+El Nasdaq lo confirma en 15 años y 904 operaciones: bate a las 400 carteras aleatorias.
+
+## Veredicto final
+
+- **NASDAQ — candidato sólido.** Ruptura Donchian 50, **solo compras**, SL 1,5 ATR, TP 4 R.
+  PF 1,29, R +0,212, t +3,20 sobre 15 años; positivo en los tres bloques de 5 años; percentil 100 contra
+  el azar. Es lo mejor que ha salido de todo lo probado hoy.
+- **ORO — no como ruptura.** La señal no aporta sobre la deriva. Si se quiere oro en cartera, la decisión
+  honesta es «estar largo en régimen alcista», que es otra cosa y hay que llamarla por su nombre.
+
+## Qué más hay en BRAIN que sirve
+
+- **`strategies/registry.json`**: 9 estrategias con hipótesis, evidencia y reglas de corte. La más relevante
+  es `BTC_H1_BREAKOUT` (LIVE): *«Donchian 200 + pendiente SMA800 + ATR14/ATR100>1,2, SL 1,5 ATR, **trail
+  6 ATR**, 120 velas»*. Es la misma familia que acabo de encontrar para el Nasdaq, pero con **trailing en
+  vez de TP fijo** y **120 velas de tope en vez de 48** — justo lo que la anatomía decía que falta (las
+  salidas por tiempo eran rentables, +1,65 R: el tope corta ganadoras).
+- **Los motores M5 están documentados como SIN ventaja**: *«Sin filtro: −11,7 $/señal»*, *«oro ~−0,05 R,
+  NAS ~−0,4 R por señal»*. Coincide con lo que medí hoy del consenso.
+- **`research.db`**: 162 hipótesis, 264 experimentos, 185 clasificaciones y una tabla de descubrimientos.
+- **M5 de 1,4 años** para Oro y Nasdaq: 6 veces más muestra que los 82 días de M1 con los que se quedó
+  atascada la familia LH.
+
+### Siguiente paso recomendado
+
+Probar la variante del `BTC_H1_BREAKOUT` en el Nasdaq: **trailing ATR en lugar de TP fijo y tope de 120
+velas**. La anatomía dice que ahí hay R sin recoger.
