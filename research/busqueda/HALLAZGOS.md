@@ -73,3 +73,61 @@ negativas.
 Convertirlo en familia `DON` bajo el mismo protocolo que LH: módulo con paridad investigación↔vivo, estado
 SOMBRA, walk-forward, por sesión, compras y ventas por separado, y los umbrales de corte de
 `mesa/vigilancia.py`. **Desplegar en Nasdaq y Oro; EURUSD fuera.**
+
+
+---
+
+# Investigación de las operaciones (8-dic-2026): Oro y Nasdaq
+
+## 1. Toda la ventaja está en las COMPRAS
+
+Partiendo las operaciones por lado (Donchian 50, SL 1,5 ATR, TP 4 R, 10 años):
+
+| | compras | ventas |
+|---|---|---|
+| **US100Cash** | n 843 · PF **1,33** · R **+0,235** · t **+3,39** | n 589 · PF 0,96 · R −0,033 · t −0,41 |
+| **GOLD** | n 775 · PF **1,18** · R +0,135 · t +1,88 | n 558 · PF 1,02 · R +0,016 · t +0,20 |
+
+Las ventas no aportan nada en ninguno de los dos, en ninguna configuración. Solo compras, con IS/OOS:
+
+| | positivas en IS | positivas en OOS | PF OOS medio |
+|---|---|---|---|
+| US100Cash | **12 / 12** | **12 / 12** | 1,21 |
+| GOLD | 9 / 12 | **12 / 12** | 1,46 |
+
+## 2. Pero la prueba contra el azar los separa
+
+Una estrategia solo-compras en un activo que sube puede estar capturando la deriva del mercado, no una
+ventaja. Se comparó con **400 carteras de compras al azar**, entrando solo cuando el régimen EMA200 también
+era alcista —para aislar lo que aporta la ruptura en sí—:
+
+| | R real | azar medio | azar p95 | percentil | veredicto |
+|---|---|---|---|---|---|
+| **US100Cash** | **+0,235** | +0,079 | +0,167 | **100 %** | **la ruptura APORTA** |
+| **GOLD** | +0,135 | +0,106 | +0,190 | 70 % | **indistinguible del azar** |
+
+**El Oro no tiene ventaja de ruptura.** Su buen resultado es la deriva alcista: entrar al azar dentro del
+mismo régimen da lo mismo. Y encaja con el otro aviso: su IS es flojo (t ≈ 1) y su OOS fuerte (t ≈ 3), que
+es la firma de un régimen favorable reciente, no de una ventaja estable.
+
+**El Nasdaq sí.** Bate a las 400 carteras aleatorias. La ruptura aporta por encima de la deriva.
+
+## 3. Anatomía de las operaciones (US100Cash, Donchian 50 SL 1,5 TP 4)
+
+- **18 % toca TP, 72 % toca SL, 10 % sale por tiempo.** Aciertos 27,5 %: es seguimiento de tendencia puro.
+- Las que salen **por tiempo son rentables** (+1,65 R de media): el tope de 48 velas está **cortando
+  ganadoras**. Hay que probar topes más largos.
+- Duración mediana 13 velas H1; el 11 % llega al tope.
+- **Las 5 mejores operaciones son solo el 11 % del total.** No depende de un par de aciertos.
+- **El 37 % de las perdedoras llegó a estar +1 R o más** antes de perder: un break-even o un trailing podría
+  recuperar parte, y es lo siguiente que hay que medir.
+- Por sesión: **Nueva York aporta +163 R de los +179 R**. Londres es negativo (−8 R). Asia +24 R.
+
+## Conclusión
+
+- **Nasdaq: candidato real.** Ruptura Donchian **solo compras**, SL 1,5 ATR, TP 4 R. PF 1,33, t +3,39 en
+  10 años, positivo en las dos mitades y por encima de 400 carteras aleatorias.
+- **Oro: descartado como ruptura.** No bate al azar. Lo que funcionaba era estar largo en un mercado alcista,
+  y eso no es una estrategia: es una apuesta direccional.
+- Falta medir, antes de desplegar nada: tope de tiempo más largo, break-even/trailing, filtro de sesión y
+  deslizamiento.
