@@ -2,8 +2,12 @@
  "estado": "EXPERIMENTAL",
  "familia": "DON",
  "nombre": "Ruptura Donchian 200 H1 (solo compras, trailing ATR)",
- "simbolos": ["GOLD", "US100Cash"],
- "riesgo_pct": 0.10,
+ "simbolos": [
+  "BTCUSD",
+  "GOLD",
+  "US100Cash"
+ ],
+ "riesgo_pct": 0.1,
  "params": {
   "donchian_n": 200,
   "ema_regimen": 200,
@@ -15,10 +19,42 @@
   "solo_compras": true
  },
  "evidencia": {
-  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; Oro 22,5 anos, Nasdaq 12,6",
-  "US100Cash": {"n": 372, "pf": 1.69, "acierto": 28.8, "r_medio": 0.499, "dd_r": 18.7, "racha": 12, "t": 3.28, "percentil_azar": 100},
-  "GOLD": {"n": 398, "pf": 1.71, "acierto": 26.1, "r_medio": 0.532, "dd_r": 36.4, "racha": 14, "t": 2.89, "percentil_azar": 100}
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6",
+  "US100Cash": {
+   "n": 372,
+   "pf": 1.69,
+   "acierto": 28.8,
+   "r_medio": 0.499,
+   "dd_r": 18.7,
+   "racha": 12,
+   "t": 3.28,
+   "percentil_azar": 100
+  },
+  "GOLD": {
+   "n": 398,
+   "pf": 1.71,
+   "acierto": 26.1,
+   "r_medio": 0.532,
+   "dd_r": 36.4,
+   "racha": 14,
+   "t": 2.89,
+   "percentil_azar": 100
+  },
+  "BTCUSD": {
+   "n": 321,
+   "pf": 1.8,
+   "acierto": 28.7,
+   "r_medio": 0.723,
+   "dd_r": 35.8,
+   "racha": 21,
+   "t": 3.13,
+   "percentil_azar": 100
+  }
  },
  "nota": "EXPERIMENTAL, no ACTIVA: falta walk-forward, deslizamiento y analisis por sesion (research/don/PROTOCOLO.md). La regla de corte de mesa/vigilancia.py esta activa.",
- "kill": {"max_dd_r": 20.0, "max_racha": 20}
+ "kill": {
+  "max_dd_r": 20.0,
+  "max_racha": 20
+ },
+ "nota_btc": "Bitcoin pasa de PA a DON el 8-dic-2026. PA llevaba 5.221 operaciones de backtest con PF 0,67, R medio -0,195 y t -12,53: ventaja negativa medida. DON en BTCUSD da PF 1,80, R +0,723, t +3,13 y percentil 100 contra 400 carteras aleatorias. Se probo tambien el filtro de volatilidad (ATR14/ATR100>1,2) de la S1 del BTC_H1_BREAKOUT: baja la caida de 35,8 a 16,9 R pero NO mejora frente al azar (percentil 99 vs 100), asi que no se adopta: menos operaciones sin mas ventaja. Misma configuracion para los tres instrumentos, que es lo que menos riesgo de sobreajuste tiene."
 }

@@ -42,3 +42,29 @@ trailing en vez de TP fijo y 120 velas de tope. Ese cambio solo subió el PF del
 
 Mientras falten los cuatro, se queda en EXPERIMENTAL. La regla de corte de `mesa/vigilancia.py` está activa,
 y el despliegue lleva su propio `kill`: caída 20 R o 20 pérdidas seguidas.
+
+
+## Bitcoin entra en DON (8-dic-2026)
+
+Bitcoin operaba con **PA**, que el usuario había congelado por «estar funcionando». El forense lo desmintió:
+**5.221 operaciones de backtest con PF 0,67, R medio −0,195 R y t = −12,53.** El +449,82 del 7-dic fueron
+cuatro take profits seguidos con suerte; el −326,79 del 8-dic es el comportamiento normal de una media
+perdedora. PA pasa a **SOMBRA**.
+
+DON en Bitcoin, con los 10,5 años de H1 del BRAIN, es **el mejor de los tres instrumentos**: PF 1,80,
+R +0,723, t +3,13, percentil 100 contra 400 carteras aleatorias.
+
+### Por qué NO se adopta el filtro de volatilidad de la S1 del BTC_H1_BREAKOUT
+
+Se probó el `ATR14/ATR100 > 1,2` que usa la estrategia de Bitcoin que ya corre en producción:
+
+| | n | PF | caída | **percentil azar** |
+|---|---:|---:|---:|---:|
+| BTCUSD sin filtro | 321 | 1,80 | 35,8 R | **100 %** |
+| BTCUSD con filtro | 197 | 1,93 | **16,9 R** | 99 % |
+| GOLD sin filtro | 398 | 1,71 | 36,4 R | **100 %** |
+| GOLD con filtro | 195 | 1,76 | **15,4 R** | **90 %** ← deja de aportar |
+
+El filtro **halva la caída**, lo cual es tentador, pero **no mejora frente al azar**: en el Oro baja del
+percentil 100 al 90. Está operando menos, no mejor. Se descarta y se usa **la misma configuración para los
+tres**, que es la opción con menos riesgo de sobreajuste.

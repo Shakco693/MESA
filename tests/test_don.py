@@ -134,22 +134,37 @@ def test_el_despliegue_es_experimental_no_activa():
     assert d["estado"] == "EXPERIMENTAL"
     assert d["estado"] in don.ESTADOS_OPERA
     assert d["riesgo_pct"] == 0.10
-    assert sorted(d["simbolos"]) == ["GOLD", "US100Cash"]
+    assert sorted(d["simbolos"]) == ["BTCUSD", "GOLD", "US100Cash"]
 
 
 def test_el_despliegue_guarda_la_evidencia():
     """Que no se pueda desplegar nada sin dejar escrito por qué."""
     ev = don.despliegue()["evidencia"]
-    for sym in ("GOLD", "US100Cash"):
+    for sym in ("BTCUSD", "GOLD", "US100Cash"):
         assert ev[sym]["percentil_azar"] == 100          # bate a las 400 carteras aleatorias
         assert ev[sym]["t"] >= 2.0
         assert ev[sym]["n"] >= 300
         assert ev[sym]["pf"] >= 1.25
 
 
-def test_bitcoin_no_esta_en_la_familia():
-    """BTCUSD sigue congelado con PA; DON no lo toca."""
-    assert "BTCUSD" not in don.despliegue()["simbolos"]
+def test_bitcoin_entro_en_la_familia_el_8_dic():
+    """Bitcoin pasó de PA a DON. PA tenía ventaja NEGATIVA medida sobre 5.221 operaciones
+    (PF 0,67 · R medio −0,195 · t −12,53); DON da PF 1,80 y percentil 100 contra el azar."""
+    d = don.despliegue()
+    assert "BTCUSD" in d["simbolos"]
+    ev = d["evidencia"]["BTCUSD"]
+    assert ev["percentil_azar"] == 100 and ev["t"] >= 3.0 and ev["pf"] >= 1.75
+
+
+def test_pa_ya_no_opera():
+    """Si PA volviera a operar, Bitcoin estaría otra vez con la única familia de ventaja negativa."""
+    import json
+    from mesa import estrategia_pa as pa
+    assert pa.despliegue()["estado"] == "SOMBRA"
+    assert pa.despliegue()["estado"] not in pa.ESTADOS_OPERA
+    crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
+    assert crudo["riesgo_pct"] == 0.0
+    assert "t -12,53" in crudo["corte"]                 # queda escrito POR QUÉ se apagó
 
 
 def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
@@ -163,9 +178,9 @@ def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
 # ---------------------------------------------------------------- enganche en el ciclo
 def test_el_runner_sabe_de_que_instrumentos_es():
     from mesa.runner import don_despliegue
-    for sym in ("GOLD", "US100Cash"):
+    for sym in ("BTCUSD", "GOLD", "US100Cash"):
         assert don_despliegue(sym)["estado"] == "EXPERIMENTAL"
-    for sym in ("BTCUSD", "EURUSD"):
+    for sym in ("EURUSD",):
         assert don_despliegue(sym)["estado"] == "SOMBRA"   # y SOMBRA no opera
 
 
