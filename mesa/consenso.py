@@ -18,18 +18,18 @@ MARGEN = 45          # a favor − en contra.  cada instrumento puede traer el s
                      # solo en demo y nunca en BTCUSD) y se pasa a puntuar()/proponer() en `umbral`/`margen`.
 RIESGO_PCT = 0.10
 SL_ATR, TP_ATR = 1.5, 3.0
-MAX_PERSECUCION_ATR = 3.0          # tope general (era 2,5; ver abajo)
+MAX_PERSECUCION_ATR = 2.5          # tope general
 PERSECUCION_CONGELADA = {"BTCUSD": 2.5}
 
 
 def max_persecucion(sym: str | None = None) -> float:
     """Cuánto puede haberse alejado el precio de su EMA50 H1, en ATR, y aun así entrar.
 
-    Medido sobre ~5,5 meses de velas H1, el filtro a 2,5 tiraba entre el 76 % y el 86 % de las señales que YA
-    habían pasado el umbral de 70 puntos: era el freno dominante, muy por encima del margen (que no cortaba
-    nada). Con los instrumentos en tendencia fuerte el precio vive lejos de su media, así que vetaba
-    precisamente las señales más claras. A 3,0 las señales aproximadamente se duplican y sigue habiendo freno
-    contra perseguir de verdad.
+    Historia de este número. Estaba en 2,5; el 7-dic-2026 se subió a 3,0 porque medido sobre ~5,5 meses
+    duplicaba las señales. Ese mismo día la autopsia de las 10 operaciones del consenso mostró que el filtro
+    hacía falta: dos entraron a −2,6 ATR —imposibles con 2,5— y perdieron 118,48 USD, y el fallo de fondo de
+    todas ellas era entrar cuando el movimiento ya había ocurrido. Más señales no eran mejores señales.
+    Vuelto a 2,5.
 
     BTCUSD se queda en 2,5: el usuario lo congeló el 2026-12-07 porque funciona, y ningún ajuste hecho para
     Nasdaq, Oro o EURUSD puede cambiarle el comportamiento."""

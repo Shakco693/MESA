@@ -39,30 +39,28 @@ def test_no_persigue_y_espera_entre_entradas():
     assert consenso.proponer(R(1), G(1, 1), vs, 5.0).accion == "COMPRA"
 
 
-def test_el_tope_de_persecucion_es_3_salvo_en_bitcoin():
-    """A 2,5 el filtro tiraba el 76-86 % de las señales que ya habían pasado el umbral: era el freno
-    dominante. A 3,0 se duplican. BTCUSD se queda en 2,5 porque está congelado (2026-12-07)."""
-    assert consenso.max_persecucion() == 3.0
-    assert consenso.max_persecucion("GOLD") == consenso.max_persecucion("US100Cash") == 3.0
-    assert consenso.max_persecucion("EURUSD") == 3.0
-    assert consenso.max_persecucion("BTCUSD") == 2.5
+def test_el_tope_de_persecucion_es_2_5_para_todos():
+    """Estuvo en 3,0 unas horas del 7-dic-2026. La autopsia de ese día mostró que dos entradas a −2,6 ATR
+    —imposibles con 2,5— perdieron 118,48 USD, y que el fallo de fondo era entrar con el movimiento ya hecho.
+    Volvió a 2,5. BTCUSD lo tenía así todo el tiempo porque está congelado."""
+    assert consenso.max_persecucion() == 2.5
+    for sym in ("GOLD", "US100Cash", "EURUSD", "BTCUSD"):
+        assert consenso.max_persecucion(sym) == 2.5
 
 
-def test_bitcoin_sigue_vetando_donde_los_demas_ya_entran():
-    """Mismo precio estirado (2,8 ATR de la EMA50): Oro entra, Bitcoin no. El congelado es real."""
+def test_el_precio_estirado_se_veta_en_todos():
     vs = consenso.votos(R(1), G(1, 1), None, None, None)
-    estirado = R(1, ext=2.8)
-    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="GOLD").accion == "COMPRA"
-    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="EURUSD").accion == "COMPRA"
-    assert consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="US100Cash").accion == "COMPRA"
-    p = consenso.proponer(estirado, G(1, 1), vs, 5.0, sym="BTCUSD")
-    assert p.accion == "ESPERAR" and "no se persigue (máx 2.5)" in " ".join(p.motivos)
+    for sym in ("GOLD", "EURUSD", "US100Cash", "BTCUSD"):
+        p = consenso.proponer(R(1, ext=2.8), G(1, 1), vs, 5.0, sym=sym)
+        assert p.accion == "ESPERAR" and "no se persigue (máx 2.5)" in " ".join(p.motivos)
+    # justo por debajo del tope sí entra
+    assert consenso.proponer(R(1, ext=2.4), G(1, 1), vs, 5.0, sym="GOLD").accion == "COMPRA"
 
 
 def test_el_veto_de_persecucion_dice_su_tope():
     vs = consenso.votos(R(1), G(1, 1), None, None, None)
     p = consenso.proponer(R(1, ext=4.0), G(1, 1), vs, 5.0, sym="GOLD")
-    assert p.accion == "ESPERAR" and "no se persigue (máx 3)" in " ".join(p.motivos)
+    assert p.accion == "ESPERAR" and "no se persigue (máx 2.5)" in " ".join(p.motivos)
 
 
 def test_la_espera_entre_entradas_es_configurable():

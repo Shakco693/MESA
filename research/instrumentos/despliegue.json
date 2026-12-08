@@ -21,9 +21,12 @@
   "riesgo_pct": 0.1
  },
  "CONSENSO": {
-  "estado": "EXPERIMENTAL",
+  "estado": "SOLO_ANALIZA",
   "familia": "CONSENSO",
   "riesgo_pct": 0.1,
-  "nota": "modo consenso de agentes pedido por el usuario 2026-12-06; sin validación histórica; solo demo"
+  "nota": "modo consenso de agentes pedido por el usuario 2026-12-06; sin validación histórica; solo demo",
+  "estado_anterior": "EXPERIMENTAL",
+  "corte": "10 operaciones con R medio -0.488 (t -3.44)",
+  "fecha_corte": "2026-12-08T04:51:39+00:00"
  }
 }

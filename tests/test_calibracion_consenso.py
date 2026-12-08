@@ -159,11 +159,12 @@ def test_oro_si_abre_cuando_sus_tendencias_se_alinean(s):
 
 
 # ---------------------------------------------------------------- Bitcoin congelado
-def test_bitcoin_no_cambia_con_ninguna_de_las_dos_palancas(s):
-    """Umbral 70/45 y persecución 2,5: las dos palancas que se movieron hoy lo dejan igual."""
+def test_bitcoin_mantiene_su_umbral_de_70(s):
+    """La persecución volvió a 2,5 para todos tras la autopsia del 7-dic; lo que sigue separando a Bitcoin
+    es su umbral, que nadie le toca."""
     assert consenso.max_persecucion("BTCUSD") == 2.5
     assert (s.umbral_consenso("BTCUSD"), s.margen_consenso("BTCUSD")) == (70, 45)
-    # 65 puntos y precio a 2,8 ATR: los otros tres abren, Bitcoin no, por las dos razones a la vez
-    r, g = R(h1=-1, h4=-1, d1=-1, ext=-2.8, precio=47000.0, atr=800.0), G(estructura=-1)
+    # 65 puntos, dentro del tope de persecución: pasa el umbral del Oro (sea 55 o 60) y no el de Bitcoin
+    r, g = R(h1=-1, h4=-1, d1=-1, ext=-2.0, precio=47000.0, atr=800.0), G(estructura=-1)
     assert propuesta(s, "GOLD", r, g, sent=-1).accion == "VENTA"
     assert propuesta(s, "BTCUSD", r, g, sent=-1).accion == "ESPERAR"
