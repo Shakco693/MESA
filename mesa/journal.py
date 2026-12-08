@@ -5,6 +5,7 @@ import csv
 import json
 import logging
 import os
+import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -61,6 +62,10 @@ def registrar(csv_path: Path, fila: dict, columnas: tuple | list | None = None) 
         w.writerow({k: fila.get(k, "") for k in COLS})
 
 
+GUARDAR_INTENTOS = 20
+GUARDAR_PAUSA_S = 0.05
+
+
 class Estado:
     """JSON pequeño: pausado, offset de Telegram, último ciclo. Escritura atómica."""
 
@@ -83,4 +88,14 @@ class Estado:
     def guardar(self) -> None:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, self.path)
+        # En Windows os.replace falla con PermissionError (WinError 5/32) si otro proceso o hilo (panel,
+        # miniapp, antivirus) tiene state.json abierto en ese instante. El 8-dic a las 01:33 eso tumbó un
+        # ciclo con "Error en servicio". Se reintenta unos milisegundos, como bitacora.escribir_json.
+        for i in range(GUARDAR_INTENTOS):
+            try:
+                os.replace(tmp, self.path)
+                return
+            except PermissionError:
+                if i == GUARDAR_INTENTOS - 1:
+                    raise
+                time.sleep(GUARDAR_PAUSA_S)
