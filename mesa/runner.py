@@ -94,7 +94,7 @@ def tope_spread(s, sym: str) -> float:
     return getattr(s, "max_spread", {}).get(sym, s.max_spread_usd)
 
 
-CRIPTO = ("BTCUSD",)      # funding y F&G cripto solo aplican a BTC (Noticias y Sentimiento cubren los 4)
+CRIPTO = ("BTCUSD", "ETHUSD")   # funding y F&G cripto; cada uno con el funding de SU perpetuo
 
 
 def en_horario(s, ahora: datetime) -> bool:
@@ -262,12 +262,19 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
         # 4 Gráficos
         with bit.rol("graficos") as b:
             g = graficos(h1, PARAMS)
-            b["resumen"] = {1: "ruptura alcista", -1: "ruptura bajista", 0: "dentro del canal"}[g.ruptura] + \
-                f" · estructura {_tend(g.estructura)}"
-            b["lineas"] = [f"Donchian{PARAMS.donchian_n}: {n(g.dc_bajo)} – {n(g.dc_alto)}",
+            cerca = ("YA ROTO" if g.dist_ruptura_atr <= 0 else
+                     f"a {g.dist_ruptura_atr:.2f} ATR del disparo" if g.dist_ruptura_atr <= 1.0 else
+                     f"lejos ({g.dist_ruptura_atr:.1f} ATR)")
+            b["resumen"] = ({1: "ruptura alcista", -1: "ruptura bajista", 0: "dentro del canal"}[g.ruptura]
+                            + f" · estructura {_tend(g.estructura)} · canal 200: {cerca}")
+            b["lineas"] = [f"Canal {PARAMS.donchian_largo} velas (el que opera DON): "
+                           f"{n(g.dc_bajo_largo)} – {n(g.dc_alto_largo)} · {cerca}",
+                                       f"Donchian{PARAMS.donchian_n}: {n(g.dc_bajo)} – {n(g.dc_alto)}",
                            f"Bollinger: {n(g.bb_inf)} – {n(g.bb_sup)}" + (" (expansión)" if g.bb_expansion else ""),
                            f"Soporte {n(g.soporte)} | Resistencia {n(g.resistencia)}"]
-            b["datos"] = {"donchian_n": PARAMS.donchian_n, "dc_alto": round(g.dc_alto, dg), "dc_bajo": round(g.dc_bajo, dg),
+            b["datos"] = {"donchian_largo": PARAMS.donchian_largo, "dc_alto_largo": round(g.dc_alto_largo, dg),
+                          "dc_bajo_largo": round(g.dc_bajo_largo, dg), "dist_ruptura_atr": g.dist_ruptura_atr,
+                          "donchian_n": PARAMS.donchian_n, "dc_alto": round(g.dc_alto, dg), "dc_bajo": round(g.dc_bajo, dg),
                           "ruptura": g.ruptura, "bb_sup": round(g.bb_sup, dg), "bb_inf": round(g.bb_inf, dg),
                           "bb_expansion": g.bb_expansion, "estructura": g.estructura,
                           "soporte": round(g.soporte, dg), "resistencia": round(g.resistencia, dg)}

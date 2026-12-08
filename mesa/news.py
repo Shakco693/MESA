@@ -38,7 +38,8 @@ UA = {"User-Agent": "mesa-trading-btc/0.2 (+rss reader)"}
 
 # Calendario económico (ForexFactory, semana actual). Divisas que mueven cada instrumento.
 CALENDARIO_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-DIVISAS = {"BTCUSD": ("USD",), "GOLD": ("USD",), "US100Cash": ("USD",), "EURUSD": ("USD", "EUR")}
+DIVISAS = {"BTCUSD": ("USD",), "ETHUSD": ("USD",), "GOLD": ("USD",), "US100Cash": ("USD",),
+           "EURUSD": ("USD", "EUR")}
 VENTANA_ANTES_MIN, VENTANA_DESPUES_MIN = 60, 30     # veto de alto impacto: 60 min antes a 30 min después del dato
 
 # Sesgo por reglas: titulares que nombran el activo y dicen hacia dónde va (sube/baja). (patrón, dirección)

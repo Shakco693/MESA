@@ -26,6 +26,7 @@ class Params:
     ema_lenta: int = 80
     atr_tf: str = "H4"             # ATR para SL/TP: H1 o H4
     donchian_n: int = 20
+    donchian_largo: int = 200      # el canal que opera DON
     atr_n: int = 14
     sl_atr: float = 1.5
     tp_atr: float = 3.0
@@ -63,6 +64,12 @@ class Graficos:
     estructura: int                # +1 HH/HL, -1 LH/LL, 0 mixta
     soporte: float
     resistencia: float
+    # Canal LARGO (200 velas): es el que dispara la familia DON, la única con ventaja demostrada
+    # (PF 1,68-1,87 en BTCUSD, ETHUSD, GOLD y US100Cash, percentil 99-100 contra el azar).
+    # Sin esto el agente informaba de un canal de 20 velas que ninguna estrategia opera.
+    dc_alto_largo: float = 0.0
+    dc_bajo_largo: float = 0.0
+    dist_ruptura_atr: float = 0.0  # cuánto falta para romper el máximo largo, en ATR (<0 = ya roto)
 
 
 @dataclass
@@ -182,7 +189,15 @@ def graficos(h1: pd.DataFrame, p: Params = Params()) -> Graficos:
             estructura = -1
     soporte = max([x for x in sl if x < c], default=lo)
     resistencia = min([x for x in sh if x > c], default=hi)
-    return Graficos(hi, lo, ruptura, float(bu.iloc[-1]), float(bl.iloc[-1]), exp, estructura, soporte, resistencia)
+    # canal largo: lo que mira DON. `dist_ruptura_atr` es la distancia al disparo en ATR, que es la
+    # forma honesta de decir "cerca" o "lejos" sin depender de la escala del instrumento.
+    n_l = min(p.donchian_largo, len(h1) - 1)
+    hi_l = float(h1["high"].iloc[-(n_l + 1):-1].max()) if n_l > 1 else hi
+    lo_l = float(h1["low"].iloc[-(n_l + 1):-1].min()) if n_l > 1 else lo
+    a = float(atr(h1, p.atr_n).iloc[-1])
+    dist = (hi_l - float(h1["close"].iloc[-1])) / a if a > 0 else 0.0
+    return Graficos(hi, lo, ruptura, float(bu.iloc[-1]), float(bl.iloc[-1]), exp, estructura, soporte, resistencia,
+                    dc_alto_largo=hi_l, dc_bajo_largo=lo_l, dist_ruptura_atr=round(dist, 2))
 
 
 # ---------------------------------------------------------- Propuesta + score

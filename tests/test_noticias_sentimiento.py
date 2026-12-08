@@ -108,7 +108,7 @@ def test_bitcoin_no_usa_vix_ni_dolar_ni_le_afectan_sus_cambios(monkeypatch):
     monkeypatch.setattr(sentiment, "tendencia_vix", explota)
     monkeypatch.setattr(sentiment, "tendencia_dolar", explota)
     monkeypatch.setattr(sentiment, "fear_greed", lambda: (6, "Extreme Fear"))
-    monkeypatch.setattr(sentiment, "funding", lambda: (-0.0001, "Binance"))
+    monkeypatch.setattr(sentiment, "funding", lambda sym="BTCUSD": (-0.0001, "Binance"))
     i = sentiment.analizar(None, "BTCUSD", object())
     assert i.voto == 1 and "F&G 6" in i.voto_razon                      # solo F&G y funding, como siempre
     assert i.fng == 6

@@ -1,5 +1,6 @@
 """Rol 3: Sentimiento por instrumento (datos reales; si una fuente falla se dice, nunca se inventa):
-- BTCUSD: Fear & Greed cripto (alternative.me) y funding perpetuo BTCUSDT (Binance > OKX > Bybit).
+- BTCUSD y ETHUSD: Fear & Greed cripto (alternative.me) y funding del perpetuo del propio activo
+  (BTCUSDT / ETHUSDT, Binance > OKX > Bybit).
 - US100Cash: VIX (futuro en MT5): miedo extremo / complacencia como contexto contrario y, fuera de esos
   extremos, la TENDENCIA del VIX (miedo creciente pesa sobre las acciones).
 - GOLD: VIX (miedo = demanda de refugio) e índice dólar USDX (MT5; dólar fuerte pesa sobre el oro).
@@ -116,11 +117,17 @@ def fear_greed() -> tuple[int | None, str]:
         return None, ""
 
 
-def funding() -> tuple[float | None, str]:
+PERPETUO = {"BTCUSD": ("BTCUSDT", "BTC-USDT-SWAP"), "ETHUSD": ("ETHUSDT", "ETH-USDT-SWAP")}
+
+
+def funding(simbolo: str = "BTCUSD") -> tuple[float | None, str]:
+    """Funding del perpetuo del instrumento. Cada cripto tiene el suyo: usar el de BTC para medir el
+    apalancamiento de ETH daba una lectura prestada, no la del activo que se opera."""
+    par, swap = PERPETUO.get(simbolo, PERPETUO["BTCUSD"])
     fuentes = [
-        ("Binance", "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT", lambda j: j["lastFundingRate"]),
-        ("OKX", "https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP", lambda j: j["data"][0]["fundingRate"]),
-        ("Bybit", "https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT",
+        ("Binance", f"https://fapi.binance.com/fapi/v1/premiumIndex?symbol={par}", lambda j: j["lastFundingRate"]),
+        ("OKX", f"https://www.okx.com/api/v5/public/funding-rate?instId={swap}", lambda j: j["data"][0]["fundingRate"]),
+        ("Bybit", f"https://api.bybit.com/v5/market/tickers?category=linear&symbol={par}",
          lambda j: j["result"]["list"][0]["fundingRate"]),
     ]
     for nombre, url, f in fuentes:
@@ -152,9 +159,9 @@ def ajuste_confianza(lado: int, fng: int | None, fund: float | None) -> tuple[in
 
 
 def analizar(settings=None, simbolo: str = "BTCUSD", mt=None) -> InformeSentimiento:
-    if simbolo == "BTCUSD":
+    if simbolo in PERPETUO:
         v, tx = fear_greed()
-        f, src = funding()
+        f, src = funding(simbolo)          # cada cripto, el funding de SU perpetuo
         partes = []
         if v is not None:
             partes.append(f"F&G {v} ({tx})")
@@ -163,7 +170,8 @@ def analizar(settings=None, simbolo: str = "BTCUSD", mt=None) -> InformeSentimie
         voto, razon = _voto_cripto(v, f)
         return InformeSentimiento(v, tx, f, src, ", ".join(partes) or "sin datos de sentimiento", simbolo, voto, razon,
                                   [("Fear & Greed cripto", f"{v} {tx}" if v is not None else "sin datos"),
-                                   ("Funding BTCUSDT", f"{f*100:.4f}% ({src})" if f is not None else "sin datos")],
+                                   (f"Funding {PERPETUO.get(simbolo, PERPETUO['BTCUSD'])[0]}",
+                                    f"{f*100:.4f}% ({src})" if f is not None else "sin datos")],
                                   v is not None and (v <= 20 or v >= 80))
     inf = InformeSentimiento(simbolo=simbolo, indicadores=[])
     vv = td = tv = None
