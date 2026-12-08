@@ -40,6 +40,7 @@ class Contexto:
     perdidas_seguidas_hoy: int = 0
     riesgo_abierto_usd: float = 0.0    # pérdida si saltan TODOS los SL abiertos (0 si el SL ya está en ganancia)
     riesgo_nuevo_usd: float = 0.0      # pérdida si salta el SL de la orden propuesta
+    dist_sl: float = 0.0               # distancia entrada→SL en precio, MISMAS unidades que spread_usd
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class Limites:
     max_ops_dia_global: int = 12
     max_perdidas_seguidas: int = 3
     max_riesgo_abierto_pct: float = 1.50
+    min_sl_spreads: float = 4.0        # el SL debe estar al menos a N spreads de la entrada
 
 
 SIN_LIMITE = 0            # valor que desactiva un tope de CANTIDAD (solo en MODO=demo)
@@ -87,6 +89,22 @@ def stop_diario_alcanzado(pnl_hoy: float, balance_inicio_dia: float, stop_pct: f
     return balance_inicio_dia > 0 and pnl_hoy <= -balance_inicio_dia * stop_pct / 100.0
 
 
+def sl_demasiado_cerca(c: "Contexto", lim: "Limites") -> bool:
+    """Un SL pegado al spread se lo come el deslizamiento al saltar.
+
+    Medido en las salidas por stop reales de la Mesa: a 15-75 spreads de distancia el deslizamiento es de
+    0,01-0,02 R; a 5,8 spreads sube a 0,12 R y a 4,3 spreads, a 0,25 R —un cuarto del riesgo—. En R duele
+    el doble si el stop mide la mitad, porque R ES el stop. Y un stop ceñido salta en movimientos rápidos,
+    que es justo cuando el libro se vacía.
+
+    Sobre las 1.438 operaciones de DON con el deslizamiento modelado, exigir 4 spreads baja la caída
+    máxima de 55,3 R a 38,0 R (un 31 % menos) a cambio del 2 % del rendimiento total; el PF sube de 1,63
+    a 1,77. Cualquier mínimo de 3 en adelante da la misma caída, así que el 4 no es un valor delicado."""
+    if sin_tope(lim.min_sl_spreads, c.modo) or c.spread_usd <= 0 or c.dist_sl <= 0:
+        return False
+    return c.dist_sl < lim.min_sl_spreads * c.spread_usd
+
+
 def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
     """Devuelve (True, 'ok') o (False, motivo). El orden importa solo para el mensaje."""
     if c.modo == "solo_senales":
@@ -105,6 +123,9 @@ def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
         return False, f"confianza {c.confianza} < {lim.min_confianza}"
     if c.spread_usd > lim.max_spread_usd:
         return False, f"spread {c.spread_usd:.0f} > {lim.max_spread_usd:.0f}"
+    if sl_demasiado_cerca(c, lim):
+        return False, (f"SL a {c.dist_sl / c.spread_usd:.1f} spreads de la entrada "
+                       f"(mínimo {lim.min_sl_spreads:g})")
     if not sin_tope(lim.max_posiciones, c.modo) and c.posiciones_propias >= lim.max_posiciones:
         return False, f"ya hay {c.posiciones_propias} posición propia abierta"
     if not sin_tope(lim.max_ops_dia, c.modo) and c.ops_hoy >= lim.max_ops_dia:
@@ -136,6 +157,7 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
     s_opsg = sin_tope(lim.max_ops_dia_global, c.modo)
     s_per = sin_tope(lim.max_perdidas_seguidas, c.modo)
     s_rie = sin_tope(lim.max_riesgo_abierto_pct, c.modo)
+    s_sl = sin_tope(lim.min_sl_spreads, c.modo)
     return [
         {"filtro": "Modo permite operar", "ok": c.modo in ("demo", "real"), "detalle": f"MODO={c.modo}"},
         {"filtro": "Cuenta compatible con el modo", "ok": demo_ok,
@@ -146,6 +168,10 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
          "detalle": str(c.confianza)},
         {"filtro": f"Spread ≤ {lim.max_spread_usd:.0f} USD", "ok": c.spread_usd <= lim.max_spread_usd,
          "detalle": f"{c.spread_usd:.0f} USD"},
+        {"filtro": f"SL ≥ {lim.min_sl_spreads:g} spreads de la entrada" if not s_sl else
+                   f"Distancia mínima del SL: {SIN_LIMITE_TXT}",
+         "ok": not sl_demasiado_cerca(c, lim),
+         "detalle": (f"{c.dist_sl / c.spread_usd:.1f} spreads" if c.spread_usd > 0 and c.dist_sl > 0 else "—")},
         {"filtro": f"Posiciones propias: {SIN_LIMITE_TXT}" if s_pos else f"Posiciones propias < {lim.max_posiciones}",
          "ok": s_pos or c.posiciones_propias < lim.max_posiciones, "detalle": str(c.posiciones_propias)},
         {"filtro": f"Operaciones hoy: {SIN_LIMITE_TXT}" if s_ops else f"Operaciones hoy < {lim.max_ops_dia}",

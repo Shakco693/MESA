@@ -309,3 +309,39 @@ distancia, lo bastante lejos para no ahogar la operación (ver punto 6: ensancha
 
 La fuga real es el **deslizamiento**, no la devolución: 35,53 USD sobre un resultado de +41,74 en Bitcoin
 los días 7 y 8 de diciembre. Eso no es estadística, es ejecución.
+
+## 12. El deslizamiento sí se puede tapar: distancia mínima del SL
+
+La devolución de ganancias no tiene arreglo (punto 11), pero el deslizamiento sí. Medido en las salidas
+por stop reales de la Mesa:
+
+| stop / spread | 74,8× | 54,5× | 16,4× | 16,1× | 15,5× | 8,6× | 8,0× | **5,8×** | **4,3×** |
+|---|---|---|---|---|---|---|---|---|---|
+| desliza (R) | +0,01 | +0,01 | +0,01 | +0,01 | +0,02 | +0,02 | +0,03 | **+0,12** | **+0,25** |
+
+Monótono y con mecanismo claro: en R duele el doble si el stop mide la mitad, porque **R ES el stop**. Y
+un stop ceñido salta en movimientos rápidos, que es cuando el libro se vacía — el deslizamiento medido
+fue de 1,07 spreads a 4,3× frente a 0,22 en los amplios.
+
+### La regla aguanta las tres hipótesis de coste
+
+Sobre las 1.438 operaciones de DON, con el deslizamiento modelado como `k × spread / stop`:
+
+| k (spreads deslizados) | sin regla | con mínimo 4× |
+|---|---|---|
+| 0,5 (optimista) | +770,0 R · caída 55,3 R | +755,4 R · caída **38,0 R** |
+| **1,0 (el medido)** | +660,3 R · caída 75,9 R | **+713,3 R · caída 39,5 R** |
+| 1,5 (pesimista) | +550,6 R · caída 100,1 R | +671,2 R · caída **41,1 R** |
+
+Con el coste real la regla **no cuesta rendimiento: lo añade**, y además parte la caída por la mitad. Y
+cualquier umbral de 3× en adelante da la misma caída, así que el 4 no es un valor delicado.
+
+### Qué se desplegó
+
+`MIN_SL_SPREADS=4` (configurable; 0 lo desactiva). Filtro duro en `risk.puede_operar`, justo detrás del
+tope de spread. DON pone el stop a 1,5 ATR —~15 spreads en Bitcoin— y no lo roza nunca; a quien afecta es
+a los patrones de stop ceñido, que son los que se estaban comiendo el deslizamiento.
+
+La operación que motivó la regla (8-dic 04:00, stop a 4,3×, deslizó 0,25 R) queda **justo por encima** del
+umbral y se seguiría operando. Es deliberado: es un filtro estadístico, no una garantía por operación, y a
+4,3× el backtest dice que todavía compensa.

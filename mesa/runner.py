@@ -59,7 +59,8 @@ def limites(s, max_spread: float | None = None, simbolo: str | None = None) -> L
                    max_posiciones_global=getattr(s, "max_posiciones_global", 6),
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
                    max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
-                   max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50))
+                   max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50),
+                   min_sl_spreads=getattr(s, "min_sl_spreads", 4.0))
 
 
 def texto_umbrales_consenso(s) -> str:
@@ -426,7 +427,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                posiciones_globales=len(mt.posiciones_propias_todas()),
                                ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
                                perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
-                               riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd)
+                               riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd,
+                               dist_sl=d_sl)
                 lim = limites(s, cap, sym)
                 if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
                     lim = limites_pa(lim, s.modo)
