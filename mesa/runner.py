@@ -410,8 +410,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
                 vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                             info.volume_min, info.volume_step, info.volume_max)
-                if vol <= 0 and dep["estado"] in ("INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
-                    # en incubación se admite el lote mínimo si su riesgo no pasa del tope del usuario (RIESGO_PCT, máx. 0,25 %)
+                if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
+                    # si el lote calculado redondea a cero se admite el mínimo, siempre que su riesgo no pase
+                    # del tope del usuario (RIESGO_PCT, máx. 0,25 %). ACTIVA incluida: una familia con MÁS
+                    # evidencia no puede tener MENOS margen que una en incubación.
                     r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
                     if r_min <= cuenta.balance * s.riesgo_pct / 100:
                         vol = info.volume_min

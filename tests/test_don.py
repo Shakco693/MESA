@@ -290,3 +290,16 @@ def test_el_deslizamiento_no_la_tumba():
     d = conf()["deslizamiento"]["r_medio_cartera_por_deslizamiento_pct_atr"]
     assert d["20"] > 0                                   # 4x lo que desliza el bróker, sigue positivo
     assert d["0"] - d["20"] < 0.20
+
+
+def test_activa_no_pierde_el_respaldo_del_lote_minimo():
+    """Al promover DON a ACTIVA, el respaldo del lote mínimo —que solo cubría INCUBACION, EXPERIMENTAL y
+    PA_ACTIVA— la habría dejado fuera: la familia con MÁS evidencia tendría MENOS margen que las que tienen
+    menos. Si el lote calculado redondea a cero, DON dejaría de abrir en silencio."""
+    import inspect
+    from mesa import runner
+    fuente = inspect.getsource(runner.ciclo)
+    i = fuente.index('if vol <= 0 and dep["estado"] in')
+    linea = fuente[i:fuente.index("\n", i)]
+    for estado in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
+        assert estado in linea, f"{estado} se quedó sin respaldo de lote mínimo"
