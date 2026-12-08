@@ -175,6 +175,55 @@
    },
    "solapamiento_h4_con_h1_pct": 91,
    "lectura": "La ventaja crece cuanto mas lenta es la temporalidad, pero H4 NO sirve como segunda familia: el 86-91% de sus senales caen dentro de una posicion H1 ya abierta. Es la misma operacion vista mas despacio, no diversificacion."
+  },
+  "universo": {
+   "fecha": "2026-12-08",
+   "probados": 14,
+   "admitidos": [],
+   "candidatos": "GER40Cash UK100Cash JP225Cash FRA40Cash EU50Cash AUS200Cash US30Cash US500Cash SILVER OILCash BRENTCash XRPUSD LTCUSD BCHUSD (15 a 24 anios de historia del broker)",
+   "filtro": {
+    "anios_min": 8,
+    "n_min": 100,
+    "t_min": 2.0,
+    "percentil_azar_min": 95,
+    "r_medio_min": 0.0
+   },
+   "trampa_del_percentil": {
+    "LTCUSD": {
+     "percentil": 98,
+     "r_medio": -1.195,
+     "t": -6.22,
+     "dd_r": 422.1,
+     "azar": -1.913
+    },
+    "BCHUSD": {
+     "percentil": 100,
+     "r_medio": -0.006,
+     "t": -0.03,
+     "dd_r": 62.5,
+     "azar": -0.504
+    },
+    "lectura": "Batir al azar NO es ganar dinero. El percentil pregunta si se bate a entradas aleatorias EN ESE activo; en uno que cae sin parar, las compras al azar pierden aun mas. Es el mismo error de research.db de BRAIN. El filtro exige ademas R medio > 0 y t >= 2."
+   },
+   "jp225_el_unico_candidato": {
+    "n": 325,
+    "pf": 1.5,
+    "r_medio": 0.389,
+    "t": 2.27,
+    "percentil": 95,
+    "dd_r": 25.5,
+    "sobrevive_benjamini_hochberg": false,
+    "bh_detalle": "p ~ 0,05 en rango 4 de 14; el umbral BH con q=0,10 es 0,029. Con 14 pruebas al 5% se esperan 0,7 falsos positivos por azar.",
+    "diluye_la_cartera": {
+     "r_medio_antes": 0.607,
+     "r_medio_despues": 0.559,
+     "dd_antes": 39.7,
+     "dd_despues": 39.9,
+     "ops_anio_antes": 131,
+     "ops_anio_despues": 161
+    }
+   },
+   "lectura": "Los cuatro instrumentos actuales son los correctos, y no por suerte: son los que tienen tendencias largas y limpias que una ruptura de 200 velas puede capturar. Los indices europeos y australianos pasan demasiado tiempo en rango; las criptos pequenas caen con demasiada violencia."
   }
  }
 }

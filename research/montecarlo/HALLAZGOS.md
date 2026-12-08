@@ -140,3 +140,60 @@ todo. Que el 31,7 % de 47.022 escaneos pase q<0,10 es en sí una alarma — un c
 no deja 14.905 supervivientes.
 
 **Lo aprovechable de BRAIN son los datos (3,4 M de velas, hasta 25 años), no sus conclusiones.**
+
+## 9. Ampliar el universo: 14 instrumentos probados, ninguno entra
+
+La diversificación está medida (108,8 R de caídas individuales → 39,7 R de cartera), así que el camino
+obvio era aplicar la MISMA regla ya validada a más mercados: no hace falta descubrir nada y no hay riesgo
+de sobreajuste. Se bajó la historia del bróker —15 a 24 años— de 14 candidatos.
+
+*Nota técnica: el terminal rechaza peticiones de más de ~20.000 velas con «Invalid params» y devuelve cero,
+no un error. El primer intento concluyó por eso que no había historia. Hay que paginar hacia atrás.*
+
+| | años | n | PF | R medio | caída | t | vs azar |
+|---|---|---|---|---|---|---|---|
+| JP225Cash | 15,2 | 325 | 1,50 | **+0,389R** | 25,5R | **+2,27** | 95 % |
+| GER40Cash | 15,4 | 329 | 1,47 | +0,343R | 41,7R | +2,04 | 92 % |
+| SILVER | 24,2 | 380 | 1,30 | +0,283R | 58,8R | +1,50 | 99 % |
+| US500Cash | 15,3 | 403 | 1,25 | +0,191R | 26,8R | +1,40 | 72 % |
+| US30Cash | 15,3 | 399 | 1,26 | +0,198R | 30,6R | +1,38 | 54 % |
+| XRPUSD | 10,0 | 258 | 1,10 | +0,103R | 67,8R | +0,43 | 94 % |
+| OILCash | 16,3 | 347 | 1,12 | +0,093R | 60,7R | +0,65 | 61 % |
+| FRA40Cash | 15,4 | 232 | 1,09 | +0,070R | 24,8R | +0,40 | 43 % |
+| EU50Cash | 16,0 | 263 | 1,04 | +0,032R | 31,5R | +0,20 | 65 % |
+| BCHUSD | 9,3 | 243 | 0,99 | −0,006R | 62,5R | −0,03 | **100 %** |
+| BRENTCash | 9,3 | 280 | 0,95 | −0,044R | 68,7R | −0,31 | 23 % |
+| UK100Cash | 15,3 | 342 | 0,81 | −0,163R | 92,0R | −1,40 | 33 % |
+| AUS200Cash | 12,5 | 349 | 0,66 | −0,314R | 137,0R | −2,83 | 13 % |
+| LTCUSD | 10,1 | 340 | 0,33 | **−1,195R** | **422,1R** | **−6,22** | **98 %** |
+
+### La lección: batir al azar no es ganar dinero
+
+Mírense las dos últimas columnas de LTCUSD: **percentil 98 contra el azar y −1,195 R por operación.**
+Y BCHUSD: percentil 100 con R medio −0,006.
+
+No es una contradicción. La prueba del percentil pregunta «¿bate a entradas al azar *en este mismo
+activo*?», y en un activo que cae sin parar las compras al azar pierden todavía más (−1,913 R en LTCUSD).
+Batir una referencia peor no es tener ventaja.
+
+**Es exactamente el error de `research.db` de BRAIN** (punto 8), reproducido aquí dentro del propio marco.
+La prueba contra el azar es necesaria pero NO suficiente: hay que exigir además R medio > 0 y t ≥ 2.
+
+### Y el único que pasa el filtro absoluto no sobrevive al control de falsos positivos
+
+Benjamini-Hochberg sobre las 14 pruebas, q = 0,10: JP225Cash (p ≈ 0,05, rango 4) necesitaría p ≤ 0,029.
+**No pasa.** Con 14 pruebas al 5 % se esperan 0,7 falsos positivos por puro azar, y un candidato justo en
+el límite es indistinguible de eso.
+
+Además, aunque se ignorara la estadística, añadirlo **diluía** la cartera:
+
+| | ops/año | PF | R medio | caída |
+|---|---|---|---|---|
+| los 4 actuales | 131 | 1,75 | **+0,607** | 39,7 R |
+| los 4 + JP225 | 161 | 1,70 | +0,559 | 39,9 R |
+
+Más operaciones, peor calidad, misma caída. Dos razones independientes para decir que no.
+
+**Conclusión: BTCUSD, GOLD, US100Cash y ETHUSD son los cuatro correctos.** No por suerte: son los que
+tienen tendencias largas y limpias que una ruptura de 200 velas puede capturar. Los índices europeos y
+australianos pasan demasiado tiempo en rango, y las criptos pequeñas caen con demasiada violencia.

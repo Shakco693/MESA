@@ -303,3 +303,33 @@ def test_activa_no_pierde_el_respaldo_del_lote_minimo():
     linea = fuente[i:fuente.index("\n", i)]
     for estado in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
         assert estado in linea, f"{estado} se quedó sin respaldo de lote mínimo"
+
+
+def test_batir_al_azar_no_basta_hace_falta_ganar_dinero():
+    """La prueba más cara de aprender del 8-dic. LTCUSD queda en el percentil 98 contra 300 carteras
+    aleatorias y pierde 1,195 R por operación con 422 R de caída; BCHUSD, percentil 100 con R −0,006.
+
+    No es contradicción: el percentil pregunta «¿bate a entradas al azar EN ESTE activo?», y en uno que
+    cae sin parar las compras al azar pierden aún más (−1,913 R en LTCUSD). Batir una referencia peor no
+    es tener ventaja — es el mismo error de research.db de BRAIN.
+
+    Por eso el filtro de admisión exige las tres cosas a la vez, no solo el percentil."""
+    u = conf()["universo"]
+    assert u["filtro"]["percentil_azar_min"] >= 95
+    assert u["filtro"]["r_medio_min"] >= 0.0          # el absoluto, que es el que salva de LTCUSD
+    assert u["filtro"]["t_min"] >= 2.0
+    trampa = u["trampa_del_percentil"]
+    assert trampa["LTCUSD"]["percentil"] >= 95 and trampa["LTCUSD"]["r_medio"] < 0
+    assert trampa["BCHUSD"]["percentil"] >= 95 and trampa["BCHUSD"]["r_medio"] < 0
+
+
+def test_ningun_instrumento_nuevo_entra_y_consta_por_que():
+    """14 candidatos con 15-24 años de historia. Solo JP225Cash pasó el filtro absoluto, y no sobrevive
+    al control de falsos positivos: con 14 pruebas al 5 % se esperan 0,7 aciertos por azar."""
+    u = conf()["universo"]
+    assert u["probados"] == 14 and u["admitidos"] == []
+    assert sorted(don.despliegue()["simbolos"]) == ["BTCUSD", "ETHUSD", "GOLD", "US100Cash"]
+    jp = u["jp225_el_unico_candidato"]
+    assert jp["t"] >= 2.0 and jp["percentil"] >= 95           # pasa el filtro absoluto...
+    assert not jp["sobrevive_benjamini_hochberg"]             # ...pero no el de comparaciones múltiples
+    assert jp["diluye_la_cartera"]["r_medio_despues"] < jp["diluye_la_cartera"]["r_medio_antes"]
