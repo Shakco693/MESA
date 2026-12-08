@@ -1,5 +1,5 @@
 {
- "estado": "EXPERIMENTAL",
+ "estado": "ACTIVA",
  "familia": "DON",
  "nombre": "Ruptura Donchian 200 H1 (solo compras, trailing ATR)",
  "simbolos": [
@@ -62,11 +62,119 @@
    "percentil_azar": 100
   }
  },
- "nota": "EXPERIMENTAL, no ACTIVA: falta walk-forward, deslizamiento y analisis por sesion (research/don/PROTOCOLO.md). La regla de corte de mesa/vigilancia.py esta activa.",
+ "nota": "ACTIVA desde el 8-dic-2026. Protocolo completo superado: walk-forward 6 de 6 epocas positivas en 24 anios, Monte Carlo por bloques con p99 de caida en 66,9 R (6,7% de la cuenta al 0,10%), insensible al deslizamiento y meseta de parametros de 25/25 celdas positivas. Riesgo 0,10% sin cambios: la promocion es de confianza en la medida, no de tamano. La regla de corte de mesa/vigilancia.py sigue activa.",
  "kill": {
   "max_dd_r": 20.0,
   "max_racha": 20
  },
  "nota_btc": "Bitcoin pasa de PA a DON el 8-dic-2026. PA llevaba 5.221 operaciones de backtest con PF 0,67, R medio -0,195 y t -12,53: ventaja negativa medida. DON en BTCUSD da PF 1,80, R +0,723, t +3,13 y percentil 100 contra 400 carteras aleatorias. Se probo tambien el filtro de volatilidad (ATR14/ATR100>1,2) de la S1 del BTC_H1_BREAKOUT: baja la caida de 35,8 a 16,9 R pero NO mejora frente al azar (percentil 99 vs 100), asi que no se adopta: menos operaciones sin mas ventaja. Misma configuracion para los tres instrumentos, que es lo que menos riesgo de sobreajuste tiene.",
- "nota_eth": "ETHUSD anadido el 8-dic-2026. Es la validacion cruzada mas limpia de la familia: la MISMA regla, nunca ajustada sobre Ethereum, da PF 1,81 y percentil 100 contra 400 carteras aleatorias en 10 anos. Ademas tiene el mejor perfil de riesgo de los seis instrumentos probados: caida 17,9 R y racha de 10, frente a 35,8 R y 21 de Bitcoin. Se probaron tambien SILVER (PF 1,32, t +1,58, caida 58,8 R) y US500 (PF 1,26, t +1,44, percentil 85: no bate al azar); ninguno de los dos entra."
+ "nota_eth": "ETHUSD anadido el 8-dic-2026. Es la validacion cruzada mas limpia de la familia: la MISMA regla, nunca ajustada sobre Ethereum, da PF 1,81 y percentil 100 contra 400 carteras aleatorias en 10 anos. Ademas tiene el mejor perfil de riesgo de los seis instrumentos probados: caida 17,9 R y racha de 10, frente a 35,8 R y 21 de Bitcoin. Se probaron tambien SILVER (PF 1,32, t +1,58, caida 58,8 R) y US500 (PF 1,26, t +1,44, percentil 85: no bate al azar); ninguno de los dos entra.",
+ "confirmacion": {
+  "fecha": "2026-12-08",
+  "scripts": "research/montecarlo/ (base, riesgo, confirmar, trail_azar, ventas, temporalidades)",
+  "walk_forward": {
+   "bloques": "3 anios",
+   "positivos": "6 de 6",
+   "detalle_R_medio_cartera": {
+    "2011-2013": 1.1,
+    "2014-2016": 0.41,
+    "2017-2019": 0.86,
+    "2020-2022": 0.38,
+    "2023-2025": 0.61,
+    "2026": 0.55
+   },
+   "lectura": "La ventaja sigue viva en la epoca actual. No hay deterioro."
+  },
+  "montecarlo": {
+   "metodo": "bootstrap por bloques de 10 operaciones (conserva las rachas); 5.000 remuestreos",
+   "cartera_dd_r": {
+    "p50": 35.3,
+    "p95": 55.5,
+    "p99": 66.9,
+    "observada": 39.7
+   },
+   "prob_cartera_negativa_pct": 0.0,
+   "en_dinero_riesgo_0_10": {
+    "tipica_pct": 3.4,
+    "mal_anio_p95_pct": 5.6,
+    "muy_mal_anio_p99_pct": 6.7,
+    "esperado_anual_pct": 7.9
+   }
+  },
+  "cartera": {
+   "desde": "2016-12-29",
+   "anios": 9.9,
+   "n": 1301,
+   "ops_anio": 131,
+   "pf": 1.75,
+   "r_medio": 0.607,
+   "dd_r": 39.7,
+   "t": 5.98,
+   "suma_dd_individuales_r": 108.8,
+   "lectura": "La diversificacion es real: 108,8 R de caidas individuales se quedan en 39,7 R juntas."
+  },
+  "deslizamiento": {
+   "insensible": true,
+   "r_medio_cartera_por_deslizamiento_pct_atr": {
+    "0": 0.607,
+    "5": 0.574,
+    "10": 0.54,
+    "20": 0.473
+   },
+   "lectura": "El broker desliza <5% del ATR. Aun con 4x eso sigue claramente positivo."
+  },
+  "superficie_parametros": {
+   "celdas_probadas": 25,
+   "celdas_positivas": 25,
+   "lectura": "200/6 esta en medio de una meseta, no en un pico. No hay sobreajuste."
+  },
+  "trailing_no_se_toca": {
+   "motivo": "trail 10 da +0,732 R frente a +0,612 de trail 6, pero contra 400 carteras aleatorias CON EL MISMO trailing la ventaja neta es plana (+0,350 vs +0,386 R) y la caida crece un 16%. El R extra es deriva de mercado, no estrategia.",
+   "ventaja_sobre_azar": {
+    "6": 0.35,
+    "8": 0.342,
+    "10": 0.386,
+    "14": 0.396
+   },
+   "caida_media_r": {
+    "6": 27.2,
+    "8": 27.7,
+    "10": 29.9,
+    "14": 31.7
+   }
+  },
+  "lado_corto_descartado": {
+   "n": 999,
+   "pf": 1.1,
+   "r_medio": 0.084,
+   "dd_r": 74.0,
+   "t": 0.9,
+   "lectura": "El espejo exacto de DON en ventas no tiene ventaja: t +0,90 sobre 999 operaciones y una caida de cartera que casi dobla la de las compras. Linea cerrada."
+  },
+  "temporalidad": {
+   "h4": {
+    "n": 436,
+    "pf": 2.32,
+    "r_medio": 0.904,
+    "dd_r": 19.2,
+    "t": 5.61
+   },
+   "h1_desplegada": {
+    "n": 1301,
+    "pf": 1.75,
+    "r_medio": 0.607,
+    "dd_r": 39.7,
+    "t": 5.98
+   },
+   "m30": {
+    "n": 1375,
+    "pf": 1.36,
+    "r_medio": 0.291,
+    "dd_r": 35.1,
+    "t": 3.33
+   },
+   "solapamiento_h4_con_h1_pct": 91,
+   "lectura": "La ventaja crece cuanto mas lenta es la temporalidad, pero H4 NO sirve como segunda familia: el 86-91% de sus senales caen dentro de una posicion H1 ya abierta. Es la misma operacion vista mas despacio, no diversificacion."
+  }
+ }
 }

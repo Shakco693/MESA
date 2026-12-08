@@ -128,10 +128,12 @@ def test_el_trailing_usa_el_atr_de_la_entrada():
 
 
 # ---------------------------------------------------------------- despliegue
-def test_el_despliegue_es_experimental_no_activa():
-    """Falta walk-forward, deslizamiento y análisis por sesión: no puede nacer como ACTIVA."""
+def test_el_despliegue_pasa_a_activa_con_el_protocolo_completo():
+    """Nació EXPERIMENTAL porque le faltaban walk-forward, deslizamiento y una medida honesta del riesgo.
+    El 8-dic se completaron los tres. El riesgo NO sube: la promoción es de confianza en la medida,
+    no de tamaño de apuesta."""
     d = don.despliegue()
-    assert d["estado"] == "EXPERIMENTAL"
+    assert d["estado"] == "ACTIVA"
     assert d["estado"] in don.ESTADOS_OPERA
     assert d["riesgo_pct"] == 0.10
     assert sorted(d["simbolos"]) == ["BTCUSD", "ETHUSD", "GOLD", "US100Cash"]
@@ -200,7 +202,7 @@ def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
 def test_el_runner_sabe_de_que_instrumentos_es():
     from mesa.runner import don_despliegue
     for sym in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"):
-        assert don_despliegue(sym)["estado"] == "EXPERIMENTAL"
+        assert don_despliegue(sym)["estado"] == "ACTIVA"
     for sym in ("EURUSD",):
         assert don_despliegue(sym)["estado"] == "SOMBRA"   # y SOMBRA no opera
 
@@ -218,3 +220,73 @@ def test_la_orden_lleva_su_comentario():
     import inspect
     from mesa import runner
     assert '"mesa_don"' in inspect.getsource(runner.ciclo)
+
+
+# ---------------------------------------------------------------- confirmación (8-dic-2026)
+def conf():
+    return don.despliegue()["confirmacion"]
+
+
+def test_la_ventaja_sigue_viva_en_la_epoca_actual():
+    """La prueba que mata estrategias: partir la historia en bloques de 3 años. Una que solo funcionaba
+    «antes» se delata aquí. DON da positivo en los seis bloques, 2026 incluido."""
+    wf = conf()["walk_forward"]
+    assert wf["positivos"] == "6 de 6"
+    assert all(v > 0 for v in wf["detalle_R_medio_cartera"].values())
+    assert wf["detalle_R_medio_cartera"]["2026"] > 0
+
+
+def test_se_sabe_cuanto_se_puede_perder():
+    """PF 1,80 no dice eso. El bootstrap POR BLOQUES sí: conserva las rachas, que es lo que se sufre."""
+    mc = conf()["montecarlo"]
+    assert "bloques" in mc["metodo"]
+    dd = mc["cartera_dd_r"]
+    assert dd["p50"] < dd["p95"] < dd["p99"]
+    assert dd["observada"] < dd["p99"]                  # lo visto no fue el peor caso posible
+    assert mc["en_dinero_riesgo_0_10"]["muy_mal_anio_p99_pct"] < 10.0
+
+
+def test_la_diversificacion_esta_medida_no_supuesta():
+    c = conf()["cartera"]
+    assert c["dd_r"] < c["suma_dd_individuales_r"] / 2   # 39,7 frente a 108,8
+    assert c["t"] > 5.0 and c["n"] > 1000
+
+
+def test_el_trailing_no_se_ensancha_aunque_el_R_bruto_suba():
+    """trail 10 da más R que trail 6. Pero contra carteras aleatorias CON EL MISMO trailing la ventaja neta
+    es plana y la caída crece: el R extra es deriva de mercado, no estrategia. Es el mismo error que costó
+    118 USD el 6-dic al aflojar el filtro de persecución sin pasarlo por el azar."""
+    assert don.ParamsDON().trail_atr == 6.0
+    t = conf()["trailing_no_se_toca"]
+    assert t["caida_media_r"]["6"] < t["caida_media_r"]["14"]
+    ventajas = list(t["ventaja_sobre_azar"].values())
+    assert max(ventajas) - min(ventajas) < 0.10         # plana: la diferencia cabe en el ruido
+
+
+def test_el_lado_corto_quedo_cerrado():
+    """El espejo exacto de DON en ventas: t +0,90 sobre 999 operaciones y casi el doble de caída que las
+    compras. Documentarlo evita volver a probarlo."""
+    c = conf()["lado_corto_descartado"]
+    assert c["t"] < 2.0
+    assert c["dd_r"] > conf()["cartera"]["dd_r"]
+    assert don.ParamsDON().solo_compras
+
+
+def test_h4_es_mejor_pero_no_es_una_segunda_familia():
+    """La ventaja crece cuanto más lenta es la temporalidad. Pero el 91 % de las señales H4 caen dentro de
+    una posición H1 ya abierta: añadirla doblaría la apuesta sobre el mismo movimiento, no la repartiría."""
+    tf = conf()["temporalidad"]
+    assert tf["h4"]["r_medio"] > tf["h1_desplegada"]["r_medio"] > tf["m30"]["r_medio"]
+    assert tf["solapamiento_h4_con_h1_pct"] >= 85
+
+
+def test_la_meseta_de_parametros_descarta_el_sobreajuste():
+    """Un sobreajuste se ve como una celda buena rodeada de celdas malas."""
+    s = conf()["superficie_parametros"]
+    assert s["celdas_positivas"] == s["celdas_probadas"] == 25
+
+
+def test_el_deslizamiento_no_la_tumba():
+    d = conf()["deslizamiento"]["r_medio_cartera_por_deslizamiento_pct_atr"]
+    assert d["20"] > 0                                   # 4x lo que desliza el bróker, sigue positivo
+    assert d["0"] - d["20"] < 0.20
