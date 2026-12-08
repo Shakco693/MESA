@@ -106,3 +106,9 @@ def test_la_operacion_que_motivo_la_regla():
     un filtro estadístico, no una garantía por operación. A 4,3x el backtest dice que aún compensa."""
     assert puede_operar(ctx(173.89), L) == (True, "ok")
     assert not puede_operar(ctx(159.0), L)[0]
+
+
+def test_el_arranque_deja_constancia_del_filtro():
+    """Si no sale en el log de arranque no hay forma de confirmar que está activo tras un reinicio."""
+    from mesa.runner import texto_limites
+    assert "SL mínimo 4 spreads" in texto_limites(load_settings())

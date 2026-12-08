@@ -88,7 +88,9 @@ def texto_limites(s) -> str:
             f"pérdidas seguidas {t(getattr(s, 'max_perdidas_seguidas', 3))} · "
             f"stop diario {t(s.stop_diario_pct, '%')} · riesgo abierto {t(getattr(s, 'max_riesgo_abierto_pct', 1.5), '%')} · "
             + "espera consenso " + ("sin espera" if sin_tope(getattr(s, "espera_consenso_horas", consenso.ESPERA_H), s.modo)
-                                    else f"{getattr(s, 'espera_consenso_horas', consenso.ESPERA_H):g} h"))
+                                    else f"{getattr(s, 'espera_consenso_horas', consenso.ESPERA_H):g} h")
+            + " · SL mínimo " + (("sin límite") if not getattr(s, "min_sl_spreads", 4.0)
+                                 else f"{getattr(s, 'min_sl_spreads', 4.0):g} spreads"))
 
 
 def tope_spread(s, sym: str) -> float:
