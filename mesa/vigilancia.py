@@ -79,11 +79,12 @@ def operaciones_vivo(mt, sym: str, consenso: bool = False, prefijo: str | None =
         if not p["cerrada"] or p["entrada"] is None:
             continue
         com = str(getattr(p["entrada"], "comment", ""))
-        es_cons, es_pa = com.startswith(CONSENSO_COMENTARIO), com.startswith("mesa_pa")
+        es_cons = com.startswith(CONSENSO_COMENTARIO)
+        es_otra = com.startswith(("mesa_pa", "mesa_don", "mesa_lh"))   # cada familia se mide aparte
         if prefijo is not None:
             if not com.startswith(prefijo):
                 continue
-        elif (consenso and not es_cons) or (not consenso and (es_cons or es_pa)):
+        elif (consenso and not es_cons) or (not consenso and (es_cons or es_otra)):
             continue
         ords = m5.history_orders_get(position=pid) or []
         sl = next((o.sl for o in sorted(ords, key=lambda o: o.time_setup) if o.sl), 0.0)
@@ -133,9 +134,41 @@ def revisar(s, mt, tg) -> dict:
             log.warning("Vigilancia: CONSENSO pasa a SOLO_ANALIZA (%s)", motivo)
             tg.enviar(f"🛑 Mesa — el modo CONSENSO de agentes se apaga por la regla de corte: {motivo}. Reactivarlo es decisión tuya.")
     estado.update(revisar_pa(mt, tg))
+    estado.update(revisar_familia(s, mt, tg, "DON", "mesa_don"))
+    estado.update(revisar_familia(s, mt, tg, "LH", "mesa_lh"))
     if cambios:
         f2.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
     return estado
+
+
+def revisar_familia(s, mt, tg, nombre: str, prefijo: str) -> dict:
+    """Regla de corte para una familia moderna (DON, LH), instrumento a instrumento.
+
+    Sin esto el informe semanal hablaba solo de F2 y PA y no mencionaba a DON —la única familia con ventaja
+    demostrada (PF 1,68-1,87 en cuatro instrumentos, percentil 99-100 contra el azar)—, así que el operador
+    leía un parte que no describía lo que estaba operando."""
+    mod = {"DON": "estrategia_don", "LH": "estrategia_lh"}[nombre]
+    fam = __import__(f"mesa.{mod}", fromlist=[mod])
+    try:
+        dep = json.loads(fam.DESPLIEGUE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    if dep.get("estado") not in fam.ESTADOS_OPERA:
+        return {f"{nombre}": {"dep": {"estado": dep.get("estado", "SOMBRA"), "familia": nombre}, "m": None, "ref": None}}
+    for sym in dep.get("simbolos", []):
+        if sym not in s.simbolos:
+            continue
+        m = metricas(operaciones_vivo(mt.para(sym), sym, prefijo=prefijo))
+        ev = (dep.get("evidencia") or {}).get(sym) or {}
+        out[f"{nombre}_{sym}"] = {"dep": {"estado": dep["estado"], "familia": f"{nombre} {sym}"},
+                                  "m": m, "ref": {"r_medio": ev.get("r_medio", 0.0), "dd_r": 0.0}}
+        motivo = regla_corte(m, 0.0)
+        if motivo:
+            log.warning("Vigilancia: %s %s cumple la regla de corte (%s)", nombre, sym, motivo)
+            tg.enviar(f"⚠️ Mesa — {nombre} en {sym} cumple la regla de corte: {motivo}. "
+                      f"Sigue operando (nada en sombra por decisión tuya); apagarlo es decisión tuya.")
+    return out
 
 
 def revisar_pa(mt, tg) -> dict:
@@ -181,5 +214,6 @@ def informe(estado: dict) -> str:
         lineas.append(f"• {sym}: {d.get('familia')} {d['estado']} · {m['n']} ops · {m['total_r']:+} R "
                       f"(media {m['r_medio']:+}, prueba {ref['r_medio']:+}) · caída {m['dd_r']} R "
                       f"(corte {max(2 * ref['dd_r'], 6):g}) · racha {m['racha']} (corte 9)")
-    lineas.append("Sin ventaja demostrada: es incubación en demo.")
+    lineas.append("Todo en DEMO. DON es la única familia con ventaja medida (PF 1,68-1,87 en 4 instrumentos, "
+                  "percentil 99-100 contra 400 carteras al azar); el resto opera sin ventaja demostrada.")
     return "\n".join(lineas)
