@@ -13,7 +13,7 @@ COLUMNAS = [
     "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
     "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia", "pa",
-    "senal_edad_min", "senal_mov_atr", "lh",
+    "senal_edad_min", "senal_mov_atr", "lh", "don",
 ]
 
 

@@ -1,0 +1,24 @@
+{
+ "estado": "EXPERIMENTAL",
+ "familia": "DON",
+ "nombre": "Ruptura Donchian 200 H1 (solo compras, trailing ATR)",
+ "simbolos": ["GOLD", "US100Cash"],
+ "riesgo_pct": 0.10,
+ "params": {
+  "donchian_n": 200,
+  "ema_regimen": 200,
+  "atr_n": 14,
+  "sl_atr": 1.5,
+  "trail_atr": 6.0,
+  "tp_atr": 12.0,
+  "max_velas": 120,
+  "solo_compras": true
+ },
+ "evidencia": {
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; Oro 22,5 anos, Nasdaq 12,6",
+  "US100Cash": {"n": 372, "pf": 1.69, "acierto": 28.8, "r_medio": 0.499, "dd_r": 18.7, "racha": 12, "t": 3.28, "percentil_azar": 100},
+  "GOLD": {"n": 398, "pf": 1.71, "acierto": 26.1, "r_medio": 0.532, "dd_r": 36.4, "racha": 14, "t": 2.89, "percentil_azar": 100}
+ },
+ "nota": "EXPERIMENTAL, no ACTIVA: falta walk-forward, deslizamiento y analisis por sesion (research/don/PROTOCOLO.md). La regla de corte de mesa/vigilancia.py esta activa.",
+ "kill": {"max_dd_r": 20.0, "max_racha": 20}
+}

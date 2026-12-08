@@ -1,0 +1,184 @@
+"""Familia DON — ruptura Donchian 200 H1, solo compras, con trailing ATR.
+
+Es la única familia del proyecto que llega a operar con la prueba contra el azar superada: en 400 carteras
+de compras aleatorias dentro del mismo régimen alcista, la ruptura de 200 velas queda en el percentil 100
+tanto en Oro (22,5 años) como en Nasdaq (12,6). Con Donchian 50 el Oro salía en el 48 % —indistinguible—,
+así que el 200 no es un parámetro cualquiera: es lo que separa la señal de la deriva del mercado.
+"""
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from mesa import estrategia_don as don
+from mesa.journal import Estado
+
+P = don.ParamsDON()
+
+
+def h1(cierres, alto=None, bajo=None):
+    n = len(cierres)
+    c = np.array(cierres, dtype=float)
+    return pd.DataFrame({"open": c, "high": c if alto is None else np.array(alto, dtype=float),
+                         "low": c if bajo is None else np.array(bajo, dtype=float), "close": c},
+                        index=pd.date_range("2026-01-01", periods=n, freq="h"))
+
+
+def serie_alcista(n=500, base=100.0, pend=0.1, ruido=0.0):
+    """Tendencia alcista limpia: el cierre queda por encima de la EMA200."""
+    x = base + pend * np.arange(n)
+    if ruido:
+        x = x + np.sin(np.arange(n) / 7.0) * ruido
+    return list(x)
+
+
+# ---------------------------------------------------------------- detector
+def test_no_hay_senal_sin_ruptura():
+    c = serie_alcista(500)
+    c[-1] = c[-2] - 1                                        # última vela sin romper nada
+    s, mot = don.evaluar(h1(c), P)
+    assert s is None and "sin ruptura" in mot
+
+
+def test_no_se_compra_por_debajo_de_la_ema():
+    """El filtro de régimen es la mitad de la estrategia: sin él la ruptura no bate al azar."""
+    c = list(np.linspace(200.0, 100.0, 500))                 # cae todo el tramo
+    s, mot = don.evaluar(h1(c), P)
+    assert s is None and "régimen bajista" in mot
+
+
+def test_el_regimen_se_mira_antes_que_la_ruptura():
+    """Orden deliberado: en un mercado bajista no se evalúan rupturas, se descarta y punto."""
+    import inspect
+    f = inspect.getsource(don.evaluar)
+    assert f.index("régimen bajista") < f.index("sin ruptura")
+
+
+def test_la_ruptura_con_regimen_alcista_da_senal():
+    c = serie_alcista(500)
+    c[-1] = max(c[-(P.donchian_n + 1):-1]) + 2
+    s, mot = don.evaluar(h1(c), P)
+    assert s is not None
+    assert s.lado == 1                                        # solo compras
+    assert s.stop < s.entrada < s.tp
+    assert f"máximo de {P.donchian_n} velas" in s.motivo
+
+
+def test_el_maximo_no_incluye_la_vela_que_rompe():
+    """Si se incluyera, nunca podría romperse a sí misma."""
+    c = serie_alcista(500)
+    c[-1] = max(c[-(P.donchian_n + 1):-1]) + 2
+    s, _ = don.evaluar(h1(c), P)
+    assert s.maximo < s.entrada
+
+
+def test_el_stop_esta_a_1_5_atr():
+    c = serie_alcista(500)
+    c[-1] = max(c[-(P.donchian_n + 1):-1]) + 2
+    s, _ = don.evaluar(h1(c), P)
+    assert s.entrada - s.stop == pytest.approx(P.sl_atr * s.atr)
+    assert s.tp - s.entrada == pytest.approx(P.tp_atr * s.atr)
+
+
+def test_la_misma_vela_no_se_evalua_dos_veces():
+    c = serie_alcista(500)
+    c[-1] = max(c[-(P.donchian_n + 1):-1]) + 2
+    d = h1(c)
+    s, _ = don.evaluar(d, P)
+    assert s is not None
+    _, mot = don.evaluar(d, P, usadas={str(d.index[-1])})
+    assert "ya se evaluó" in mot
+
+
+def test_sin_velas_suficientes_no_decide():
+    s, mot = don.evaluar(h1(serie_alcista(100)), P)
+    assert s is None and "faltan velas" in mot
+
+
+def test_nunca_propone_ventas():
+    """Las ventas dan PF 0,96 en Nasdaq y 1,02 en Oro: no aportan nada y se excluyen por diseño."""
+    assert P.solo_compras
+    for serie in (serie_alcista(500), list(np.linspace(200.0, 100.0, 500))):
+        s, _ = don.evaluar(h1(serie), P)
+        assert s is None or s.lado == 1
+
+
+# ---------------------------------------------------------------- trailing
+def test_el_trailing_sube_con_el_maximo():
+    ent, a = 100.0, 2.0
+    p = don.ParamsDON(sl_atr=1.5, trail_atr=6.0)
+    assert don.trailing(ent, a, ent, p) == pytest.approx(97.0)            # al principio manda el SL inicial
+    assert don.trailing(ent, a, 110.0, p) == pytest.approx(98.0)          # 110 − 12
+    assert don.trailing(ent, a, 120.0, p) == pytest.approx(108.0)
+
+
+def test_el_trailing_nunca_baja_del_stop_inicial():
+    ent, a = 100.0, 2.0
+    p = don.ParamsDON(sl_atr=1.5, trail_atr=6.0)
+    assert don.trailing(ent, a, 100.5, p) == pytest.approx(97.0)          # no afloja el stop
+
+
+def test_el_trailing_usa_el_atr_de_la_entrada():
+    """Si usara el ATR actual, un repunte de volatilidad alejaría el stop de golpe y agrandaría la pérdida."""
+    import inspect
+    assert "atr_entrada" in inspect.signature(don.trailing).parameters
+    assert "ATR es el de la ENTRADA" in don.trailing.__doc__
+
+
+# ---------------------------------------------------------------- despliegue
+def test_el_despliegue_es_experimental_no_activa():
+    """Falta walk-forward, deslizamiento y análisis por sesión: no puede nacer como ACTIVA."""
+    d = don.despliegue()
+    assert d["estado"] == "EXPERIMENTAL"
+    assert d["estado"] in don.ESTADOS_OPERA
+    assert d["riesgo_pct"] == 0.10
+    assert sorted(d["simbolos"]) == ["GOLD", "US100Cash"]
+
+
+def test_el_despliegue_guarda_la_evidencia():
+    """Que no se pueda desplegar nada sin dejar escrito por qué."""
+    ev = don.despliegue()["evidencia"]
+    for sym in ("GOLD", "US100Cash"):
+        assert ev[sym]["percentil_azar"] == 100          # bate a las 400 carteras aleatorias
+        assert ev[sym]["t"] >= 2.0
+        assert ev[sym]["n"] >= 300
+        assert ev[sym]["pf"] >= 1.25
+
+
+def test_bitcoin_no_esta_en_la_familia():
+    """BTCUSD sigue congelado con PA; DON no lo toca."""
+    assert "BTCUSD" not in don.despliegue()["simbolos"]
+
+
+def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
+    malo = tmp_path / "roto.json"
+    malo.write_text("{ no es json", encoding="utf-8")
+    monkeypatch.setattr(don, "DESPLIEGUE", malo)
+    assert don.despliegue()["estado"] == "SOMBRA"          # ante la duda, no opera
+    assert don.params_desplegados() == don.ParamsDON()
+
+
+# ---------------------------------------------------------------- enganche en el ciclo
+def test_el_runner_sabe_de_que_instrumentos_es():
+    from mesa.runner import don_despliegue
+    for sym in ("GOLD", "US100Cash"):
+        assert don_despliegue(sym)["estado"] == "EXPERIMENTAL"
+    for sym in ("BTCUSD", "EURUSD"):
+        assert don_despliegue(sym)["estado"] == "SOMBRA"   # y SOMBRA no opera
+
+
+def test_f2_no_toca_las_posiciones_de_don():
+    """Cada familia gestiona lo suyo: el chandelier de F2 pisaría el trailing de DON."""
+    import inspect
+    from mesa import runner
+    fuente = inspect.getsource(runner._gestionar_f2)
+    assert "mesa_don" in fuente
+
+
+def test_la_orden_lleva_su_comentario():
+    """Sin comentario propio, la vigilancia no puede medir la familia por separado."""
+    import inspect
+    from mesa import runner
+    assert '"mesa_don"' in inspect.getsource(runner.ciclo)

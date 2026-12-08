@@ -18,6 +18,7 @@ from . import estrategia_f2 as f2
 from . import consenso
 from . import estrategia_pa as pa
 from . import estrategia_lh as lh
+from . import estrategia_don as don
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -291,6 +292,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     except Exception as e:
                         log.warning("PA gestión falló: %s", e)
                 prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
+            if not simulacro and est.d.get("don_abiertas"):
+                try:
+                    gestionar_don(s, mt, est, ahora)
+                except Exception as e:
+                    log.warning("DON gestión falló: %s", e)
+            prop, origen, gatillo = _don_en_esceptico(s, mt, est, h1, prop, origen, gatillo, fila, simulacro)
             # LH va en SOMBRA: observa y registra, nunca cambia `prop`
             try:
                 _lh_sombra(s, mt, est, fila, ahora, sym, simulacro)
@@ -345,6 +352,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if origen == consenso.FAMILIA:
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
                 dep = consenso_despliegue()
+            if origen == "DON":
+                dep = don_despliegue(sym)
+                fila["estrategia"] = f"DON {dep['estado']}"
             if origen == "PA":
                 fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
@@ -425,7 +435,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     try:
                         res = mt.abrir(lado, vol, d_sl, d_tp,
                                        comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
-                                                   f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else "mesa_btc"))
+                                                   f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
+                                                   "mesa_don" if dep.get("familia") == "DON" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
                         instancia.registrar(est, res["ticket"])
                         # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
@@ -439,6 +450,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                             tg.enviar(f"🟢 PA entrada BTCUSD {fila.get('pa_patron')} {'COMPRA' if lado > 0 else 'VENTA'} "
                                       f"@ {n(res['precio'])} · SL {n(res['sl'])} · TP {n(res['tp'])} · riesgo {riesgo_usd:.2f} USD "
                                       f"(1 R) · ticket {res['ticket']}")
+                        if dep.get("familia") == "DON":
+                            ab = dict(est.d.get("don_abiertas", {}))
+                            ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
+                                                      "pico": res["precio"], "t": ahora.isoformat()}
+                            est["don_abiertas"] = ab
+                            tg.enviar(f"🟢 DON {sym}: ruptura Donchian COMPRA @ {n(res['precio'])} · "
+                                      f"SL {n(res['sl'])} · trailing {don.params_desplegados().trail_atr:g} ATR · "
+                                      f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
                         if dep.get("familia") == consenso.FAMILIA:
                             cu = dict(est.d.get("consenso_ultima", {}))
                             cu[sym] = ahora.isoformat()
@@ -572,6 +591,74 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      entrada + lado * f2.TP_ATR * e2.atr, f2.CONFIANZA, f2.TP_ATR / f2.SL_ATR,
                      [f"F2: {e2.motivo()}", f"stop chandelier {f2.SL_ATR:g} ATR22 D1 ({e2.atr:,.5g}), TP seguridad {f2.TP_ATR:g} ATR"],
                      [], r, g)
+
+
+def don_despliegue(sym: str) -> dict:
+    """Despliegue de la familia DON para un instrumento, o SOMBRA si no le toca."""
+    d = don.despliegue()
+    if sym not in (d.get("simbolos") or []):
+        return {"estado": "SOMBRA", "familia": "DON", "riesgo_pct": 0.0}
+    return {**d, "familia": "DON"}
+
+
+def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: dict, simulacro=False):
+    """Ruptura Donchian 200 H1, solo compras, con trailing. F2 y PA tienen prioridad si ya dieron señal."""
+    dep = don_despliegue(mt.symbol)
+    if dep["estado"] not in don.ESTADOS_OPERA:
+        return prop, origen, gatillo
+    p = don.params_desplegados()
+    usadas = set(est.d.get("don_usadas", []))
+    try:
+        sig, mot = don.evaluar(h1, p, usadas)
+    except Exception as e:                                   # DON nunca tumba el ciclo
+        fila["don"] = f"error: {str(e)[:70]}"
+        log.warning("DON %s falló: %s", mt.symbol, str(e)[:160])
+        return prop, origen, gatillo
+    if sig is None:
+        fila["don"] = f"{dep['estado']}: {mot}"
+        return prop, origen, gatillo
+    if not simulacro:
+        est["don_usadas"] = (list(usadas) + [str(sig.t)])[-400:]
+    if prop.accion != "ESPERAR":
+        fila["don"] = f"{dep['estado']}: {mot} (otra familia tiene prioridad)"
+        return prop, origen, gatillo
+    fila["don"] = f"{dep['estado']}: COMPRA · {sig.motivo}"
+    nueva = Propuesta("COMPRA", sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 80),
+                      rr=round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2),
+                      radar=prop.radar, graficos=prop.graficos, motivos=[f"DON: {sig.motivo}"])
+    return nueva, "DON", f"ruptura Donchian {p.donchian_n} H1"
+
+
+def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
+    """Posiciones DON: trailing ATR sobre el máximo alcanzado y salida por tiempo a `max_velas`."""
+    p = don.params_desplegados()
+    abiertas = dict(est.d.get("don_abiertas", {}))
+    vivas = {str(x.ticket): x for x in mt.posiciones_propias()
+             if str(getattr(x, "comment", "")).startswith("mesa_don")}
+    for tk, x in vivas.items():
+        info = abiertas.get(tk)
+        if not info:
+            continue
+        t_ab = datetime.fromisoformat(info["t"])
+        if (ahora - t_ab).total_seconds() >= p.max_velas * 3600:
+            mt.cerrar(x)
+            log.info("DON: #%s cerrada por tiempo (%d velas H1)", tk, p.max_velas)
+            continue
+        pico = max(float(info.get("pico", info["entrada"])), float(x.price_current))
+        if pico > float(info.get("pico", 0)):
+            info["pico"] = pico
+            abiertas[tk] = info
+            est["don_abiertas"] = abiertas
+        nuevo = don.trailing(float(info["entrada"]), float(info["atr"]), pico, p)
+        if nuevo > x.sl + 1e-9:
+            try:
+                mt.modificar_sl(x, nuevo)
+                log.info("DON: #%s trailing %s -> %s (pico %s)", tk, f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
+            except MT5Error as e:
+                log.warning("DON: no pude mover el stop de #%s: %s", tk, str(e)[:120])
+    for tk in [k for k in abiertas if k not in vivas]:
+        del abiertas[tk]
+    est["don_abiertas"] = abiertas
 
 
 LH_CSV = "lh_senales.csv"
@@ -718,8 +805,8 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa")):
-            continue                       # consenso y PA tienen su propia gestión
+        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don")):
+            continue                       # consenso, PA y DON tienen su propia gestión
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
         if acc["accion"] == "cerrar":

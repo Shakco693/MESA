@@ -1,0 +1,120 @@
+"""Familia DON — ruptura Donchian 200 H1, solo compras, con trailing ATR.
+
+Hipótesis: las rupturas del máximo de 200 velas H1 continúan, porque entran compradores tardíos y saltan
+stops. La ventaja está en DEJAR CORRER con un trailing, no en acertar: se gana el 27 % de las veces y las
+ganadoras valen ~4 R.
+
+De dónde sale. Búsqueda del 7/8-dic-2026: 396 backtests de 11 familias clásicas sobre 10 años descartaron
+todo lo demás (la reversión a la media pierde en los tres instrumentos; las ventas no aportan en ninguno).
+Revalidado después con la historia larga de BRAIN —Oro 22,5 años, Nasdaq 12,6— y con la estructura del
+`BTC_H1_BREAKOUT` que ya corre en producción, que usa trailing en vez de TP fijo.
+
+Evidencia (Donchian 200, solo compras, SL 1,5 ATR, trail 6 ATR, 120 velas, spread real descontado):
+
+    instrumento   n    PF   acierto  R medio  caída   racha    t    vs 400 carteras al azar
+    US100Cash    372  1,69   28,8%   +0,499   18,7R    12   +3,28   percentil 100 %
+    GOLD         398  1,71   26,1%   +0,532   36,4R    14   +2,89   percentil 100 %
+
+La prueba contra el azar es la que manda: una estrategia solo-compras en un activo que sube puede estar
+capturando la deriva. Con Donchian 50 el Oro salía indistinguible del azar (percentil 48); con 200, los dos
+lo baten. La ruptura de 200 velas sí aporta por encima de estar largo.
+
+Lo que NO está medido todavía (ver research/don/PROTOCOLO.md): walk-forward, deslizamiento, por sesión.
+Por eso nace en EXPERIMENTAL con riesgo 0,10 %, no en ACTIVA.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ESTADOS_OPERA = ("ACTIVA", "EXPERIMENTAL")
+DESPLIEGUE = Path(__file__).resolve().parent.parent / "research" / "don" / "despliegue.json"
+VELAS_H1 = 1200           # 200 del canal + 200 de la EMA + margen
+
+
+@dataclass(frozen=True)
+class ParamsDON:
+    donchian_n: int = 200       # el máximo que hay que romper
+    ema_regimen: int = 200      # solo se compra por encima de esta EMA
+    atr_n: int = 14
+    sl_atr: float = 1.5         # stop inicial
+    trail_atr: float = 6.0      # el stop sigue al máximo a esta distancia (ATR de la entrada)
+    tp_atr: float = 12.0        # TP de seguridad: la Mesa exige SL y TP; la salida real es el trailing
+    max_velas: int = 120        # salida por tiempo (5 días en H1)
+    solo_compras: bool = True   # las ventas no aportan en ninguno de los dos (PF 0,96 y 1,02)
+
+
+@dataclass
+class SenalDON:
+    lado: int                   # siempre +1 mientras solo_compras
+    t: pd.Timestamp             # vela H1 que rompió
+    entrada: float
+    stop: float
+    tp: float
+    atr: float
+    maximo: float               # el máximo de 200 velas que se rompió
+    motivo: str
+
+
+def despliegue() -> dict:
+    try:
+        return json.loads(DESPLIEGUE.read_text(encoding="utf-8"))
+    except Exception:
+        return {"estado": "SOMBRA", "simbolos": [], "params": {}}
+
+
+def params_desplegados() -> ParamsDON:
+    d = despliegue()
+    try:
+        return ParamsDON(**{k: v for k, v in (d.get("params") or {}).items()
+                            if k in ParamsDON.__dataclass_fields__})
+    except Exception:
+        return ParamsDON()
+
+
+def atr(h1: pd.DataFrame, n: int) -> float:
+    h, l, c = h1["high"], h1["low"], h1["close"]
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    v = float(tr.rolling(n).mean().iloc[-1])
+    return v if v == v and v > 0 else 0.0
+
+
+def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None) -> tuple[SenalDON | None, str]:
+    """Mira la ÚLTIMA vela H1 cerrada. Devuelve (señal lista para entrar, motivo) o (None, motivo).
+
+    Mismo código en la investigación y en vivo: lo único que cambia es de dónde vienen las velas."""
+    usadas = usadas or set()
+    falta = p.donchian_n + p.ema_regimen + p.atr_n + 5
+    if len(h1) < falta:
+        return None, f"faltan velas H1 ({len(h1)} de {falta})"
+    c = h1["close"]
+    t = h1.index[-1]
+    if str(t) in usadas:
+        return None, f"la vela H1 de {t:%d-%b %H:%M} ya se evaluó"
+    ema = float(c.ewm(span=p.ema_regimen, adjust=False).mean().iloc[-1])
+    cierre = float(c.iloc[-1])
+    if cierre <= ema:
+        return None, f"régimen bajista: cierre {cierre:,.5g} ≤ EMA{p.ema_regimen} {ema:,.5g}"
+    maximo = float(h1["high"].iloc[-(p.donchian_n + 1):-1].max())      # máximo SIN la vela actual
+    if cierre <= maximo:
+        return None, (f"sin ruptura: cierre {cierre:,.5g} ≤ máximo de {p.donchian_n} velas {maximo:,.5g} "
+                      f"(falta {maximo - cierre:,.5g})")
+    a = atr(h1, p.atr_n)
+    if a <= 0:
+        return None, "ATR no disponible"
+    stop = cierre - p.sl_atr * a
+    tp = cierre + p.tp_atr * a
+    return SenalDON(1, t, cierre, stop, tp, a, maximo,
+                    f"ruptura del máximo de {p.donchian_n} velas H1 ({maximo:,.5g}) con régimen alcista; "
+                    f"stop {p.sl_atr:g} ATR, trailing {p.trail_atr:g} ATR"), "señal DON lista"
+
+
+def trailing(entrada: float, atr_entrada: float, maximo_desde_entrada: float, p: ParamsDON) -> float:
+    """Stop que sigue al máximo alcanzado desde la entrada. Nunca por debajo del inicial, nunca baja.
+
+    El ATR es el de la ENTRADA, no el actual: si no, una subida de volatilidad alejaría el stop de golpe."""
+    return max(entrada - p.sl_atr * atr_entrada, maximo_desde_entrada - p.trail_atr * atr_entrada)
