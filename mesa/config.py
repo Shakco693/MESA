@@ -20,9 +20,10 @@ CLAVES_SIN_LIMITE = ("MAX_POSICIONES", "MAX_OPS_DIA", "MAX_POSICIONES_GLOBAL", "
 
 # Instrumentos que puede operar la Mesa y su spread MÁXIMO (en unidades de precio; en BTCUSD = USD).
 # Son topes duros: el .env puede bajarlos o quitar instrumentos, nunca subirlos ni añadir otros.
-# Referencia XM (dic-2026): BTCUSD ~40, US100Cash ~6.9, GOLD ~0.53, EURUSD ~0.00031.
-TOPE_SPREAD = {"BTCUSD": 80.0, "US100Cash": 15.0, "GOLD": 1.0, "EURUSD": 0.0006}
-NOMBRE = {"BTCUSD": "Bitcoin", "US100Cash": "Nasdaq 100", "GOLD": "Oro", "EURUSD": "Euro/Dólar"}
+# Referencia XM (dic-2026): BTCUSD ~40, US100Cash ~6.9, GOLD ~0.53, EURUSD ~0.00031, ETHUSD ~3.0.
+TOPE_SPREAD = {"BTCUSD": 80.0, "US100Cash": 15.0, "GOLD": 1.0, "EURUSD": 0.0006, "ETHUSD": 6.0}
+NOMBRE = {"BTCUSD": "Bitcoin", "US100Cash": "Nasdaq 100", "GOLD": "Oro", "EURUSD": "Euro/Dólar",
+          "ETHUSD": "Ethereum"}
 
 # CONSENSO: umbral (puntos a favor, de 100) y margen (a favor − en contra) GLOBALES.
 # Son los mismos que consenso.UMBRAL / consenso.MARGEN (un test garantiza que coinciden) y los únicos que

@@ -118,11 +118,12 @@ def test_el_voto_dice_de_donde_sale_la_tendencia():
 
 
 # ---------------------------------------------------------------- a quién se le aplica
-def test_el_regimen_es_para_los_tres_ajustados_y_nunca_para_bitcoin(s):
-    assert sorted(s.regimen_consenso) == ["EURUSD", "GOLD", "US100Cash"]
+def test_el_regimen_es_para_los_ajustados_y_nunca_para_bitcoin(s):
+    """BTCUSD queda fuera por SIN_AJUSTE_CONSENSO; el resto del catálogo lo usa."""
+    assert "BTCUSD" not in s.regimen_consenso
+    assert not s.usa_regimen("BTCUSD")
     for sym in ("GOLD", "US100Cash", "EURUSD"):
         assert s.usa_regimen(sym)
-    assert not s.usa_regimen("BTCUSD")
 
 
 def test_bitcoin_no_lo_usa_aunque_lo_pidan_en_el_env(monkeypatch, tmp_path):

@@ -5,7 +5,8 @@
  "simbolos": [
   "BTCUSD",
   "GOLD",
-  "US100Cash"
+  "US100Cash",
+  "ETHUSD"
  ],
  "riesgo_pct": 0.1,
  "params": {
@@ -49,6 +50,16 @@
    "racha": 21,
    "t": 3.13,
    "percentil_azar": 100
+  },
+  "ETHUSD": {
+   "n": 328,
+   "pf": 1.81,
+   "acierto": 30.2,
+   "r_medio": 0.694,
+   "dd_r": 17.9,
+   "racha": 10,
+   "t": 3.25,
+   "percentil_azar": 100
   }
  },
  "nota": "EXPERIMENTAL, no ACTIVA: falta walk-forward, deslizamiento y analisis por sesion (research/don/PROTOCOLO.md). La regla de corte de mesa/vigilancia.py esta activa.",
@@ -56,5 +67,6 @@
   "max_dd_r": 20.0,
   "max_racha": 20
  },
- "nota_btc": "Bitcoin pasa de PA a DON el 8-dic-2026. PA llevaba 5.221 operaciones de backtest con PF 0,67, R medio -0,195 y t -12,53: ventaja negativa medida. DON en BTCUSD da PF 1,80, R +0,723, t +3,13 y percentil 100 contra 400 carteras aleatorias. Se probo tambien el filtro de volatilidad (ATR14/ATR100>1,2) de la S1 del BTC_H1_BREAKOUT: baja la caida de 35,8 a 16,9 R pero NO mejora frente al azar (percentil 99 vs 100), asi que no se adopta: menos operaciones sin mas ventaja. Misma configuracion para los tres instrumentos, que es lo que menos riesgo de sobreajuste tiene."
+ "nota_btc": "Bitcoin pasa de PA a DON el 8-dic-2026. PA llevaba 5.221 operaciones de backtest con PF 0,67, R medio -0,195 y t -12,53: ventaja negativa medida. DON en BTCUSD da PF 1,80, R +0,723, t +3,13 y percentil 100 contra 400 carteras aleatorias. Se probo tambien el filtro de volatilidad (ATR14/ATR100>1,2) de la S1 del BTC_H1_BREAKOUT: baja la caida de 35,8 a 16,9 R pero NO mejora frente al azar (percentil 99 vs 100), asi que no se adopta: menos operaciones sin mas ventaja. Misma configuracion para los tres instrumentos, que es lo que menos riesgo de sobreajuste tiene.",
+ "nota_eth": "ETHUSD anadido el 8-dic-2026. Es la validacion cruzada mas limpia de la familia: la MISMA regla, nunca ajustada sobre Ethereum, da PF 1,81 y percentil 100 contra 400 carteras aleatorias en 10 anos. Ademas tiene el mejor perfil de riesgo de los seis instrumentos probados: caida 17,9 R y racha de 10, frente a 35,8 R y 21 de Bitcoin. Se probaron tambien SILVER (PF 1,32, t +1,58, caida 58,8 R) y US500 (PF 1,26, t +1,44, percentil 85: no bate al azar); ninguno de los dos entra."
 }

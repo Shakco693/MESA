@@ -188,3 +188,55 @@ El Nasdaq lo confirma en 15 años y 904 operaciones: bate a las 400 carteras ale
 
 Probar la variante del `BTC_H1_BREAKOUT` en el Nasdaq: **trailing ATR en lugar de TP fijo y tope de 120
 velas**. La anatomía dice que ahí hay R sin recoger.
+
+
+---
+
+# Minería del BRAIN y validación cruzada (8-dic-2026)
+
+## Los filtros mineados del BRAIN: ninguno entra
+
+`quant_lab/research.db` tiene **162 hipótesis y 264 experimentos**, 106 clasificados como DISCOVERY con
+control FDR sobre miles de tests. Son reglas mineadas del tipo «rasgo_A=hi AND rasgo_B=hi → BUY en N velas».
+
+El primer dato ya avisa: **los mismos rasgos aparecen en las descubiertas y en las rechazadas**
+(`vol_ratio=hi` 15 vs 8, `regime=EXHAUSTION` 27 vs 8). Ninguno discrimina por sí solo. Y el propio BRAIN
+registró el veredicto **«0 filters add value; 7 hurt»**.
+
+Probados los siete rasgos más frecuentes como filtros sobre DON, con IS/OOS en los tres instrumentos:
+
+| filtro | mejora el PF fuera de muestra | por qué no entra |
+|---|---|---|
+| `pos_in_range50` alto | 2/3 | 1,31→1,32: es tautológico, romper el máximo ya implica estar arriba del rango |
+| `er20` alto | 2/3 | ganancias marginales y empeora Bitcoin |
+| sesión NY | 2/3 | parte la muestra por la mitad y empeora el Oro |
+| `vol_ratio` alto | 1/3 | deja el Nasdaq en n=37: ruido |
+| `ema50_slope` alto | 1/3 | — |
+| `ret_atr_5` alto, sesión Londres | 0/3 | — |
+
+**Ninguno mejora en los tres.** Se confirma el hallazgo del BRAIN: en una estrategia ya validada, los
+filtros quitan muestra sin añadir ventaja.
+
+## Lo que sí salió: la familia funciona en instrumentos nuevos
+
+El BRAIN tiene 7 instrumentos y DON estaba validada en 3. Probar **la misma regla, sin tocar un parámetro**,
+en instrumentos que nunca se usaron para diseñarla es la prueba fuera de muestra más limpia que existe.
+
+| instrumento | años | n | PF | acierto | R medio | caída | racha | t | **vs azar** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| BTCUSD | 13,9 | 325 | 1,87 | 29,2 % | +0,776 | 35,8 R | 21 | +3,36 | 99 % |
+| XAUUSD | 25,5 | 403 | 1,70 | 26,1 % | +0,525 | 36,4 R | 14 | +2,89 | 99 % |
+| NAS100 | 15,2 | 382 | 1,68 | 28,5 % | +0,493 | 18,7 R | 12 | +3,29 | 100 % |
+| **ETHUSD** | 10,0 | 328 | **1,81** | 30,2 % | **+0,694** | **17,9 R** | **10** | **+3,25** | **100 %** ← entra |
+| SILVER | 24,2 | 380 | 1,32 | 23,9 % | +0,299 | 58,8 R | 21 | +1,58 | 100 % ← fuera |
+| US500 | 15,3 | 403 | 1,26 | 24,3 % | +0,197 | 26,8 R | 16 | +1,44 | 85 % ← fuera |
+
+**Ethereum entra.** PF 1,81, t +3,25, percentil 100 contra 400 carteras aleatorias — y **el mejor perfil de
+riesgo de los seis**: caída 17,9 R y racha de 10, frente a 35,8 R y 21 de Bitcoin. El spread del backtest
+(3,31 USD mediano) es incluso más conservador que el que cobra el bróker ahora (3,00).
+
+**Plata fuera**: t +1,58 y una caída de 58,8 R, inasumible. **S&P 500 fuera**: percentil 85, no bate al azar.
+
+Que cuatro instrumentos muy distintos —una cripto, un metal, un índice y otra cripto— den PF 1,68-1,87 con
+la misma regla sin ajustar nada es el mejor argumento de que DON captura algo real y no una casualidad de
+los datos con que se diseñó.

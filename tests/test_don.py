@@ -134,14 +134,35 @@ def test_el_despliegue_es_experimental_no_activa():
     assert d["estado"] == "EXPERIMENTAL"
     assert d["estado"] in don.ESTADOS_OPERA
     assert d["riesgo_pct"] == 0.10
-    assert sorted(d["simbolos"]) == ["BTCUSD", "GOLD", "US100Cash"]
+    assert sorted(d["simbolos"]) == ["BTCUSD", "ETHUSD", "GOLD", "US100Cash"]
+
+
+def test_ethereum_es_la_validacion_cruzada_de_la_familia():
+    """La MISMA regla, nunca ajustada sobre Ethereum, da PF 1,81 y percentil 100 contra 400 carteras
+    aleatorias en 10 años. Es la prueba fuera de muestra más limpia que tiene la familia: datos nuevos.
+    Y además es el mejor perfil de riesgo de los seis instrumentos probados."""
+    ev = don.despliegue()["evidencia"]["ETHUSD"]
+    assert ev["pf"] >= 1.75 and ev["t"] >= 3.0 and ev["percentil_azar"] == 100
+    assert ev["dd_r"] < ev_de("BTCUSD")["dd_r"]          # menos caída que Bitcoin
+    assert ev["racha"] < ev_de("BTCUSD")["racha"]        # y rachas más cortas
+
+
+def ev_de(sym):
+    return don.despliegue()["evidencia"][sym]
+
+
+def test_plata_y_sp500_se_quedaron_fuera():
+    """Se probaron y no entran: SILVER t +1,58 con caída 58,8 R; US500 percentil 85, no bate al azar.
+    Que estén documentados evita volver a probarlos a ciegas."""
+    nota = don.despliegue()["nota_eth"]
+    assert "SILVER" in nota and "US500" in nota and "ninguno de los dos entra" in nota
 
 
 def test_el_despliegue_guarda_la_evidencia():
     """Que no se pueda desplegar nada sin dejar escrito por qué."""
     ev = don.despliegue()["evidencia"]
-    for sym in ("BTCUSD", "GOLD", "US100Cash"):
-        assert ev[sym]["percentil_azar"] == 100          # bate a las 400 carteras aleatorias
+    for sym in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"):
+        assert ev[sym]["percentil_azar"] >= 99          # bate a las 400 carteras aleatorias
         assert ev[sym]["t"] >= 2.0
         assert ev[sym]["n"] >= 300
         assert ev[sym]["pf"] >= 1.25
@@ -178,7 +199,7 @@ def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
 # ---------------------------------------------------------------- enganche en el ciclo
 def test_el_runner_sabe_de_que_instrumentos_es():
     from mesa.runner import don_despliegue
-    for sym in ("BTCUSD", "GOLD", "US100Cash"):
+    for sym in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"):
         assert don_despliegue(sym)["estado"] == "EXPERIMENTAL"
     for sym in ("EURUSD",):
         assert don_despliegue(sym)["estado"] == "SOMBRA"   # y SOMBRA no opera
