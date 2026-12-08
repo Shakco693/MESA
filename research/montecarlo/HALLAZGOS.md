@@ -197,3 +197,51 @@ Más operaciones, peor calidad, misma caída. Dos razones independientes para de
 **Conclusión: BTCUSD, GOLD, US100Cash y ETHUSD son los cuatro correctos.** No por suerte: son los que
 tienen tendencias largas y limpias que una ruptura de 200 velas puede capturar. Los índices europeos y
 australianos pasan demasiado tiempo en rango, y las criptos pequeñas caen con demasiada violencia.
+
+## 10. Qué está pasando en vivo (8-dic-2026, 10:30)
+
+### La Mesa es el 5 % de lo que ocurre en la cuenta
+
+| sistema | ops (30 días) | resultado |
+|---|---|---|
+| **Mesa** (magic 7700000) | **15** | **−110,41** |
+| todo lo demás | **5.180** | **−41.958,85** |
+
+*Aviso sobre el magic 777001:* no es de la Mesa. Lo usa QuantBrain/Miniverso (`QB AUTO XAUUSD SELL`,
+`QB BRAIN XAUUSD SELL`, `QB close`): 94 de 137 órdenes con ese magic en 30 días. El código de la Mesa
+filtra correctamente por `s.magic == 7700000`, así que su contabilidad interna no está contaminada —
+pero cualquier informe que agrupe por «magic de la Mesa» incluyendo 777001 está mal.
+
+### Por familia, 30 días
+
+| familia | n | resultado | acierto |
+|---|---|---|---|
+| PA | 11 | +41,74 | 36 % |
+| F2/BTC | 2 | −0,53 | 0 % |
+| CONSENSO | 2 | **−151,62** | **0 %** |
+| **DON** | **0** | — | — |
+
+### DON no ha abierto nada, y hace bien
+
+| instrumento | cierre | EMA200 | régimen | falta |
+|---|---|---|---|---|
+| BTCUSD | 46.355 | 50.718 | **bajista** | no compra |
+| US100Cash | 26.486 | 26.891 | **bajista** | no compra |
+| ETHUSD | 1.410 | 1.512 | **bajista** | no compra |
+| GOLD | 3.775 | 3.705 | alcista | 2,77 ATR |
+
+Tres de cuatro mercados en tendencia bajista. DON solo compra: quedarse fuera **es** la estrategia.
+
+**Qué esperar, con números:** DON abre ~97 operaciones al año entre los cuatro, una cada 3,8 días de
+media. Pero el 11 % del tiempo los cuatro están bajistas a la vez y entonces no abre nada; ahora mismo
+solo uno está alcista (banda del 20,1 % del tiempo). Días o semanas de silencio en este régimen son lo
+normal, no un fallo.
+
+### El problema que esto deja a la vista
+
+En el tramo bajista las únicas familias que abren son las que **no** tienen ventaja demostrada: PA, con
+ventaja negativa medida sobre 5.221 operaciones de backtest (PF 0,67 · t −12,53), y CONSENSO, que lleva
+0 % de acierto. La familia confirmada espera correctamente mientras las no confirmadas operan.
+
+El +41,74 de PA en 11 operaciones no contradice su t −12,53: once operaciones no miden nada. Es
+exactamente el tipo de «funciona por ahora» que el protocolo existe para distinguir de una ventaja.
