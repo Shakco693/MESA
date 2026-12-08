@@ -111,3 +111,49 @@ rentabilidad hay que decidir una de dos:
 
 No se toca ningún parámetro para «conseguir» señales sin volver a pasar por aquí: ese fue exactamente el
 error del 7-dic con el consenso —aflojar hasta que disparara, sin comprobar si disparaba mejor—.
+
+
+## Detección aflojada y embudo definitivo (7-dic-2026)
+
+Barrido de 5 configuraciones, midiendo el embudo completo en cada una (29 días de muestra):
+
+| config | qué afloja | señales |
+|---|---|---:|
+| A base | — | 9 |
+| B +tiempo | recuperación 15→25, ventana de barrido 90→150, retroceso 25→60 | 18 |
+| **C +contexto** | **B + mecha 25 %→15 %, cuerpo 15 %→10 %** | **31** |
+| D +retroceso | C + banda del retroceso 20 %→12 %, desplazamiento 1,0→0,8 ATR | 37 |
+| E +estructura | D + ventana de estructura 12→20, retroceso máx 85 %→90 % | 46 |
+
+**Elegida C.** D y E dan más señales, pero aflojan la banda del retroceso, el tamaño del desplazamiento y la
+ventana de estructura — que **son la hipótesis que se está probando**. Aflojar lo que se mide es exactamente
+como se engañaron las decisiones del consenso esta mañana. C relaja solo el contexto H4 (qué cuenta como
+mecha significativa, el umbral más arbitrario de todos) y los plazos.
+
+Embudo con C sobre **toda** la historia M1 que tiene el bróker:
+
+| instrumento | días | velas H4 | contexto | barrido | BOS | **señal** | señ/día | compras/ventas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| GOLD | 82 | 345 | 176 (51 %) | 90 (51 %) | 87 (97 %) | **21** | 0,26 | 9 / 12 |
+| US100Cash | 82 | 346 | 187 (54 %) | 92 (49 %) | 83 (90 %) | **23** | 0,28 | 11 / 12 |
+| EURUSD | 77 | 331 | 185 (56 %) | 75 (41 %) | 70 (93 %) | **17** | 0,22 | 3 / 14 |
+
+**61 señales en 82 días**, ~0,25 al día por instrumento (~90 al año).
+
+### Dos problemas que esto deja al descubierto
+
+**1. La muestra tiene techo.** El bróker solo guarda **82 días de M1** (80.000 velas, desde mediados de
+septiembre). Para las 200 operaciones por instrumento que pide este protocolo harían falta **~2,2 años** de
+historia M1. No se puede, con estos datos. Hay que elegir:
+
+- bajar el n exigido y aceptar menos potencia estadística (con n≈20 por instrumento, un t≥2 es mucho pedir);
+- agrupar los tres instrumentos (n≈61) y validar la familia, no cada instrumento;
+- conseguir historia M1 de otra fuente;
+- dejarla en SOMBRA y acumular hacia delante (~22 señales al mes entre los tres: un año da ~260).
+
+**2. El desplazamiento no filtra.** Pasa el **90-97 %** de los barridos recuperados. Como fase discriminante
+no está haciendo nada; los filtros reales son el contexto (≈53 %), el barrido recuperado (≈47 %) y el
+segundo retroceso (≈25 %). O se endurece o se reconoce que es decorativo.
+
+**3. EURUSD está desequilibrado**: 3 compras contra 14 ventas. El paso 6 (COMPRA vs VENTA por separado) no
+se podrá responder para ese instrumento con esta muestra.
