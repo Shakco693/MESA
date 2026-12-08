@@ -1,0 +1,24 @@
+{
+ "estado": "SOMBRA",
+ "familia": "LH",
+ "nombre": "H4-M1 LIQUIDITY HUNTER",
+ "simbolos": ["GOLD", "US100Cash", "EURUSD"],
+ "riesgo_pct": 0.0,
+ "params": {
+  "mecha_min": 0.25,
+  "cuerpo_min": 0.15,
+  "barrido_max_velas": 90,
+  "recupera_max": 15,
+  "estructura_n": 12,
+  "desplaza_atr": 1.0,
+  "retro_max": 25,
+  "retro_min_pct": 0.2,
+  "retro_max_pct": 0.85,
+  "atr_n": 14,
+  "margen_sl": 0.15,
+  "tp_r": 1.0,
+  "max_horas": 4.0,
+  "una_por_vela_h4": true
+ },
+ "nota": "SOMBRA: detecta y registra, NO opera. Especificacion del usuario 2026-12-07. No pasa a EXPERIMENTAL hasta que el protocolo de research/lh/PROTOCOLO.md de resultado: IS/OOS, walk-forward, spread y comisiones reales, y por debajo de los umbrales de corte de mesa/vigilancia.py."
+}

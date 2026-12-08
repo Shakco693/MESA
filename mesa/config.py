@@ -50,6 +50,18 @@ def _b(name: str, default: bool) -> bool:
     return default if not v else v in ("1", "true", "si", "sí", "yes", "on")
 
 
+def _consenso_apagado() -> set:
+    """Instrumentos donde el CONSENSO no opera, con `CONSENSO_<SIMBOLO>=0`.
+
+    El backtest del 7-dic-2026 sobre 208 días con la configuración de ese día (spread real descontado) dio:
+        GOLD       227 ops · 33,9 % · PF 0,99 · R medio −0,004 · caída 29,8 R · t −0,04
+        US100Cash  331 ops · 36,3 % · PF 1,10 · R medio +0,067 · caída 37,1 R · t +0,84
+        EURUSD     259 ops · 33,2 % · PF 0,81 · R medio −0,145 · caída 57,1 R · t −1,65
+    Los tres superan de largo el límite de caída de `vigilancia.regla_corte` (6 R), así que la vigilancia los
+    habría apagado. Oro y EURUSD, además, tienen expectativa negativa. Se apagan por decisión del usuario."""
+    return {sym for sym in TOPE_SPREAD if not _b(f"CONSENSO_{sym.upper()}", True)}
+
+
 def _regimen_consenso(demo: bool) -> set:
     """Instrumentos cuyo voto de tendencia usa el RÉGIMEN (par de medias) en vez de la regla estricta.
 
@@ -128,6 +140,8 @@ class Settings:
     consenso_por_simbolo: dict = field(default_factory=dict)
     # instrumentos cuyo voto de tendencia usa el régimen (par de medias). Ver _regimen_consenso.
     regimen_consenso: set = field(default_factory=set)
+    # instrumentos donde el consenso NO opera (CONSENSO_<SIMBOLO>=0). Ver _consenso_apagado.
+    consenso_apagado: set = field(default_factory=set)
     ciclo_seg: int = 0                # si es 10/15/20/30, analizan cada N SEGUNDOS (tiene prioridad sobre ciclo_min)
     hora_fin: int = 22
     tz_local: str = "America/El_Salvador"
@@ -172,6 +186,10 @@ class Settings:
         consenso con 60 a favor en GOLD la tumbaría «confianza 60 < 70». Para BTCUSD (y para cualquier
         instrumento sin ajuste) sigue mandando la MIN_CONFIANZA global."""
         return self.umbral_consenso(sym) if sym in self.consenso_por_simbolo else self.min_confianza
+
+    def consenso_opera(self, sym: str) -> bool:
+        """¿El consenso puede abrir en este instrumento? `CONSENSO_<SIMBOLO>=0` lo apaga solo para él."""
+        return sym not in self.consenso_apagado
 
     def usa_regimen(self, sym: str) -> bool:
         """¿El voto de tendencia de este instrumento va por el par de medias? BTCUSD nunca."""
@@ -275,6 +293,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     # Umbral/margen del consenso por instrumento (solo demo; BTCUSD nunca). No toca MIN_CONFIANZA global.
     s.consenso_por_simbolo = {k: v for k, v in _consenso_por_simbolo(demo).items() if k in s.simbolos}
     s.regimen_consenso = {k for k in _regimen_consenso(demo) if k in s.simbolos}
+    s.consenso_apagado = {k for k in _consenso_apagado() if k in s.simbolos}
     s.data_dir.mkdir(exist_ok=True)
     s.log_dir.mkdir(exist_ok=True)
     return s

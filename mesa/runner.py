@@ -291,9 +291,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         log.warning("PA gestión falló: %s", e)
                 prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
-            cons_info = {"activo": consenso_activo(s), "umbral": u_cons, "margen": m_cons,
+            cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
-                                    "" if consenso_activo(s) else "modo consenso apagado (CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
+                                    "" if consenso_activo(s, sym) else f"consenso apagado en {sym} (CONSENSO_{sym.upper()}=0, CONSENSO=0, MODO≠demo o cortado por vigilancia)")}
             if True:                            # los agentes SIEMPRE puntúan (para el panel); operar sigue exigiendo consenso_activo
                 reg = bool(getattr(s, "usa_regimen", lambda _x: False)(sym))
                 vs0 = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding,
@@ -316,7 +316,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                       for x in vsv]}
                 except Exception as e:
                     log.debug("puntuación en vivo %s: %s", sym, e)
-            if prop.accion == "ESPERAR" and consenso_activo(s):
+            if prop.accion == "ESPERAR" and consenso_activo(s, sym):
                 vs = consenso.votos(r, g, inf_n.sesgo, inf_s.fng, inf_s.funding,
                                     sent=(inf_s.voto, inf_s.voto_razon),
                                     regimen=bool(getattr(s, "usa_regimen", lambda _x: False)(sym)))
@@ -644,9 +644,16 @@ def consenso_despliegue() -> dict:
     return {**d, "familia": consenso.FAMILIA, "riesgo_pct": min(float(d.get("riesgo_pct", 0) or 0), consenso.RIESGO_PCT)}
 
 
-def consenso_activo(s) -> bool:
-    """Solo en DEMO, con CONSENSO=1 y si la vigilancia no lo cortó."""
-    return bool(getattr(s, "consenso", False)) and s.modo == "demo" and consenso_despliegue()["estado"] == "EXPERIMENTAL"
+def consenso_activo(s, sym: str | None = None) -> bool:
+    """Solo en DEMO, con CONSENSO=1, si la vigilancia no lo cortó y si ese instrumento no está apagado.
+
+    `CONSENSO_<SIMBOLO>=0` apaga el consenso de un instrumento concreto sin tocar a los demás (ver
+    config._consenso_apagado: Oro y EURUSD salieron con expectativa negativa en el backtest del 7-dic)."""
+    if not (bool(getattr(s, "consenso", False)) and s.modo == "demo"
+            and consenso_despliegue()["estado"] == "EXPERIMENTAL"):
+        return False
+    opera = getattr(s, "consenso_opera", None)
+    return bool(opera(sym)) if (sym is not None and callable(opera)) else True
 
 
 def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
