@@ -596,12 +596,14 @@ def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.S
         return sn.Senal(sym, origen, accion, f"{fila.get('pa_patron')}|{fila.get('pa_t')}",
                         float(fila.get("pa_atr") or r.atr),
                         nace_en=_utc(datetime.fromisoformat(fila["pa_confirm"]), timedelta(minutes=5)),
-                        precio_nace=float(fila.get("pa_precio") or r.precio))
+                        precio_nace=float(fila.get("pa_precio") or r.precio), vela_seg=5 * 60)
     if origen == "F2" and e2 is not None:
         return sn.Senal(sym, origen, accion, str(e2.dia), float(e2.atr),
-                        nace_en=_utc(e2.dia, timedelta(days=1)), precio_nace=float(e2.cierre))
+                        nace_en=_utc(e2.dia, timedelta(days=1)), precio_nace=float(e2.cierre),
+                        vela_seg=24 * 3600)
     return sn.Senal(sym, origen, accion, str(h1.index[-1]), float(r.atr),
-                    nace_en=_utc(h1.index[-1], timedelta(hours=1)), precio_nace=float(h1.close.iloc[-1]))
+                    nace_en=_utc(h1.index[-1], timedelta(hours=1)), precio_nace=float(h1.close.iloc[-1]),
+                    vela_seg=3600)
 
 
 def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:

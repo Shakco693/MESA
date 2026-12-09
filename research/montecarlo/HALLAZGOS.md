@@ -398,3 +398,73 @@ corriendo: solo la Mesa. Pero el fichero sigue ahí y basta arrastrarlo a un gr�
 No se ha borrado nada: es un fichero del usuario y puede querer usarlo en otra cuenta. Pero mientras la
 Mesa opere en la 345557367, **ese EA no puede estar adjunto**. No es una preferencia: con él activo, la
 única estrategia confirmada del proyecto tiene PF 0,04.
+
+## 14. Por qué la Mesa abre pocas operaciones
+
+El usuario observa que se abren pocas operaciones pese a tener seis agentes analizando. Investigado.
+
+### Primero, una corrección: el registro engaña
+
+El CSV de decisiones apunta **una fila por evaluación**, y la Mesa reevalúa la misma señal cada 30 s.
+Leer «185 señales, 9 ejecutadas» es un error de lectura: eran 185 filas de **13 señales distintas**.
+
+| día | señales distintas | ejecutadas | % |
+|---|---|---|---|
+| 6-dic | 4 | 3 | 75 % |
+| 7-dic | 22 | 17 | **77 %** |
+| 8-dic | 13 | 9 | **69 %** |
+
+**La Mesa ejecuta el 70-77 % de lo que genera.** El cuello de botella no es la ejecución: es que los
+agentes producen pocas señales distintas al día.
+
+### Por qué hay pocas señales
+
+- **DON (la única con ventaja): 0 señales.** Tres de los cuatro mercados están bajo su EMA200 y DON solo
+  compra. Es el diseño funcionando, no un fallo. Abre ~97 al año entre los cuatro y el 11 % del tiempo
+  los cuatro están bajistas a la vez.
+- **CONSENSO: cortado por la vigilancia a las 08:53** del 8-dic (10 operaciones, R medio −0,488, t −3,45).
+  Los seis agentes siguen analizando y su resultado se descarta. Eso explica el `conf=0` de los logs.
+- **PA: 8 señales, todas ventas en Bitcoin, 5 cerradas y 5 perdidas** (−446 USD).
+
+### Pero sí había un fallo real: la ventana de edad
+
+La regla anti-entrada-tardía fecha cada señal por SU VELA, pero la ventana no era proporcional a esa vela:
+
+| familia | nace en | su vela dura | ventana | usable |
+|---|---|---|---|---|
+| PA | vela M5 | 5 min | 5 min | 100 % ✓ |
+| CONSENSO | cierre H1 | 60 min | **5 min** | **8 %** |
+| F2 | cierre D1 | 1.440 min | **60 min** | **4 %** |
+
+El propio docstring decía la intención correcta —«CONSENSO: un ciclo de su vela»— y el código ponía 5
+minutos fijos. Peor: `config.py` **recortaba** el valor a 5 y 60, así que no se podía corregir desde el
+`.env`.
+
+El 8-dic las 177 evaluaciones rechazadas lo fueron **todas por edad y ninguna por movimiento**: media
++0,00 ATR en consenso y +0,04 en F2, contra un tope de persecución de 0,25. Se descartaban señales que
+no perseguían nada.
+
+**Corregido:** la ventana es la vida de la vela que creó la señal (M5 → 5 min, H1 → 60, D1 → 1.440). Del
+«tarde» protege el filtro de MOVIMIENTO; el reloj solo impide que una señal sobreviva a su vela.
+
+**Pero no es la causa del poco volumen:** esas 177 evaluaciones eran 4 señales distintas, y simuladas
+contra el precio real habrían dado **−0,05 R (−3,93 USD)**. Es una corrección de corrección, no de
+volumen.
+
+### La única palanca medida para más operaciones CON ventaja
+
+Acortar el canal de DON. Medido sobre 24 años con la prueba contra el azar:
+
+| canal | ops/año | PF | R medio | caída | total | vs azar |
+|---|---|---|---|---|---|---|
+| 100 | 97 | 1,64 | +0,516 | 51,8R | +999,1R | 94 % ✗ |
+| **150** | **81** | 1,70 | +0,568 | 40,9R | **+923,8R** | **96 % ✓** |
+| **200 (actual)** | 72 | **1,76** | **+0,612** | **36,4R** | +879,7R | **98 %** |
+| 300 | 61 | 1,75 | +0,600 | 24,6R | +735,7R | 95 % ✓ |
+
+Canal 150 da **+13 % de operaciones y +44 R más de total**, y sigue batiendo al azar (96 %). El precio:
+la caída sube de 36,4 a 40,9 R y el R medio baja de 0,612 a 0,568. Por debajo de 150 el percentil cae a
+94 % o menos y deja de calificar.
+
+Es la única forma medida de subir el número de operaciones sin perder la ventaja. Bajar umbrales del
+consenso o soltar PA sube el número y baja el resultado: hoy esas dos familias abrieron 7 y perdieron 7.

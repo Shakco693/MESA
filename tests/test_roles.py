@@ -168,7 +168,8 @@ def test_demo_sin_topes_de_cantidad_por_defecto(monkeypatch, tmp_path):
     assert (s.stop_diario_pct, s.max_riesgo_abierto_pct, s.espera_consenso_horas) == (0.0, 0.0, 0.0)
     # lo que NO se toca en demo
     assert (s.riesgo_pct, s.min_confianza, s.min_rr, s.max_spread_usd) == (0.25, 70, 1.5, 80.0)
-    assert (s.max_edad_consenso_min, s.max_edad_pa_min, s.max_edad_f2_min, s.max_mov_atr) == (5.0, 5.0, 60.0, 0.25)
+    # cada familia aguanta su propia vela (corregido el 8-dic): H1, M5 y D1
+    assert (s.max_edad_consenso_min, s.max_edad_pa_min, s.max_edad_f2_min, s.max_mov_atr) == (60.0, 5.0, 1440.0, 0.25)
 
 
 def test_demo_respeta_el_tope_que_ponga_el_env(monkeypatch, tmp_path):

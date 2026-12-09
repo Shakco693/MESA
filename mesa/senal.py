@@ -47,6 +47,7 @@ class Senal:
     atr: float                         # ATR del marco de la estrategia
     nace_en: datetime | None = None    # si la familia fija el instante (F2: el cierre diario); si no, el primer avistamiento
     precio_nace: float | None = None   # idem para el precio de referencia (F2: el cierre del día)
+    vela_seg: float = 0.0              # duración de SU vela: de aquí sale la ventana de edad
 
     @property
     def lado(self) -> int:
@@ -66,14 +67,23 @@ class Veredicto:
     nueva: bool        # True si esta señal nació en este mismo ciclo
 
 
-def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0) -> float:
-    """Ventana de la familia, en segundos. CONSENSO nunca por debajo de un ciclo: con CICLO_MIN=60 una ventana
-    de 5 min mataría la señal antes de que el ciclo siguiente llegara a mirarla."""
-    if origen == "PA":
-        return float(getattr(s, "max_edad_pa_min", 5.0)) * 60.0
-    if origen == "F2":
-        return float(getattr(s, "max_edad_f2_min", 60.0)) * 60.0
-    return max(float(getattr(s, "max_edad_consenso_min", 5.0)) * 60.0, float(segundos_ciclo or 0))
+def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0, vela_seg: float = 0.0) -> float:
+    """Ventana de la familia, en segundos: la VIDA DE SU PROPIA VELA.
+
+    Corregido el 8-dic-2026. La intención estaba escrita desde el principio —«CONSENSO: un ciclo de su
+    vela»— pero el código ponía 5 minutos fijos para una señal que nace del cierre de una vela H1, y 60
+    para una que nace del cierre diario. Resultado: la de consenso solo era ejecutable el 8 % de su vela
+    y la de F2 el 4 % de su día. El 8-dic las 177 evaluaciones rechazadas lo fueron TODAS por edad y
+    NINGUNA por movimiento: media +0,00 ATR en consenso y +0,04 en F2, con un tope de persecución de
+    0,25. Es decir, se descartaban señales que no perseguían nada.
+
+    El que protege de entrar tarde es el filtro de MOVIMIENTO, no el reloj. El reloj solo debe impedir
+    que una señal sobreviva a la vela que la creó: pasada esa vela, o hay señal nueva o no hay nada."""
+    tope = {"PA": "max_edad_pa_min", "F2": "max_edad_f2_min"}.get(origen, "max_edad_consenso_min")
+    cfg = float(getattr(s, tope, 0.0)) * 60.0
+    vela = float(vela_seg or 0.0)
+    base = min(cfg, vela) if (cfg > 0 and vela > 0) else (cfg or vela)
+    return max(base, float(segundos_ciclo or 0))
 
 
 def movimiento_atr(lado: int, precio_senal: float, precio: float, atr: float) -> float:
@@ -160,7 +170,7 @@ def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: 
         extra = reg.get("motivo") or "no pudo entrar al nacer"
         return Veredicto(False, f"descartada: tarde ({det}) — {extra}", edad_min, mov, nueva)
 
-    tope_min = edad_maxima_seg(s, sen.origen, segundos_ciclo) / 60.0
+    tope_min = edad_maxima_seg(s, sen.origen, segundos_ciclo, sen.vela_seg) / 60.0
     if edad_min > tope_min:
         quemar(est, sen.sym, f"edad {edad_min:.1f} min > {tope_min:.0f} min de {sen.origen}", anotar)
         return Veredicto(False, f"descartada: tarde ({det})", edad_min, mov, nueva)

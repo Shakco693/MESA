@@ -130,9 +130,9 @@ class Settings:
     min_rr: float = 1.5
     # Regla anti-entrada tardía (mesa/senal.py). Vale para TODAS las estrategias; no toca el riesgo.
     # Edad máxima de una señal, en minutos, por familia:
-    max_edad_consenso_min: float = 5.0    # un ciclo de su vela (nunca menos que la duración del ciclo)
+    max_edad_consenso_min: float = 60.0   # su vela H1 entera (el filtro de movimiento es el que protege)
     max_edad_pa_min: float = 5.0          # la misma vela M5 de confirmación
-    max_edad_f2_min: float = 60.0         # la primera hora tras el cierre diario
+    max_edad_f2_min: float = 1440.0       # su vela D1 entera (el filtro de movimiento es el que protege)
     max_mov_atr: float = 0.25             # si el precio ya se movió más que esto A FAVOR, se entraría tarde
     # Horario (hora El Salvador)
     hora_inicio: int = 7
@@ -229,9 +229,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
         stop_diario_pct=_f("STOP_DIARIO_PCT", float(SIN_LIMITE) if demo else 0.75),
         espera_consenso_horas=_f("ESPERA_CONSENSO_HORAS", 0.0 if demo else 4.0),
         min_rr=_f("MIN_RR", 1.5),
-        max_edad_consenso_min=_f("MAX_EDAD_CONSENSO_MIN", 5.0),
+        max_edad_consenso_min=_f("MAX_EDAD_CONSENSO_MIN", 60.0),
         max_edad_pa_min=_f("MAX_EDAD_PA_MIN", 5.0),
-        max_edad_f2_min=_f("MAX_EDAD_F2_MIN", 60.0),
+        max_edad_f2_min=_f("MAX_EDAD_F2_MIN", 1440.0),
         max_mov_atr=_f("MAX_MOV_ATR", 0.25),
         hora_inicio=_i("HORA_INICIO", 7),
         hora_fin=_i("HORA_FIN", 22),
@@ -281,9 +281,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.min_confianza = max(s.min_confianza, 70)
     s.min_rr = max(s.min_rr, 1.5)
     # Anti-entrada tardía: el .env solo puede APRETAR la regla (ventanas más cortas, movimiento más pequeño)
-    s.max_edad_consenso_min = max(0.0, min(s.max_edad_consenso_min, 5.0))
+    s.max_edad_consenso_min = max(0.0, min(s.max_edad_consenso_min, 60.0))    # nunca más que su vela H1
     s.max_edad_pa_min = max(0.0, min(s.max_edad_pa_min, 5.0))
-    s.max_edad_f2_min = max(0.0, min(s.max_edad_f2_min, 60.0))
+    s.max_edad_f2_min = max(0.0, min(s.max_edad_f2_min, 1440.0))              # nunca más que su vela D1
     s.max_mov_atr = max(0.0, min(s.max_mov_atr, 0.25))
     s.ciclo_min = s.ciclo_min if s.ciclo_min in (5, 10, 15, 20, 30, 60) else 60
     s.ciclo_seg = s.ciclo_seg if s.ciclo_seg in (10, 15, 20, 30) else 0

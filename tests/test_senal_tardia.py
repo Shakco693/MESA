@@ -61,9 +61,11 @@ def test_guarda_hora_precio_y_atr_al_nacer(est, s):
 
 # ---------------------------------------------------------------- edad
 def test_la_misma_senal_caduca_al_pasar_la_ventana(est, s):
+    """La ventana del consenso es su vela H1 (corregido el 8-dic: antes eran 5 min fijos)."""
     assert sn.revisar(est, s, venta(), 1.08203, T0, 30).ok
-    v = sn.revisar(est, s, venta(), 1.08203, T0 + timedelta(minutes=6), 30)
-    assert not v.ok and v.motivo.startswith("descartada: tarde (edad 6.0 min / movimiento +0.00 ATR)")
+    assert sn.revisar(est, s, venta(), 1.08203, T0 + timedelta(minutes=45), 30).ok   # dentro de su vela
+    v = sn.revisar(est, s, venta(), 1.08203, T0 + timedelta(minutes=61), 30)
+    assert not v.ok and v.motivo.startswith("descartada: tarde (edad 61.0 min / movimiento +0.00 ATR)")
     assert sn.registro(est, "EURUSD")["estado"] == sn.ESTADO_TARDE
 
 
@@ -72,10 +74,18 @@ def test_dentro_de_la_ventana_sigue_valida(est, s):
     assert sn.revisar(est, s, venta(), 1.08203, T0 + timedelta(minutes=4), 30).ok
 
 
-def test_ventanas_por_familia_salen_de_config(s):
-    assert sn.edad_maxima_seg(s, "CONSENSO") == s.max_edad_consenso_min * 60 == 300
-    assert sn.edad_maxima_seg(s, "PA") == s.max_edad_pa_min * 60 == 300
-    assert sn.edad_maxima_seg(s, "F2") == s.max_edad_f2_min * 60 == 3600
+def test_la_ventana_es_la_vida_de_su_propia_vela(s):
+    """Corregido el 8-dic-2026. La intencion estaba escrita desde el principio -«CONSENSO: un ciclo de su
+    vela»- pero el codigo ponia 5 min fijos a una senal nacida del cierre de una vela H1 y 60 min a una
+    nacida del cierre diario: ejecutables el 8 % y el 4 % de su vela. Ese dia las 177 evaluaciones
+    rechazadas lo fueron TODAS por edad y NINGUNA por movimiento (+0,00 ATR de media en consenso), o sea
+    se descartaban senales que no perseguian nada. Del tarde protege el MOVIMIENTO; el reloj solo impide
+    que una senal sobreviva a la vela que la creo."""
+    assert sn.edad_maxima_seg(s, "CONSENSO", 0, 3600) == 3600         # su vela H1
+    assert sn.edad_maxima_seg(s, "PA", 0, 5 * 60) == 300              # su vela M5
+    assert sn.edad_maxima_seg(s, "F2", 0, 24 * 3600) == 86400         # su vela D1
+    # el tope de config nunca puede AMPLIAR mas alla de la vela
+    assert sn.edad_maxima_seg(s, "CONSENSO", 0, 900) == 900           # vela de 15 min -> 15 min
     # el consenso nunca por debajo de un ciclo: con CICLO_MIN=60 moriría antes de que el ciclo la mirara
     assert sn.edad_maxima_seg(s, "CONSENSO", 3600) == 3600
 
@@ -87,15 +97,19 @@ def test_pa_muere_al_salir_de_su_vela_m5(est, s):
 
 
 def test_f2_cuenta_la_edad_desde_el_cierre_diario(est, s):
-    """F2 no se mide desde que la vimos: la ventana es la primera hora tras el cierre del día."""
+    """F2 no se mide desde que la vimos: la edad cuenta desde el cierre del día que la creó."""
     cierre = datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
-    f2 = sn.Senal("BTCUSD", "F2", "VENTA", "2026-12-06", 3370.4, nace_en=cierre, precio_nace=46400.0)
+    f2 = sn.Senal("BTCUSD", "F2", "VENTA", "2026-12-06", 3370.4, nace_en=cierre, precio_nace=46400.0,
+                  vela_seg=24 * 3600)
     # la vemos por primera vez 30 min después del cierre: todavía sirve
     assert sn.revisar(est, s, f2, 46400.0, cierre + timedelta(minutes=30), 30).ok
-    # a los 61 min del cierre ya no, aunque sea la primera vez que el ciclo llega a ella
+    # y 6 h después también: su vela es el DÍA entero, no la primera hora (corregido el 8-dic)
     est2 = Estado(est.path.with_name("otro.json"))
-    v = sn.revisar(est2, s, f2, 46400.0, cierre + timedelta(minutes=61), 30)
-    assert not v.ok and v.edad_min == pytest.approx(61.0)
+    assert sn.revisar(est2, s, f2, 46400.0, cierre + timedelta(hours=6), 30).ok
+    # pasado el día ya no: hace falta un cierre nuevo
+    est3 = Estado(est.path.with_name("tres.json"))
+    v = sn.revisar(est3, s, f2, 46400.0, cierre + timedelta(hours=25), 30)
+    assert not v.ok and v.edad_min == pytest.approx(1500.0)
 
 
 # ---------------------------------------------------------------- movimiento ya hecho
@@ -216,13 +230,18 @@ def test_eurusd_2026_12_07_no_se_ejecuta_al_liberarse_el_cupo(est, s):
 
 
 def test_eurusd_sin_la_regla_habria_entrado(est, s):
-    """El caso no lo salva otra condición: a las 06:31 el motivo es la edad, no el movimiento."""
-    sig = sn.Senal("EURUSD", "CONSENSO", "VENTA", "2026-12-07 05:00:00", 0.0010933)
-    nace = datetime(2026, 12, 7, 6, 5, tzinfo=timezone.utc)
-    sn.revisar(est, s, sig, 1.08203, nace, 30)
-    v = sn.revisar(est, s, sig, 1.08277, nace + timedelta(minutes=26), 30)
+    """El caso que motivó la regla sigue bloqueado con la ventana corregida.
+
+    La señal salió de la vela H1 que cerró a las 04:00 UTC; la orden entró a las 06:31, 151 min después.
+    Su vela dura 60, así que sigue fuera. El movimiento por sí solo no la habría frenado —el precio fue
+    EN CONTRA—, de modo que es la edad la que hace el trabajo."""
+    vela = datetime(2026, 12, 7, 4, 0, tzinfo=timezone.utc)
+    sig = sn.Senal("EURUSD", "CONSENSO", "VENTA", "2026-12-07 05:00:00", 0.0010933,
+                   nace_en=vela, precio_nace=1.08203, vela_seg=3600)
+    sn.revisar(est, s, sig, 1.08203, vela + timedelta(minutes=125), 30)
+    v = sn.revisar(est, s, sig, 1.08277, vela + timedelta(minutes=151), 30)
     assert v.mov_atr < 0                       # el precio fue EN CONTRA: el movimiento solo no bastaba
-    assert v.edad_min > s.max_edad_consenso_min
+    assert not v.ok and v.edad_min == pytest.approx(151.0)
 
 
 # ---------------------------------------------------------------- la señal se fecha por SU VELA
@@ -255,12 +274,14 @@ def test_f2_nace_en_el_cierre_real_del_dia_no_en_las_00_utc(est, s):
     sen = _senal_de("F2", "BTCUSD", "VENTA", _h1(), _e2(), {}, SimpleNamespace(precio=46400.0, atr=1.0))
     assert sen.nace_en == datetime(2026, 12, 6, 22, 0, tzinfo=timezone.utc)
     assert sen.precio_nace == 46400.0 and sen.atr == pytest.approx(3370.4)
-    # a las 00:00 UTC del 7 ya pasaron 2 h: fuera de la ventana de 1 h de F2
+    assert sen.vela_seg == 24 * 3600                       # su vela es el día entero
+    # a las 00:00 UTC del 7 han pasado 2 h: la edad se cuenta bien y sigue dentro de su día
     v = sn.revisar(est, s, sen, 46400.0, datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc), 30)
-    assert not v.ok and v.edad_min == pytest.approx(120.0)
-    # dentro de la primera hora sí entra
+    assert v.ok and v.edad_min == pytest.approx(120.0)
+    # pasado el día ya no: hace falta un cierre nuevo
     est2 = Estado(est.path.with_name("b.json"))
-    assert sn.revisar(est2, s, sen, 46400.0, datetime(2026, 12, 6, 22, 30, tzinfo=timezone.utc), 30).ok
+    v2 = sn.revisar(est2, s, sen, 46400.0, datetime(2026, 12, 7, 23, 30, tzinfo=timezone.utc), 30)
+    assert not v2.ok and v2.edad_min == pytest.approx(1530.0)
 
 
 def test_consenso_nace_al_cerrar_su_vela_h1(est, s):
@@ -277,7 +298,11 @@ def test_una_senal_vieja_no_resucita_con_edad_cero(est, s):
     # primer avistamiento 40 min después de que cerrara la vela (antes estuvo vetada y no se registró)
     v = sn.revisar(est, s, sen, 1.08203, datetime(2026, 12, 7, 4, 40, tzinfo=timezone.utc), 30)
     assert v.nueva                                          # es la primera vez que la vemos...
-    assert not v.ok and v.edad_min == pytest.approx(40.0)   # ...pero su vela cerró hace 40 min: tarde
+    assert v.edad_min == pytest.approx(40.0)                # ...pero consta con 40 min, NO con edad 0
+    # dentro de su vela todavía sirve; pasada la vela, no
+    est2 = Estado(est.path.with_name("c.json"))
+    v2 = sn.revisar(est2, s, sen, 1.08203, datetime(2026, 12, 7, 5, 10, tzinfo=timezone.utc), 30)
+    assert not v2.ok and v2.edad_min == pytest.approx(70.0)
 
 
 def test_pa_se_fecha_en_su_vela_m5_de_confirmacion(est, s):
