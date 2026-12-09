@@ -67,11 +67,21 @@ def despliegue() -> dict:
         return {"estado": "SOMBRA", "simbolos": [], "params": {}}
 
 
-def params_desplegados() -> ParamsDON:
+def params_desplegados(simbolo: str | None = None) -> ParamsDON:
+    """Params del despliegue, con el ajuste de ESE instrumento encima si lo tiene.
+
+    `params_por_simbolo` existe porque el canal no rinde igual en todos. Al acortarlo a 150 el 8-dic para
+    abrir mas operaciones, GOLD cayo al percentil 91 contra 400 carteras aleatorias y BTCUSD al 93, por
+    debajo del liston de 95 del proyecto; US100Cash (98) y ETHUSD (99) lo mantuvieron. Asi que acortan
+    solo esos dos y los otros siguen a 200, que es donde los cuatro daban 98-100.
+
+    Sin instrumento devuelve los globales: vale para lo que no depende del canal (trailing, max_velas)."""
     d = despliegue()
+    base = dict(d.get("params") or {})
+    if simbolo:
+        base.update((d.get("params_por_simbolo") or {}).get(simbolo) or {})
     try:
-        return ParamsDON(**{k: v for k, v in (d.get("params") or {}).items()
-                            if k in ParamsDON.__dataclass_fields__})
+        return ParamsDON(**{k: v for k, v in base.items() if k in ParamsDON.__dataclass_fields__})
     except Exception:
         return ParamsDON()
 

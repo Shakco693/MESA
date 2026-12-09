@@ -165,12 +165,12 @@ def test_el_despliegue_guarda_la_evidencia():
     QUE SE OPERA: si el bloque describiera otro canal, el despliegue mentiría sobre sí mismo."""
     d = don.despliegue()
     ev = d["evidencia"]
-    assert ev["canal"] == d["params"]["donchian_n"] == don.ParamsDON().donchian_n
     for sym in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"):
+        assert ev[sym]["canal"] == don.params_desplegados(sym).donchian_n   # la de SU canal, no otra
         assert ev[sym]["t"] >= 2.0
         assert ev[sym]["n"] >= 300
         assert ev[sym]["pf"] >= 1.25
-        assert ev[sym]["percentil_azar"] >= 90          # bate a las 400 carteras aleatorias
+        assert ev[sym]["percentil_azar"] >= 95          # bate a las 400 carteras aleatorias
 
 
 def test_el_canal_150_deja_constancia_de_lo_que_cuesta():
@@ -381,3 +381,59 @@ def test_el_cierre_parcial_sube_el_acierto_y_baja_la_ganancia():
     d = conf()["devolucion"]
     assert d["acierto_sin_regla_pct"] < d["acierto_parcial_1_5_pct"]
     assert d["cierre_parcial"]["1.5"] < 0
+
+
+# ---------------------------------------------------------------- canal por instrumento
+def test_cada_instrumento_usa_el_canal_donde_mantiene_la_ventaja():
+    """Aplicado el 8-dic. Acortar el canal a 150 da +13 % de operaciones, pero no le sienta igual a todos:
+    GOLD cae al percentil 91 contra 400 carteras aleatorias y BTCUSD al 93, por debajo del listón de 95
+    del proyecto. US100Cash (98) y ETHUSD (99) lo mantienen, así que acortan solo esos dos."""
+    assert don.params_desplegados("US100Cash").donchian_n == 150
+    assert don.params_desplegados("ETHUSD").donchian_n == 150
+    assert don.params_desplegados("GOLD").donchian_n == 200
+    assert don.params_desplegados("BTCUSD").donchian_n == 200
+
+
+def test_el_override_solo_toca_el_canal():
+    """Trailing, stop y salida por tiempo son comunes: solo el canal se midió por instrumento."""
+    base = don.params_desplegados()
+    for sym in ("GOLD", "BTCUSD", "US100Cash", "ETHUSD"):
+        p = don.params_desplegados(sym)
+        assert (p.sl_atr, p.trail_atr, p.tp_atr, p.max_velas, p.ema_regimen) == \
+               (base.sl_atr, base.trail_atr, base.tp_atr, base.max_velas, base.ema_regimen)
+        assert p.solo_compras
+
+
+def test_un_instrumento_sin_ajuste_usa_el_global():
+    assert don.params_desplegados("EURUSD").donchian_n == don.params_desplegados().donchian_n == 150
+
+
+def test_ningun_instrumento_queda_por_debajo_del_liston():
+    """El sentido de todo el ajuste: con el canal de cada uno, los cuatro vuelven a 98-100 %."""
+    d = don.despliegue()
+    pct = d["canal_150"]["aplicado"]["percentiles_resultantes"]
+    assert sorted(pct) == ["BTCUSD", "ETHUSD", "GOLD", "US100Cash"]
+    assert all(v >= 95 for v in pct.values())
+    # y coincide con el canal que de verdad usa cada uno
+    for sym in pct:
+        canal = don.params_desplegados(sym).donchian_n
+        fuente = d["evidencia_canal_150"] if canal == 150 else d["evidencia_canal_200"]
+        assert fuente[sym]["percentil_azar"] == pct[sym]
+        assert d["evidencia"][sym]["percentil_azar"] == pct[sym]
+
+
+def test_el_ciclo_pide_los_params_del_instrumento():
+    """Sin el símbolo, Oro y Bitcoin operarían con el canal 150 que no les corresponde."""
+    import inspect
+    from mesa import runner
+    assert "don.params_desplegados(mt.symbol)" in inspect.getsource(runner._don_en_esceptico)
+
+
+def test_la_gestion_usa_el_canal_de_cada_posicion():
+    """gestionar_don recorre posiciones de VARIOS instrumentos: pedir los params una sola vez fuera del
+    bucle le aplicaría a todas el canal del primero."""
+    import inspect
+    from mesa import runner
+    f = inspect.getsource(runner.gestionar_don)
+    assert 'don.params_desplegados(getattr(x, "symbol", None))' in f
+    assert f.index("for tk, x in vivas.items()") < f.index("params_desplegados")

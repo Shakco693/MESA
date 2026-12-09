@@ -636,7 +636,7 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
     dep = don_despliegue(mt.symbol)
     if dep["estado"] not in don.ESTADOS_OPERA:
         return prop, origen, gatillo
-    p = don.params_desplegados()
+    p = don.params_desplegados(mt.symbol)
     usadas = set(est.d.get("don_usadas", []))
     try:
         sig, mot = don.evaluar(h1, p, usadas)
@@ -661,7 +661,6 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
 
 def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     """Posiciones DON: trailing ATR sobre el máximo alcanzado y salida por tiempo a `max_velas`."""
-    p = don.params_desplegados()
     abiertas = dict(est.d.get("don_abiertas", {}))
     vivas = {str(x.ticket): x for x in mt.posiciones_propias()
              if str(getattr(x, "comment", "")).startswith("mesa_don")}
@@ -669,6 +668,7 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         info = abiertas.get(tk)
         if not info:
             continue
+        p = don.params_desplegados(getattr(x, "symbol", None))   # cada posición, el canal de SU instrumento
         t_ab = datetime.fromisoformat(info["t"])
         if (ahora - t_ab).total_seconds() >= p.max_velas * 3600:
             mt.cerrar(x)
