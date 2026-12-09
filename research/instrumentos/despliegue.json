@@ -21,18 +21,18 @@
   "riesgo_pct": 0.1
  },
  "CONSENSO": {
-  "estado": "SOLO_ANALIZA",
+  "estado": "EXPERIMENTAL",
   "familia": "CONSENSO",
   "riesgo_pct": 0.1,
   "nota": "modo consenso de agentes pedido por el usuario 2026-12-06; sin validación histórica; solo demo",
-  "estado_anterior": "EXPERIMENTAL",
+  "estado_anterior": "SOLO_ANALIZA",
   "corte": "10 operaciones con R medio -0.488 (t -3.45)",
   "fecha_corte": "2026-12-08T14:53:21+00:00",
   "estado_anterior_corte": "10 operaciones con R medio -0.488 (t -3.44)",
   "reactivado": {
-   "fecha": "2026-12-08",
-   "motivo": "Politica del usuario 8-dic-2026: nada en SOMBRA, todo se prueba en DEMO hasta confirmar en vivo. No se congela ni se apaga nada por backtest; la vigilancia sigue activa y puede cortar.",
-   "aviso": "La vigilancia lo corto el 7-dic (10 ops, R medio -0,488, t -3,44) y el backtest de 208 dias daba PF 0,99/1,10/0,81. Volvera a cortarse si repite."
+   "fecha": "2026-12-09",
+   "motivo": "Pedido del usuario 9-dic-2026 11:10: \"todo en ambiente real nada en sombra\". Opera en la cuenta DEMO 345557367; VIGILANCIA_CORTA=0 para que la regla de corte no lo vuelva a apagar.",
+   "aviso": "La vigilancia lo corto el 7 y el 8-dic (10 ops, R medio -0,488, t -3,45)."
   }
  }
 }

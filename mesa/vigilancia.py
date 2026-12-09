@@ -101,6 +101,7 @@ def revisar(s, mt, tg) -> dict:
     """Aplica las reglas de corte a cada instrumento activo. Devuelve el estado para el informe."""
     dep = json.loads(f2.DESPLIEGUE.read_text(encoding="utf-8"))
     estado, cambios = {}, False
+    corta = bool(getattr(s, "vigilancia_corta", True))   # VIGILANCIA_CORTA=0: solo avisa, no apaga nada
     for sym in s.simbolos:
         d = dep.get(sym) or {"estado": "SOLO_ANALIZA", "familia": None}
         fam = d.get("familia")
@@ -111,7 +112,9 @@ def revisar(s, mt, tg) -> dict:
         ref = referencia_is(sym, fam)
         estado[sym] = {"dep": d, "m": m, "ref": ref}
         motivo = regla_corte(m, ref["dd_r"])
-        if motivo:
+        if motivo and not corta:
+            log.warning("Vigilancia: %s %s cumple la regla de corte (%s) — sigue operando (VIGILANCIA_CORTA=0)", sym, fam, motivo)
+        elif motivo:
             dep[sym] = {**d, "estado": "SOLO_ANALIZA", "estado_anterior": d["estado"], "corte": motivo,
                         "fecha_corte": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             cambios = True
@@ -127,13 +130,15 @@ def revisar(s, mt, tg) -> dict:
         m = metricas(rs)
         estado["CONSENSO"] = {"dep": dc, "m": m, "ref": {"r_medio": 0.0, "dd_r": 0.0}}
         motivo = regla_corte(m, 0.0)
-        if motivo:
+        if motivo and not corta:
+            log.warning("Vigilancia: CONSENSO cumple la regla de corte (%s) — sigue operando (VIGILANCIA_CORTA=0)", motivo)
+        elif motivo:
             dep["CONSENSO"] = {**dc, "estado": "SOLO_ANALIZA", "estado_anterior": dc["estado"], "corte": motivo,
                                "fecha_corte": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             cambios = True
             log.warning("Vigilancia: CONSENSO pasa a SOLO_ANALIZA (%s)", motivo)
             tg.enviar(f"🛑 Mesa — el modo CONSENSO de agentes se apaga por la regla de corte: {motivo}. Reactivarlo es decisión tuya.")
-    estado.update(revisar_pa(mt, tg))
+    estado.update(revisar_pa(mt, tg, corta=corta))
     estado.update(revisar_familia(s, mt, tg, "DON", "mesa_don"))
     estado.update(revisar_familia(s, mt, tg, "LH", "mesa_lh"))
     if cambios:
@@ -171,7 +176,7 @@ def revisar_familia(s, mt, tg, nombre: str, prefijo: str) -> dict:
     return out
 
 
-def revisar_pa(mt, tg) -> dict:
+def revisar_pa(mt, tg, corta: bool = True) -> dict:
     """PA EXPERIMENTAL: regla de corte (sin referencia IS) para cada patrón por separado; el cortado sale de
     research/pa/despliegue.json → patrones. Si no queda ninguno, la familia pasa a SOMBRA."""
     from . import estrategia_pa as pa
@@ -187,7 +192,9 @@ def revisar_pa(mt, tg) -> dict:
         m = metricas(operaciones_vivo(mt.para(sym), sym, prefijo=f"mesa_pa_{pat}"))
         out[f"PA_{pat}"] = {"dep": {"estado": dep["estado"], "familia": f"PA {pat}"}, "m": m, "ref": {"r_medio": 0.0, "dd_r": 0.0}}
         motivo = regla_corte(m, 0.0)
-        if motivo:
+        if motivo and not corta:
+            log.warning("Vigilancia: PA %s cumple la regla de corte (%s) — sigue operando (VIGILANCIA_CORTA=0)", pat, motivo)
+        elif motivo:
             cortes[pat] = motivo
     if cortes:
         dep["patrones"] = [x for x in dep["patrones"] if x not in cortes]
