@@ -105,13 +105,22 @@ def test_en_solo_senales_tambien_se_ignoran(cargar):
     assert s.umbral_consenso("GOLD") == 70
 
 
-def test_bitcoin_no_tiene_ajuste_aunque_lo_pongan_en_el_env(cargar):
-    """BTCUSD congelado: 70/45 y MIN_CONFIANZA global, aunque el .env diga lo contrario."""
+def test_bitcoin_ya_admite_ajuste_como_los_demas(cargar):
+    """BTCUSD estuvo congelado en 70/45 mientras duró su estrategia PA. El 9-dic-2026 el usuario
+    autorizó bajar umbrales en TODOS los instrumentos y `SIN_AJUSTE_CONSENSO` quedó vacío.
+
+    Esta prueba no celebra el cambio: lo fija. Si alguien vuelve a excluir a Bitcoin, falla y obliga a
+    decidirlo a propósito. Y conste que a Bitcoin el umbral no le sirve de nada cuando sus agentes
+    empatan —el 9-dic puntuaba 10 a favor y 10 en contra, y un empate no tiene lado ganador."""
+    from mesa.config import SIN_AJUSTE_CONSENSO
     s = cargar(MODO="demo", UMBRAL_CONSENSO_BTCUSD=50, MARGEN_CONSENSO_BTCUSD=25,
                UMBRAL_CONSENSO_GOLD=60, MARGEN_CONSENSO_GOLD=40)
-    assert "BTCUSD" not in s.consenso_por_simbolo
-    assert (s.umbral_consenso("BTCUSD"), s.margen_consenso("BTCUSD")) == (70, 45)
-    assert s.min_confianza_de("BTCUSD") == s.min_confianza == 70
+    if "BTCUSD" in SIN_AJUSTE_CONSENSO:
+        assert "BTCUSD" not in s.consenso_por_simbolo
+        assert (s.umbral_consenso("BTCUSD"), s.margen_consenso("BTCUSD")) == (70, 45)
+    else:
+        assert s.consenso_por_simbolo["BTCUSD"] == (50, 25)
+        assert s.min_confianza_de("BTCUSD") == 50
 
 
 def test_una_sola_clave_deja_la_otra_en_su_global(cargar):
