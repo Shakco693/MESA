@@ -1,0 +1,55 @@
+# Grado de conocimiento
+
+Todo lo que este proyecto afirma lleva un grado. Sirve para una cosa: **saber cuánto apostar por una
+idea sin volver a discutirla**. Un grado no es una opinión sobre la idea, es una medida de lo que se ha
+hecho para comprobarla.
+
+## La escala
+
+| Grado | Nombre | Qué hace falta para ganarlo |
+|---|---|---|
+| **A** | Confirmado | ≥10 años de datos · walk-forward positivo en todos los bloques · percentil ≥95 contra 400 carteras al azar · t ≥ 3 · replicado en ≥2 instrumentos sin reajustar |
+| **B** | Probable | t ≥ 2 y percentil ≥90, pero le falta una pata: una sola época, un solo instrumento, o percentil entre 90 y 95 |
+| **C** | Indicio | n < 100, o sin prueba contra el azar, o medido a posteriori sobre una muestra elegida después de mirar los datos |
+| **D** | Refutado | Medido y negativo. Se documenta para no volver a probarlo |
+| **S** | Sin medir | Se cree, no se ha comprobado. No se despliega nada en S |
+
+**Regla dura:** nada opera por debajo de **B**. Y todo lo que opere en B lleva su carencia escrita.
+
+## Por qué el percentil contra el azar está en la escala
+
+Porque es lo único que separa una ventaja de la deriva del mercado. Una estrategia que solo compra, en
+un activo que sube, gana dinero sin tener ninguna habilidad. La prueba es: 400 carteras que entran en
+velas **al azar** dentro del mismo régimen y con la misma gestión. Si la estrategia no las bate, lo que
+mide no es su criterio de entrada: es estar largo.
+
+Con Donchian 50 y sin filtro de régimen, el Oro salía en el **percentil 48** — indistinguible del azar.
+Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámetro.
+
+## Lo que sabemos hoy (9-dic-2026)
+
+| Afirmación | Grado | Evidencia |
+|---|---|---|
+| La ruptura Donchian con filtro de régimen, solo compras y trailing ATR tiene ventaja | **A** | 1.525 ops · 24 años · walk-forward 6/6 épocas · t +5,98 en cartera · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
+| ETHUSD y US100Cash mantienen esa ventaja con canal 150 | **A** | percentil 98-99 remedido · [ADR-0004](adr/0004-canal-por-instrumento.md) |
+| BTCUSD la mantiene con canal 200 | **B** | percentil 95,8 (al filo) · [ADR-0004](adr/0004-canal-por-instrumento.md) |
+| **GOLD** la mantiene | **B** | t +2,89 y PF 1,70 sobre 403 ops, pero percentil **91,9** — no llega a 95 en ningún canal · [ADR-0004](adr/0004-canal-por-instrumento.md) |
+| La diversificación entre los cuatro reduce la caída | **A** | 108,8 R de caídas sueltas → 39,7 R juntas · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
+| Un SL a menos de 4 spreads se lo come el deslizamiento | **A** | medido en las salidas reales + 3 hipótesis de coste · [ADR-0003](adr/0003-distancia-minima-del-sl.md) |
+| Proteger la ganancia (stop a entrada o cierre parcial) empeora | **A** | 14 variantes, todas negativas, sobre 1.438 ops · [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) |
+| La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · [ADR-0006](adr/0006-pa-apagada.md) |
+| El consenso de agentes no tiene ventaja a ningún umbral | **A** | Oro 10 años y Bitcoin 7,7, cinco umbrales cada uno · [ADR-0007](adr/0007-no-se-tocan-los-umbrales.md) |
+| El lado corto no tiene ventaja | **D** | espejo exacto de DON: t +0,90 sobre 999 ops, el doble de caída |
+| Acelerar el filtro de régimen daría más operaciones | **D** | cero operaciones extra: quien rompe 200 velas ya está sobre cualquier media |
+| Restringir a la sesión de Nueva York mejoraría | **D** | es la peor sesión: +280,6 R frente a +625,6 del resto · [ADR-0008](adr/0008-no-se-trocea-por-sesion.md) |
+| Hay más instrumentos que califiquen | **D** | 14 probados con 15-24 años, ninguno pasa · [ADR-0002](adr/0002-universo-cerrado.md) |
+| H4 serviría como segunda familia | **D** | 86-91 % de sus señales caen dentro de una posición H1 abierta |
+| Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
+
+## Cómo se sube de grado
+
+No se sube discutiendo. Se sube **midiendo lo que falta**. Si algo está en B porque le falta
+walk-forward, se corre el walk-forward. Si está en C porque n = 60, se espera a tener n = 300.
+
+Y se **baja** cuando una medición nueva lo contradice. Pasó el 9-dic: dos percentiles guardados como
+100 resultaron ser 95,8 y 91,9 al remedirlos. GOLD bajó de A a B.

@@ -1,0 +1,112 @@
+"""La documentación tiene que seguir siendo verdad.
+
+Un ADR que describe un despliegue que ya cambió es peor que no tener ADR: da confianza falsa. Estas
+pruebas fallan cuando la documentación y el sistema dejan de coincidir, que es justo cuando hay que
+tocarla.
+"""
+import re
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+ADR = RAIZ / "docs" / "adr"
+SKILLS = RAIZ / ".claude" / "skills"
+APARTADOS = ("## Contexto", "## Decisión", "## Evidencia", "## Lo que cuesta", "## Cómo se revierte")
+
+
+def adrs():
+    return sorted(p for p in ADR.glob("*.md") if p.name != "README.md")
+
+
+# ---------------------------------------------------------------- forma
+def test_hay_adrs():
+    assert len(adrs()) >= 9
+
+
+@pytest.mark.parametrize("p", adrs(), ids=lambda p: p.stem)
+def test_cada_adr_tiene_sus_apartados(p):
+    """«Lo que cuesta» es el que más se olvida y el que más vale: si una decisión no tiene coste,
+    probablemente falta medir."""
+    t = p.read_text(encoding="utf-8")
+    for a in APARTADOS:
+        assert a in t, f"{p.name} no tiene {a!r}"
+    assert re.search(r"\*\*Estado:\*\*.+\*\*Grado:\*\* [ABCDS]", t), f"{p.name} sin estado y grado"
+
+
+def test_el_indice_coincide_con_los_ficheros():
+    idx = (ADR / "README.md").read_text(encoding="utf-8")
+    for p in adrs():
+        assert p.name in idx, f"{p.name} no está en el índice"
+    for n in re.findall(r"\((\d{4}-[a-z0-9-]+\.md)\)", idx):
+        assert (ADR / n).exists(), f"el índice enlaza {n}, que no existe"
+
+
+def test_los_enlaces_internos_existen():
+    for p in list(adrs()) + [ADR / "README.md", RAIZ / "docs" / "CONOCIMIENTO.md",
+                             RAIZ / "docs" / "PUNTOS-EN-COMUN.md", RAIZ / "CLAUDE.md"]:
+        for destino in re.findall(r"\]\((?!https?:)([^)#]+)", p.read_text(encoding="utf-8")):
+            assert (p.parent / destino).resolve().exists(), f"{p.name} enlaza a {destino}, que no existe"
+
+
+def test_las_skills_tienen_cabecera():
+    ss = list(SKILLS.glob("*/SKILL.md"))
+    assert len(ss) >= 3
+    for s in ss:
+        t = s.read_text(encoding="utf-8")
+        assert t.startswith("---\n"), f"{s.parent.name} sin cabecera YAML"
+        assert re.search(r"^name: [a-z-]+$", t, re.M), f"{s.parent.name} sin name"
+        assert re.search(r"^description: .{40,}$", t, re.M), f"{s.parent.name} sin description útil"
+
+
+# ---------------------------------------------------------------- fondo: ¿sigue siendo verdad?
+def test_el_adr_del_canal_coincide_con_lo_desplegado():
+    """Si alguien cambia el canal sin tocar el ADR, esto falla."""
+    from mesa import estrategia_don as don
+    esperado = {"US100Cash": 150, "ETHUSD": 150, "GOLD": 200, "BTCUSD": 200}
+    t = (ADR / "0004-canal-por-instrumento.md").read_text(encoding="utf-8")
+    for sym, canal in esperado.items():
+        assert don.params_desplegados(sym).donchian_n == canal
+        assert re.search(rf"{sym}.*\|\s*{canal}\s*\|", t), f"el ADR-0004 no dice canal {canal} para {sym}"
+
+
+def test_el_adr_de_pa_coincide_con_su_estado():
+    from mesa import estrategia_pa as pa
+    assert pa.despliegue()["estado"] == "SOLO_ANALIZA"
+    assert "SOLO_ANALIZA" in (ADR / "0006-pa-apagada.md").read_text(encoding="utf-8")
+
+
+def test_don_sigue_activa_como_dice_el_adr_0001():
+    from mesa import estrategia_don as don
+    assert don.despliegue()["estado"] == "ACTIVA"
+    assert don.despliegue()["riesgo_pct"] == 0.10         # el ADR insiste en que no sube
+
+
+def test_las_guardas_coinciden_con_sus_adrs():
+    from mesa.config import load_settings
+    from mesa.runner import limites
+    lim = limites(load_settings(), None, "BTCUSD")
+    assert lim.min_sl_spreads == 4.0      # ADR-0003
+    assert lim.max_cierres_ajenos == 2    # ADR-0009
+    assert "MIN_SL_SPREADS = 4" in (ADR / "0003-distancia-minima-del-sl.md").read_text(encoding="utf-8")
+    assert "MAX_CIERRES_AJENOS = 2" in (
+        ADR / "0009-parar-si-otro-cierra-nuestras-posiciones.md").read_text(encoding="utf-8")
+
+
+def test_el_grado_de_gold_es_b_porque_no_llega_a_95():
+    """GOLD se mantiene operando con percentil 91,9. Mientras siga por debajo de 95, CONOCIMIENTO.md
+    tiene que decir B y no A: es la única forma de que no se olvide."""
+    from mesa import estrategia_don as don
+    pct = don.despliegue()["evidencia"]["GOLD"]["percentil_azar"]
+    c = (RAIZ / "docs" / "CONOCIMIENTO.md").read_text(encoding="utf-8")
+    fila = [l for l in c.splitlines() if "**GOLD**" in l and "|" in l]
+    assert fila, "CONOCIMIENTO.md no tiene fila para GOLD"
+    assert ("**B**" in fila[0]) == (pct < 95), "el grado de GOLD no coincide con su percentil medido"
+
+
+def test_puntos_en_comun_lleva_la_cuenta():
+    """Cada patrón lleva cuántas veces ha pasado. Si vuelve a pasar, se sube el contador."""
+    t = (RAIZ / "docs" / "PUNTOS-EN-COMUN.md").read_text(encoding="utf-8")
+    patrones = re.findall(r"^## \d+\. .+· \*\*(\d+) ve(?:z|ces).*\*\*$", t, re.M)
+    assert len(patrones) >= 7, f"se esperaban al menos 7 patrones con contador, hay {len(patrones)}"
+    assert sum(int(x) for x in patrones) >= 17
