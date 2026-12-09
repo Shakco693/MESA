@@ -1,5 +1,5 @@
 {
- "estado": "EXPERIMENTAL",
+ "estado": "SOLO_ANALIZA",
  "simbolo": "BTCUSD",
  "patrones": [
   "RR",
@@ -25,11 +25,12 @@
  "riesgo_pct": 0.1,
  "nota": "EXPERIMENTAL por pedido del usuario 2026-12-06 (opción 1). NO aprobó el protocolo: backtest negativo (research/pa/resultados.json y resultados_variante_tp.json, PF 0,56-0,81). Solo demo, riesgo 0,10 %, Escéptico sin cambios; vigilancia corta cada patrón por separado.",
  "estado_anterior": "EXPERIMENTAL",
- "fecha_corte": "2026-12-08T07:00:00+00:00",
- "corte": "apagada por el usuario el 8-dic-2026 al ver el forense: 5.221 operaciones de backtest con PF 0,67, R medio -0,195 R y t -12,53. En vivo dio +449,82 el 7-dic y -326,79 el 8-dic, que es la varianza normal alrededor de una media perdedora. Bitcoin pasa a la familia DON.",
+ "fecha_corte": "2026-12-09",
+ "corte": "Apagada el 9-dic-2026 tras la validacion que pidio el usuario al ver que Bitcoin perdia todo. No hay fallo de codigo: PA filtra por signo(EMA50-EMA200) en H1 y solo opera A FAVOR de esa tendencia. Con la EMA50 por debajo de la EMA200, la tendencia marco BAJISTA en 400 de las ultimas 400 velas M15, asi que PA solo podia VENDER: 20 de 20 operaciones fueron ventas mientras Bitcoin subia un 3,8 %. Vendia cada rebote dentro de una estructura bajista que va con retraso. En vivo: 20 operaciones, -182,82 USD, 45 % de aciertos. En backtest: 5.221 operaciones, PF 0,67, R medio -0,195, t -12,53. No es un error corregible: es una estrategia sin ventaja.",
  "reactivada": {
   "fecha": "2026-12-08",
   "motivo": "Politica del usuario 8-dic-2026: nada en SOMBRA, todo se prueba en DEMO hasta confirmar en vivo. No se congela ni se apaga nada por backtest; la vigilancia sigue activa y puede cortar.",
   "aviso": "Backtest: 5.221 operaciones, PF 0,67, R medio -0,195 R, t -12,53. Ventaja negativa medida."
- }
+ },
+ "se_puede_reactivar": "Cambiando research/pa/despliegue.json a EXPERIMENTAL. No se recomienda sin una hipotesis nueva que explique por que deberia funcionar y una medicion que lo respalde."
 }

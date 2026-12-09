@@ -82,7 +82,9 @@ def test_tp_variante_pasa_el_esceptico_sin_relajarlo():
 def test_estados_que_operan():
     assert pa.ESTADOS_OPERA == ("ACTIVA", "EXPERIMENTAL")
     d = pa.despliegue()
-    assert d["estado"] in ("ACTIVA", "EXPERIMENTAL", "SOMBRA") and set(d["patrones"]) <= set(pa.PATRONES)
+    # SOLO_ANALIZA desde el 9-dic: mide y no opera (ver test_don.test_pa_apagada_el_9_dic...)
+    assert d["estado"] in ("ACTIVA", "EXPERIMENTAL", "SOMBRA", "SOLO_ANALIZA")
+    assert set(d["patrones"]) <= set(pa.PATRONES)
 
 
 # ---------------------------------------------------------------- ventana de confirmación M5 en vivo

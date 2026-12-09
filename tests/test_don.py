@@ -201,15 +201,31 @@ def test_bitcoin_entro_en_la_familia_el_8_dic():
     assert ev["t"] >= 3.0 and ev["pf"] >= 1.75
 
 
-def test_pa_opera_otra_vez_pero_con_su_aviso():
-    """Reactivada el 8-dic por la política de «nada en sombra, todo a demo». El despliegue DEBE seguir
-    diciendo lo que mide el backtest: 5.221 operaciones, PF 0,67, t −12,53. Ventaja negativa medida."""
+def test_pa_apagada_el_9_dic_tras_la_validacion():
+    """Bitcoin perdía todas las operaciones y el usuario pidió validar por qué. No había fallo de
+    código: PA filtra por signo(EMA50−EMA200) en H1 y solo opera a favor de esa tendencia. Con la
+    EMA50 bajo la EMA200 la tendencia marcó bajista en 400 de las últimas 400 velas M15, así que PA
+    solo podía vender: 20 de 20 operaciones fueron ventas mientras Bitcoin subía un 3,8 %.
+
+    No es un error corregible, es una estrategia sin ventaja: PF 0,67 y t −12,53 sobre 5.221
+    operaciones de backtest, y −182,82 USD en las 20 en vivo."""
     import json
     from mesa import estrategia_pa as pa
-    assert pa.despliegue()["estado"] in pa.ESTADOS_OPERA
+    assert pa.despliegue()["estado"] == "SOLO_ANALIZA"
+    assert pa.despliegue()["estado"] not in pa.ESTADOS_OPERA        # no abre nada
+    crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))   # despliegue() recorta a 4 claves
+    assert "20 de 20" in crudo["corte"] and "t -12,53" in crudo["corte"]
+
+
+def test_el_despliegue_conserva_la_historia_de_pa():
+    """Estuvo reactivada del 6 al 9-dic por la política de «nada en sombra, todo a demo». Ese aviso
+    se conserva aunque ahora esté apagada: la historia de por qué se operó algo no se borra."""
+    import json
+    from mesa import estrategia_pa as pa
     crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
     assert "t -12,53" in crudo["reactivada"]["aviso"]
     assert "negativa" in crudo["reactivada"]["aviso"]
+    assert crudo["estado_anterior"] == "EXPERIMENTAL"
 
 
 def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):
