@@ -35,7 +35,7 @@ def test_f2_no_opera_donde_no_puede_dimensionar():
 
 def test_f2_sigue_donde_si_puede():
     """En BTCUSD el lote mínimo arriesga 110,72 USD, que cabe en el tope de 205,19."""
-    assert dep()["BTCUSD"]["estado"] == "INCUBACION"
+    assert dep()["BTCUSD"]["estado"] in ("INCUBACION", "ACTIVA")   # 9-dic: el usuario pidio sacar F2 de INCUBACION
 
 
 def test_el_ciclo_da_prioridad_a_la_estrategia_del_instrumento():

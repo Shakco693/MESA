@@ -22,9 +22,11 @@
   "mejor_t": "F4"
  },
  "BTCUSD": {
-  "estado": "INCUBACION",
+  "estado": "ACTIVA",
   "familia": "F2",
-  "riesgo_pct": 0.1
+  "riesgo_pct": 0.1,
+  "estado_anterior": "INCUBACION",
+  "cambio_9dic": "Pedido del usuario 9-dic 14:53: 'no quiero incubacion quiero que abra operaciones'. Mismo riesgo."
  },
  "CONSENSO": {
   "estado": "EXPERIMENTAL",
