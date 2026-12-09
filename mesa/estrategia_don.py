@@ -38,7 +38,7 @@ VELAS_H1 = 1200           # 200 del canal + 200 de la EMA + margen
 
 @dataclass(frozen=True)
 class ParamsDON:
-    donchian_n: int = 200       # el máximo que hay que romper
+    donchian_n: int = 150       # el máximo que hay que romper (8-dic: era 200, ver canal_150 del despliegue)
     ema_regimen: int = 200      # solo se compra por encima de esta EMA
     atr_n: int = 14
     sl_atr: float = 1.5         # stop inicial

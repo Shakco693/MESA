@@ -1,7 +1,7 @@
 {
  "estado": "ACTIVA",
  "familia": "DON",
- "nombre": "Ruptura Donchian 200 H1 (solo compras, trailing ATR)",
+ "nombre": "Ruptura Donchian 150 H1 (solo compras, trailing ATR)",
  "simbolos": [
   "BTCUSD",
   "GOLD",
@@ -10,7 +10,7 @@
  ],
  "riesgo_pct": 0.1,
  "params": {
-  "donchian_n": 200,
+  "donchian_n": 150,
   "ema_regimen": 200,
   "atr_n": 14,
   "sl_atr": 1.5,
@@ -20,47 +20,49 @@
   "solo_compras": true
  },
  "evidencia": {
-  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6",
-  "US100Cash": {
-   "n": 372,
-   "pf": 1.69,
-   "acierto": 28.8,
-   "r_medio": 0.499,
-   "dd_r": 18.7,
-   "racha": 12,
-   "t": 3.28,
-   "percentil_azar": 100
+  "BTCUSD": {
+   "n": 370,
+   "pf": 1.77,
+   "r_medio": 0.701,
+   "acierto": 28.1,
+   "dd_r": 40.9,
+   "racha": 16,
+   "t": 3.32,
+   "percentil_azar": 93
   },
   "GOLD": {
-   "n": 398,
-   "pf": 1.71,
-   "acierto": 26.1,
-   "r_medio": 0.532,
-   "dd_r": 36.4,
-   "racha": 14,
-   "t": 2.89,
-   "percentil_azar": 100
+   "n": 458,
+   "pf": 1.65,
+   "r_medio": 0.485,
+   "acierto": 26.4,
+   "dd_r": 38.4,
+   "racha": 15,
+   "t": 2.88,
+   "percentil_azar": 91
   },
-  "BTCUSD": {
-   "n": 321,
-   "pf": 1.8,
-   "acierto": 28.7,
-   "r_medio": 0.723,
-   "dd_r": 35.8,
-   "racha": 21,
-   "t": 3.13,
-   "percentil_azar": 100
+  "US100Cash": {
+   "n": 424,
+   "pf": 1.65,
+   "r_medio": 0.479,
+   "acierto": 28.1,
+   "dd_r": 19.5,
+   "racha": 13,
+   "t": 3.3,
+   "percentil_azar": 98
   },
   "ETHUSD": {
-   "n": 328,
-   "pf": 1.81,
-   "acierto": 30.2,
-   "r_medio": 0.694,
-   "dd_r": 17.9,
-   "racha": 10,
-   "t": 3.25,
-   "percentil_azar": 100
-  }
+   "n": 373,
+   "pf": 1.75,
+   "r_medio": 0.642,
+   "acierto": 29.8,
+   "dd_r": 19.6,
+   "racha": 12,
+   "t": 3.27,
+   "percentil_azar": 99
+  },
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6",
+  "canal": 150,
+  "nota": "Evidencia del canal QUE SE OPERA (150, desde el 8-dic). GOLD 91 y BTCUSD 93 quedan por debajo del liston de 95 del proyecto; ver canal_150.aviso."
  },
  "nota": "ACTIVA desde el 8-dic-2026. Protocolo completo superado: walk-forward 6 de 6 epocas positivas en 24 anios, Monte Carlo por bloques con p99 de caida en 66,9 R (6,7% de la cuenta al 0,10%), insensible al deslizamiento y meseta de parametros de 25/25 celdas positivas. Riesgo 0,10% sin cambios: la promocion es de confianza en la medida, no de tamano. La regla de corte de mesa/vigilancia.py sigue activa.",
  "kill": {
@@ -265,5 +267,105 @@
    "lectura": "Las 14 variantes pierden dinero. El 100 % de las ganadoras pasa por +1 R camino de su +4,98 R medio, y en ese instante son indistinguibles de una perdedora que va a devolverlo: proteger ahi salva 413 perdedoras de -1 R y mata 408 ganadoras de +4,98 R. El dano decrece de forma monotona al alejar el umbral, y el limite de esa serie es no hacerlo. El trailing de 6 ATR ya es la version de esto que si funciona, por estar lo bastante lejos.",
    "fuga_real": "El deslizamiento, no la devolucion: 35,53 USD sobre un resultado de +41,74 en Bitcoin los dias 7 y 8 de diciembre. Eso es ejecucion, no estadistica."
   }
+ },
+ "canal_150": {
+  "fecha": "2026-12-08",
+  "motivo": "Pedido del usuario: mas operaciones. Es la unica palanca MEDIDA que sube el numero sin perder la ventaja; bajar umbrales del consenso o soltar PA sube el numero y baja el resultado.",
+  "cartera": {
+   "ops_anio": 81,
+   "pf": 1.7,
+   "r_medio": 0.568,
+   "dd_r": 40.9,
+   "total_r": 923.8,
+   "vs_canal_200": "+13 % de operaciones y +44 R de total; la caida sube de 36,4 a 40,9 R y el R medio baja de 0,612 a 0,568"
+  },
+  "evidencia": {
+   "BTCUSD": {
+    "n": 370,
+    "pf": 1.77,
+    "r_medio": 0.701,
+    "acierto": 28.1,
+    "dd_r": 40.9,
+    "racha": 16,
+    "t": 3.32,
+    "percentil_azar": 93
+   },
+   "GOLD": {
+    "n": 458,
+    "pf": 1.65,
+    "r_medio": 0.485,
+    "acierto": 26.4,
+    "dd_r": 38.4,
+    "racha": 15,
+    "t": 2.88,
+    "percentil_azar": 91
+   },
+   "US100Cash": {
+    "n": 424,
+    "pf": 1.65,
+    "r_medio": 0.479,
+    "acierto": 28.1,
+    "dd_r": 19.5,
+    "racha": 13,
+    "t": 3.3,
+    "percentil_azar": 98
+   },
+   "ETHUSD": {
+    "n": 373,
+    "pf": 1.75,
+    "r_medio": 0.642,
+    "acierto": 29.8,
+    "dd_r": 19.6,
+    "racha": 12,
+    "t": 3.27,
+    "percentil_azar": 99
+   }
+  },
+  "aviso": "Por instrumento, GOLD baja al percentil 91 y BTCUSD al 93 frente a 400 carteras aleatorias; a canal 200 los cuatro estaban en 98-100. El liston que ha gobernado el proyecto es 95. El agregado de 96 % era una media que lo tapaba. Los cuatro mantienen t >= 2,88, asi que la ventaja sigue siendo probable, pero en Oro y Bitcoin ya no es inequivoca. Alternativa documentada: canal 150 solo en US100Cash y ETHUSD (98 y 99 %) y 200 en GOLD y BTCUSD.",
+  "canal_anterior": 200
+ },
+ "evidencia_canal_200": {
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6",
+  "US100Cash": {
+   "n": 372,
+   "pf": 1.69,
+   "acierto": 28.8,
+   "r_medio": 0.499,
+   "dd_r": 18.7,
+   "racha": 12,
+   "t": 3.28,
+   "percentil_azar": 100
+  },
+  "GOLD": {
+   "n": 398,
+   "pf": 1.71,
+   "acierto": 26.1,
+   "r_medio": 0.532,
+   "dd_r": 36.4,
+   "racha": 14,
+   "t": 2.89,
+   "percentil_azar": 100
+  },
+  "BTCUSD": {
+   "n": 321,
+   "pf": 1.8,
+   "acierto": 28.7,
+   "r_medio": 0.723,
+   "dd_r": 35.8,
+   "racha": 21,
+   "t": 3.13,
+   "percentil_azar": 100
+  },
+  "ETHUSD": {
+   "n": 328,
+   "pf": 1.81,
+   "acierto": 30.2,
+   "r_medio": 0.694,
+   "dd_r": 17.9,
+   "racha": 10,
+   "t": 3.25,
+   "percentil_azar": 100
+  },
+  "nota": "Numeros del canal 200, con el que la familia paso a ACTIVA el 8-dic. Se conservan porque el protocolo de confirmacion (walk-forward, Monte Carlo, deslizamiento, meseta) se midio con el."
  }
 }

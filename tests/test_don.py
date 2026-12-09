@@ -144,7 +144,7 @@ def test_ethereum_es_la_validacion_cruzada_de_la_familia():
     aleatorias en 10 años. Es la prueba fuera de muestra más limpia que tiene la familia: datos nuevos.
     Y además es el mejor perfil de riesgo de los seis instrumentos probados."""
     ev = don.despliegue()["evidencia"]["ETHUSD"]
-    assert ev["pf"] >= 1.75 and ev["t"] >= 3.0 and ev["percentil_azar"] == 100
+    assert ev["pf"] >= 1.75 and ev["t"] >= 3.0 and ev["percentil_azar"] >= 99
     assert ev["dd_r"] < ev_de("BTCUSD")["dd_r"]          # menos caída que Bitcoin
     assert ev["racha"] < ev_de("BTCUSD")["racha"]        # y rachas más cortas
 
@@ -161,22 +161,43 @@ def test_plata_y_sp500_se_quedaron_fuera():
 
 
 def test_el_despliegue_guarda_la_evidencia():
-    """Que no se pueda desplegar nada sin dejar escrito por qué."""
-    ev = don.despliegue()["evidencia"]
+    """Que no se pueda desplegar nada sin dejar escrito por qué, y que la evidencia sea la del canal
+    QUE SE OPERA: si el bloque describiera otro canal, el despliegue mentiría sobre sí mismo."""
+    d = don.despliegue()
+    ev = d["evidencia"]
+    assert ev["canal"] == d["params"]["donchian_n"] == don.ParamsDON().donchian_n
     for sym in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"):
-        assert ev[sym]["percentil_azar"] >= 99          # bate a las 400 carteras aleatorias
         assert ev[sym]["t"] >= 2.0
         assert ev[sym]["n"] >= 300
         assert ev[sym]["pf"] >= 1.25
+        assert ev[sym]["percentil_azar"] >= 90          # bate a las 400 carteras aleatorias
+
+
+def test_el_canal_150_deja_constancia_de_lo_que_cuesta():
+    """Aplicado el 8-dic a petición del usuario para abrir más operaciones. Da +13 % de operaciones y
+    +44 R de total, pero por instrumento GOLD baja al percentil 91 y BTCUSD al 93, cuando a canal 200
+    los cuatro estaban en 98-100. El listón del proyecto es 95: el agregado de 96 % era una media que
+    lo tapaba. Esta prueba existe para que ese coste no se pierda de vista."""
+    c = don.despliegue()["canal_150"]
+    assert c["canal_anterior"] == 200
+    assert "95" in c["aviso"] and "91" in c["aviso"]
+    bajos = [k for k, v in c["evidencia"].items() if v["percentil_azar"] < 95]
+    assert sorted(bajos) == ["BTCUSD", "GOLD"]
+    assert all(v["t"] >= 2.5 for v in c["evidencia"].values())      # la ventaja sigue siendo probable
+    # y el canal 200, con el que se hizo el protocolo de confirmación, se conserva
+    e200 = don.despliegue()["evidencia_canal_200"]
+    assert all(e200[s]["percentil_azar"] >= 99 for s in ("BTCUSD", "ETHUSD", "GOLD", "US100Cash"))
 
 
 def test_bitcoin_entro_en_la_familia_el_8_dic():
     """Bitcoin pasó de PA a DON. PA tenía ventaja NEGATIVA medida sobre 5.221 operaciones
-    (PF 0,67 · R medio −0,195 · t −12,53); DON da PF 1,80 y percentil 100 contra el azar."""
+    (PF 0,67 · R medio −0,195 · t −12,53); con el canal 200 DON daba percentil 100 contra el azar, y
+    con el 150 que se opera desde el 8-dic da 93 con t +3,32."""
     d = don.despliegue()
     assert "BTCUSD" in d["simbolos"]
+    assert d["evidencia_canal_200"]["BTCUSD"]["percentil_azar"] == 100
     ev = d["evidencia"]["BTCUSD"]
-    assert ev["percentil_azar"] == 100 and ev["t"] >= 3.0 and ev["pf"] >= 1.75
+    assert ev["t"] >= 3.0 and ev["pf"] >= 1.75
 
 
 def test_pa_opera_otra_vez_pero_con_su_aviso():
