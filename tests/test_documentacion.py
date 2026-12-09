@@ -70,10 +70,14 @@ def test_el_adr_del_canal_coincide_con_lo_desplegado():
         assert re.search(rf"{sym}.*\|\s*{canal}\s*\|", t), f"el ADR-0004 no dice canal {canal} para {sym}"
 
 
-def test_el_adr_de_pa_coincide_con_su_estado():
+def test_el_adr_de_pa_refleja_que_fue_reactivada():
+    """ADR-0006 la apagó el 9-dic. Ese mismo día otra sesión la reactivó por la política de «nada en
+    sombra» y el usuario pidió varias operaciones al día. El ADR no se borra: se marca sustituido y
+    se enlaza el que manda ahora."""
     from mesa import estrategia_pa as pa
-    assert pa.despliegue()["estado"] == "SOLO_ANALIZA"
-    assert "SOLO_ANALIZA" in (ADR / "0006-pa-apagada.md").read_text(encoding="utf-8")
+    t = (ADR / "0006-pa-apagada.md").read_text(encoding="utf-8")
+    assert "0011" in t, "ADR-0006 tiene que enlazar al que lo sustituye"
+    assert pa.despliegue()["estado"] in pa.ESTADOS_OPERA
 
 
 def test_don_sigue_activa_como_dice_el_adr_0001():

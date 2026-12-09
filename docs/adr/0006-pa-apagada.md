@@ -1,6 +1,10 @@
 # ADR-0006 · PA se apaga
 
-**Estado:** aceptada (9-dic-2026) · **Grado:** A
+**Estado:** sustituida por [ADR-0011](0011-pa-reactivada-sin-ep.md) el mismo 9-dic · **Grado:** A
+
+> El diagnóstico de este ADR **sigue siendo válido**: PA no tiene ventaja. Lo que cambió es la
+> decisión de operarla igualmente, por la política de «nada en sombra» y porque el usuario pidió
+> varias operaciones al día. ADR-0011 la reactiva sin el patrón EP.
 
 ## Contexto
 

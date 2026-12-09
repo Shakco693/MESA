@@ -95,3 +95,47 @@ def test_operaciones_vivo_cuenta_cierre_hecho_por_otro_ea():
     mt = NS(mt5=M5(), s=NS(magic=7700000))
     r = vg.operaciones_vivo(mt, "BTCUSD", prefijo="mesa_pa_BL")
     assert len(r) == 1 and r[0] > 0
+
+
+def test_vigilancia_corta_0_avisa_pero_no_apaga(monkeypatch, tmp_path):
+    """VIGILANCIA_CORTA=0 (9-dic, "todo en ambiente real nada en sombra"): nada pasa a SOLO_ANALIZA ni a SOMBRA."""
+    from mesa import estrategia_pa as pa
+    dep = tmp_path / "despliegue.json"
+    dep.write_text(json.dumps({"GOLD": {"estado": "INCUBACION", "familia": "F2", "riesgo_pct": 0.1},
+                               "CONSENSO": {"estado": "EXPERIMENTAL", "familia": "CONSENSO", "riesgo_pct": 0.1}}))
+    pa_dep = tmp_path / "pa.json"
+    pa_dep.write_text(json.dumps({"estado": "EXPERIMENTAL", "simbolo": "BTCUSD", "patrones": ["RR"], "params": {}}))
+    monkeypatch.setattr(v.f2, "DESPLIEGUE", dep)
+    monkeypatch.setattr(pa, "DESPLIEGUE", pa_dep)
+    monkeypatch.setattr(v, "operaciones_vivo", lambda mt, sym, **kw: [-1.0] * 12)
+    monkeypatch.setattr(v, "referencia_is", lambda sym, fam: {"r_medio": 0.11, "dd_r": 5.5})
+    monkeypatch.setattr(v, "revisar_familia", lambda *a, **k: {})
+    enviados = []
+
+    class S:
+        simbolos = ["GOLD"]
+        vigilancia_corta = False
+
+    class MT:
+        def para(self, sym):
+            return self
+
+    class TG:
+        def enviar(self, t):
+            enviados.append(t)
+    v.revisar(S(), MT(), TG())
+    d = json.loads(dep.read_text(encoding="utf-8"))
+    assert d["GOLD"]["estado"] == "INCUBACION" and d["CONSENSO"]["estado"] == "EXPERIMENTAL"
+    dp = json.loads(pa_dep.read_text(encoding="utf-8"))
+    assert dp["estado"] == "EXPERIMENTAL" and dp["patrones"] == ["RR"]
+    assert enviados == []
+
+
+def test_vigilancia_corta_se_lee_del_env(monkeypatch, tmp_path):
+    from mesa.config import load_settings
+    env = tmp_path / ".env"
+    env.write_text("MODO=demo\nVIGILANCIA_CORTA=0\n", encoding="utf-8")
+    monkeypatch.setenv("VIGILANCIA_CORTA", "0")
+    assert load_settings(env).vigilancia_corta is False
+    monkeypatch.setenv("VIGILANCIA_CORTA", "1")
+    assert load_settings(env).vigilancia_corta is True

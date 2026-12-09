@@ -211,21 +211,47 @@ def test_pa_apagada_el_9_dic_tras_la_validacion():
     operaciones de backtest, y −182,82 USD en las 20 en vivo."""
     import json
     from mesa import estrategia_pa as pa
-    assert pa.despliegue()["estado"] == "SOLO_ANALIZA"
-    assert pa.despliegue()["estado"] not in pa.ESTADOS_OPERA        # no abre nada
     crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))   # despliegue() recorta a 4 claves
     assert "20 de 20" in crudo["corte"] and "t -12,53" in crudo["corte"]
+    # Reactivada el 9-dic por la política de «nada en sombra» (otra sesión) y el usuario pidió
+    # varias operaciones al día. El diagnóstico NO cambia: sigue sin ventaja. Lo que se ajustó es
+    # quitarle el peor patrón, EP. Ver test_pa_sin_ep_el_patron_que_se_comia_el_resultado.
+    assert crudo["patrones"] == ["RR", "BL", "IB"]
+
+
+def test_pa_sin_ep_el_patron_que_se_comia_el_resultado():
+    """De los cuatro patrones de PA, EP es el peor en backtest Y en vivo, y además el que más opera.
+
+        backtest OOS_B_M5   PF 0,57 · exp −0,273 R · t −6,91 · 2,30 ops/día
+        en vivo (5 días)    8 operaciones · −413,01 USD · 12 % de acierto
+
+    Sin EP, las otras 14 operaciones en vivo suman +109,09 USD; con EP el total es −303,92. Un solo
+    patrón se comía todo el resultado. Quitarlo no hace rentable a PA —los tres que quedan siguen con
+    PF 0,69-0,82— pero reduce el daño a la mitad conservando ~5,25 operaciones al día."""
+    import json
+    from mesa import estrategia_pa as pa
+    crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
+    assert "EP" not in crudo["patrones"]
+    a = crudo["ajuste_patrones"]
+    assert a["quitado"] == "EP"
+    assert "-413,01" in a["motivo"] and "+109,09" in a["motivo"]
+    assert "NEGATIVA" in a["aviso"]                 # no se vende como una solución
+    assert sum(v["ops_dia"] for v in a["se_mantienen"].values()) >= 5.0
 
 
 def test_el_despliegue_conserva_la_historia_de_pa():
     """Estuvo reactivada del 6 al 9-dic por la política de «nada en sombra, todo a demo». Ese aviso
-    se conserva aunque ahora esté apagada: la historia de por qué se operó algo no se borra."""
+    se conserva pase lo que pase con el estado: la historia de por qué se operó algo no se borra.
+
+    El 9-dic PA se apagó (ADR-0006) y se reactivó el mismo día (ADR-0011), así que `estado_anterior`
+    va cambiando. Lo que NO puede desaparecer es el aviso de que su ventaja medida es negativa."""
     import json
     from mesa import estrategia_pa as pa
     crudo = json.loads(pa.DESPLIEGUE.read_text(encoding="utf-8"))
     assert "t -12,53" in crudo["reactivada"]["aviso"]
     assert "negativa" in crudo["reactivada"]["aviso"]
-    assert crudo["estado_anterior"] == "EXPERIMENTAL"
+    assert "t -12,53" in crudo["corte"]                  # el diagnóstico sigue escrito
+    assert crudo["estado_anterior"] in ("EXPERIMENTAL", "SOLO_ANALIZA")
 
 
 def test_un_despliegue_roto_no_tumba_nada(monkeypatch, tmp_path):

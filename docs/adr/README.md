@@ -29,7 +29,9 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0003](0003-distancia-minima-del-sl.md) | Distancia mínima del SL en spreads | aceptada | A |
 | [0004](0004-canal-por-instrumento.md) | Canal Donchian por instrumento | aceptada | B |
 | [0005](0005-no-se-protege-la-ganancia.md) | No se protege la ganancia | aceptada | A |
-| [0006](0006-pa-apagada.md) | PA se apaga | aceptada | A |
+| [0006](0006-pa-apagada.md) | PA se apaga | sustituida por 0011 | A |
 | [0007](0007-no-se-tocan-los-umbrales.md) | No se bajan los umbrales del consenso | aceptada | A |
 | [0008](0008-no-se-trocea-por-sesion.md) | No se trocea por sesión | aceptada | A |
 | [0009](0009-parar-si-otro-cierra-nuestras-posiciones.md) | Parar si otro cierra nuestras posiciones | aceptada | A |
+| [0010](0010-frecuencia-diaria-no-alcanzable.md) | La frecuencia diaria no es alcanzable | aceptada | D |
+| [0011](0011-pa-reactivada-sin-ep.md) | PA vuelve a operar, sin el patrón EP | aceptada | D |

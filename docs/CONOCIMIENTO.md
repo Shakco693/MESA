@@ -44,6 +44,7 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Restringir a la sesión de Nueva York mejoraría | **D** | es la peor sesión: +280,6 R frente a +625,6 del resto · [ADR-0008](adr/0008-no-se-trocea-por-sesion.md) |
 | Hay más instrumentos que califiquen | **D** | 14 probados con 15-24 años, ninguno pasa · [ADR-0002](adr/0002-universo-cerrado.md) |
 | H4 serviría como segunda familia | **D** | 86-91 % de sus señales caen dentro de una posición H1 abierta |
+| Se pueden hacer ~98 operaciones **al día** manteniendo la ventaja | **D** | techo medido ~10/día y a ese ritmo no hay ventaja: el spread se come el 33-81 % del riesgo en M5 · [ADR-0010](adr/0010-frecuencia-diaria-no-alcanzable.md) |
 | Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
 
 ## Cómo se sube de grado
