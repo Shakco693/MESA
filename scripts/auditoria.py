@@ -83,9 +83,11 @@ ok(s.magic == 7700000, "magic de la Mesa", str(s.magic))
 # ---------------------------------------------------------------- 5. despliegues
 titulo("5 · DESPLIEGUES Y CANAL POR INSTRUMENTO")
 from mesa import estrategia_don as don, estrategia_pa as pa
-from mesa.runner import don_despliegue
+from mesa.runner import consenso_activo, consenso_despliegue, don_despliegue
 d = don.despliegue()
-ok(d["estado"] == "ACTIVA", "DON ACTIVA", f"riesgo {d['riesgo_pct']} %")
+dc = consenso_despliegue()
+consenso_opera = any(consenso_activo(s, x) for x in s.simbolos)
+ok(d["estado"] == "ACTIVA", "DON ACTIVA, única familia que opera", f"riesgo {d['riesgo_pct']} %")
 esperado = {"BTCUSD": 200, "GOLD": 200, "US100Cash": 150, "ETHUSD": 150}
 for sym, canal in esperado.items():
     real = don.params_desplegados(sym).donchian_n
@@ -99,8 +101,10 @@ for sym, canal in esperado.items():
         aviso(f"{sym}: percentil {pct} % por debajo del listón de 95", "ventaja probable, no inequívoca")
     else:
         ok(True, f"{sym}: percentil ≥95", f"{pct} %")
-ok(pa.despliegue()["estado"] in pa.ESTADOS_OPERA, "PA operando (ventaja negativa medida)",
+# PA se apagó el 9-dic: 20 de 20 ventas con Bitcoin subiendo, t -12,53 (ADR-0006)
+ok(pa.despliegue()["estado"] not in pa.ESTADOS_OPERA, "PA apagada (ADR-0006)",
    pa.despliegue()["estado"])
+ok(not consenso_opera, "CONSENSO cortado (ADR-0007)", dc["estado"])
 
 # ---------------------------------------------------------------- 6. filtros
 titulo("6 · FILTROS DE RIESGO")
