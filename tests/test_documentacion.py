@@ -114,3 +114,14 @@ def test_puntos_en_comun_lleva_la_cuenta():
     patrones = re.findall(r"^## \d+\. .+· \*\*(\d+) ve(?:z|ces).*\*\*$", t, re.M)
     assert len(patrones) >= 7, f"se esperaban al menos 7 patrones con contador, hay {len(patrones)}"
     assert sum(int(x) for x in patrones) >= 17
+
+
+def test_el_adr_0012_lleva_el_coste_medido():
+    """Se desplegó antes de tener la medición de los umbrales 35-45, con el aviso de que iba contra lo
+    medido. La medición llegó después y es PEOR que la extrapolación: −123,5 R en Oro y −457,3 R en
+    Nasdaq sobre diez años. El ADR tiene que llevarla, no la estimación con la que se decidió."""
+    t = (ADR / "0012-suelo-del-consenso-bajado.md").read_text(encoding="utf-8")
+    assert "123,5" in t and "457,3" in t, "falta el coste medido"
+    assert "182,7" in t and "459,2" in t, "falta la caída máxima medida"
+    # el hallazgo que no se sabía al decidir: por debajo de 50 el umbral deja de filtrar
+    assert "35, 40 y 45 dan exactamente el mismo resultado" in t

@@ -36,13 +36,32 @@ El backtest dice que bajar el umbral **empeora de forma monótona**:
 | 55 | −20,0 R | −250,0 R |
 | 50 | −29,1 R | −283,2 R |
 
-**35 y 45 están por debajo del nivel más bajo medido.** No hay dato que respalde este despliegue; hay
-dato que lo desaconseja. Se hace igualmente, por petición expresa y en demo.
+**Medido después de desplegar** (9-dic, 10 años, 58.648 velas, costes reales):
+
+| umbral | Oro: n · PF · total · caída | Nasdaq: n · PF · total · caída |
+|---|---|---|
+| 70 | 105 · 1,03 · **+2,4 R** · 13,7 R | 100 · 0,80 · −15,3 R · 25,3 R |
+| 60 | 183 · 0,91 · −11,1 R · 19,0 R | 194 · 0,72 · −42,1 R · 48,8 R |
+| 50 | 1.095 · 0,96 · −29,1 R · 124,1 R | 1.212 · 0,62 · −369,5 R · 373,5 R |
+| **35-45** | **1.527 · 0,89 · −123,5 R · 182,7 R** | **1.651 · 0,65 · −457,3 R · 459,2 R** |
+
+Dos cosas que este cuadro enseña y que no se sabían antes:
+
+1. **35, 40 y 45 dan exactamente el mismo resultado.** Por debajo de 50 el umbral deja de filtrar: todas
+   las señales pasan igual. No existe «bajar un poco» — se baja del todo o no se baja.
+2. **El salto de 50 a 35 cuadruplica la pérdida en Oro** (−29,1 → −123,5 R) y **multiplica por 1,5 la
+   caída máxima** (124,1 → 182,7 R). En Nasdaq la caída llega a 459,2 R.
+
+En dinero sobre diez años y a 0,10 % por operación (1 R ≈ 82 USD): Oro −10.100 USD con caída de
+15.000; Nasdaq −37.500 USD con caída de 37.700. A cambio de ~150 operaciones al año por instrumento.
+
+No hay dato que respalde este despliegue; hay dato que lo desaconseja. Se hace igualmente, por petición
+expresa y en demo.
 
 ## Lo que cuesta
 
-Dinero, según todo lo medido. La extrapolación de la tendencia sugiere que el Oro a umbral 45 pierde
-más de los 29,1 R que pierde a 50.
+Dinero, y ya no es extrapolación: **−123,5 R en Oro y −457,3 R en Nasdaq** sobre diez años, con caídas
+máximas de 182,7 y 459,2 R. Peor de lo que se había extrapolado al decidirlo.
 
 Lo que se gana es **visibilidad**: ver a los seis agentes producir señales y poder juzgar su trabajo en
 vivo, que es lo que el usuario pidió.

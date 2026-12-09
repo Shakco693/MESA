@@ -38,7 +38,7 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Un SL a menos de 4 spreads se lo come el deslizamiento | **A** | medido en las salidas reales + 3 hipótesis de coste · [ADR-0003](adr/0003-distancia-minima-del-sl.md) |
 | Proteger la ganancia (stop a entrada o cierre parcial) empeora | **A** | 14 variantes, todas negativas, sobre 1.438 ops · [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) |
 | La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · [ADR-0006](adr/0006-pa-apagada.md) |
-| El consenso opera con umbral 35-45 (bajo lo medido) | **D** | se despliega a sabiendas, por petición del usuario · [ADR-0012](adr/0012-suelo-del-consenso-bajado.md) |
+| El consenso opera con umbral 35-45 | **D** | medido: −123,5 R en Oro y −457,3 R en Nasdaq sobre 10 años, con caídas de 182,7 y 459,2 R. Por debajo de 50 el umbral deja de filtrar · [ADR-0012](adr/0012-suelo-del-consenso-bajado.md) |
 | El consenso de agentes no tiene ventaja a ningún umbral | **A** | Oro 10 años y Bitcoin 7,7, cinco umbrales cada uno · [ADR-0007](adr/0007-no-se-tocan-los-umbrales.md) |
 | El lado corto no tiene ventaja | **D** | espejo exacto de DON: t +0,90 sobre 999 ops, el doble de caída |
 | Acelerar el filtro de régimen daría más operaciones | **D** | cero operaciones extra: quien rompe 200 velas ya está sobre cualquier media |
