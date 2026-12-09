@@ -28,8 +28,14 @@
    "dd_r": 35.8,
    "racha": 21,
    "t": 3.13,
-   "percentil_azar": 100,
-   "canal": 200
+   "percentil_azar": 95.8,
+   "canal": 200,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
   },
   "GOLD": {
    "n": 398,
@@ -39,8 +45,14 @@
    "dd_r": 36.4,
    "racha": 14,
    "t": 2.89,
-   "percentil_azar": 100,
-   "canal": 200
+   "percentil_azar": 91.9,
+   "canal": 200,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
   },
   "US100Cash": {
    "n": 424,
@@ -50,8 +62,14 @@
    "dd_r": 19.5,
    "racha": 13,
    "t": 3.3,
-   "percentil_azar": 98,
-   "canal": 150
+   "percentil_azar": 98.2,
+   "canal": 150,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
   },
   "ETHUSD": {
    "n": 373,
@@ -61,10 +79,16 @@
    "dd_r": 19.6,
    "racha": 12,
    "t": 3.27,
-   "percentil_azar": 99,
-   "canal": 150
+   "percentil_azar": 99.4,
+   "canal": 150,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
   },
-  "nota": "Evidencia del canal QUE USA CADA INSTRUMENTO. Los dos juegos completos estan en evidencia_canal_150 y evidencia_canal_200. Ningun instrumento opera con un canal cuyo percentil contra el azar baje de 95.",
+  "nota": "Evidencia del canal QUE USA CADA INSTRUMENTO, con percentiles REMEDIDOS el 9-dic-2026 (3 semillas x 400 carteras). Los valores anteriores de BTCUSD y GOLD (100 %) venian heredados de ejecuciones antiguas y estaban inflados: lo real es 95,8 y 91,9. GOLD queda por debajo del liston de 95 en los DOS canales (91,0 a 150 y 91,9 a 200), asi que su ventaja sobre estar largo en tendencia no es inequivoca; mantiene t +2,89 sobre 403 operaciones y PF 1,70, de modo que la ventaja es probable pero no demostrada al nivel de los otros tres.",
   "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6"
  },
  "nota": "ACTIVA desde el 8-dic-2026. Protocolo completo superado: walk-forward 6 de 6 epocas positivas en 24 anios, Monte Carlo por bloques con p99 de caida en 66,9 R (6,7% de la cuenta al 0,10%), insensible al deslizamiento y meseta de parametros de 25/25 celdas positivas. Riesgo 0,10% sin cambios: la promocion es de confianza en la medida, no de tamano. La regla de corte de mesa/vigilancia.py sigue activa.",
@@ -431,5 +455,22 @@
    "t": 3.27,
    "percentil_azar": 99
   }
+ },
+ "correccion_percentiles": {
+  "fecha": "2026-12-09",
+  "que_paso": "La auditoria del 9-dic informo percentiles leyendo el JSON en vez de volver a medir, y repitio dos valores heredados que eran falsos. Una auditoria que lee un valor almacenado no audita nada.",
+  "antes": {
+   "BTCUSD": 100,
+   "GOLD": 100,
+   "US100Cash": 98,
+   "ETHUSD": 99
+  },
+  "despues": {
+   "BTCUSD": 95.8,
+   "GOLD": 91.9,
+   "US100Cash": 98.2,
+   "ETHUSD": 99.4
+  },
+  "consecuencia": "GOLD no alcanza 95 en ningun canal. La decision de dejarlo en 200 sigue siendo la mejor de las dos (91,9 frente a 91,0) pero por un margen mucho menor del que se dijo. Se mantiene operando por su t +2,89, y queda marcado."
  }
 }

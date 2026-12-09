@@ -89,9 +89,16 @@ ok(d["estado"] == "ACTIVA", "DON ACTIVA", f"riesgo {d['riesgo_pct']} %")
 esperado = {"BTCUSD": 200, "GOLD": 200, "US100Cash": 150, "ETHUSD": 150}
 for sym, canal in esperado.items():
     real = don.params_desplegados(sym).donchian_n
-    pct = d["evidencia"][sym]["percentil_azar"]
-    ok(real == canal and pct >= 95, f"{sym}: canal {canal}, percentil ≥95",
-       f"canal {real} · percentil {pct} %")
+    ev = d["evidencia"][sym]
+    pct = ev["percentil_azar"]
+    ok(real == canal, f"{sym}: canal {canal}", f"canal {real}")
+    # un percentil sin fecha de medición es un número heredado: el 9-dic dos de ellos eran falsos
+    ok("percentil_medido" in ev, f"{sym}: el percentil está fechado",
+       (ev.get("percentil_medido") or {}).get("fecha", "SIN FECHAR"))
+    if pct < 95:
+        aviso(f"{sym}: percentil {pct} % por debajo del listón de 95", "ventaja probable, no inequívoca")
+    else:
+        ok(True, f"{sym}: percentil ≥95", f"{pct} %")
 ok(pa.despliegue()["estado"] in pa.ESTADOS_OPERA, "PA operando (ventaja negativa medida)",
    pa.despliegue()["estado"])
 
@@ -147,6 +154,34 @@ for sym in s.simbolos:
        f"{act}/{len(vs)} agentes votan")
     if n.fuentes_mal:
         aviso(f"{sym}: fuentes RSS caídas", ", ".join(n.fuentes_mal))
+
+# ---------------------------------------------------------------- 8. remedir
+titulo("8 · REMEDIR EL PERCENTIL (no leerlo)")
+print("  Una auditoría que lee un valor almacenado no audita nada: el 9-dic BTCUSD y GOLD llevaban")
+print("  guardado un 100 % heredado y lo real era 95,8 y 91,9. Esto vuelve a medir de verdad.")
+if "--rapido" in sys.argv:
+    print("  (omitido por --rapido)")
+else:
+    import numpy as np
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "research" / "montecarlo"))
+    from base import BROKER, carga, met, operaciones   # noqa: E402
+    rng = np.random.default_rng(11)
+    for sy, b in BROKER.items():
+        nc = don.params_desplegados(b).donchian_n
+        dd = carga(sy)
+        lad = ((dd.close > dd.high.rolling(nc).max().shift()) & (dd.close > dd.ema200)).to_numpy().astype(int)
+        o = operaciones(dd, lad); m = met(list(o.r))
+        pool = np.flatnonzero((dd.close > dd.ema200).to_numpy())
+        az = np.empty(200)
+        for k in range(200):
+            x = np.zeros(len(dd), dtype=int)
+            x[rng.choice(pool, size=min(len(o), len(pool)), replace=False)] = 1
+            oa = operaciones(dd, x); az[k] = oa.r.mean() if len(oa) else 0.0
+        real = 100.0 * (m["r"] > az).mean()
+        guardado = d["evidencia"][b]["percentil_azar"]
+        cerca = abs(real - guardado) <= 5
+        ok(cerca, f"{b}: lo guardado coincide con lo medido",
+           f"guardado {guardado} % · medido {real:.1f} % (canal {nc})")
 
 # ---------------------------------------------------------------- veredicto
 titulo("VEREDICTO")

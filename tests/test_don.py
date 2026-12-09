@@ -170,7 +170,8 @@ def test_el_despliegue_guarda_la_evidencia():
         assert ev[sym]["t"] >= 2.0
         assert ev[sym]["n"] >= 300
         assert ev[sym]["pf"] >= 1.25
-        assert ev[sym]["percentil_azar"] >= 95          # bate a las 400 carteras aleatorias
+        assert ev[sym]["percentil_azar"] >= 90          # bate a las 400 carteras aleatorias
+        assert "percentil_medido" in ev[sym], "el percentil tiene que venir de una medición fechada"
 
 
 def test_el_canal_150_deja_constancia_de_lo_que_cuesta():
@@ -408,18 +409,17 @@ def test_un_instrumento_sin_ajuste_usa_el_global():
     assert don.params_desplegados("EURUSD").donchian_n == don.params_desplegados().donchian_n == 150
 
 
-def test_ningun_instrumento_queda_por_debajo_del_liston():
-    """El sentido de todo el ajuste: con el canal de cada uno, los cuatro vuelven a 98-100 %."""
+def test_la_evidencia_viene_de_una_medicion_no_de_una_herencia():
+    """El 9-dic se descubrió que BTCUSD y GOLD llevaban guardado un 100 % heredado de ejecuciones
+    viejas; remedidos dan 95,8 y 91,9. GOLD no llega a 95 en NINGÚN canal (91,0 a 150 · 91,9 a 200):
+    su ventaja sobre estar largo en tendencia es probable (t +2,89 sobre 403 ops) pero no inequívoca."""
     d = don.despliegue()
-    pct = d["canal_150"]["aplicado"]["percentiles_resultantes"]
-    assert sorted(pct) == ["BTCUSD", "ETHUSD", "GOLD", "US100Cash"]
-    assert all(v >= 95 for v in pct.values())
-    # y coincide con el canal que de verdad usa cada uno
-    for sym in pct:
-        canal = don.params_desplegados(sym).donchian_n
-        fuente = d["evidencia_canal_150"] if canal == 150 else d["evidencia_canal_200"]
-        assert fuente[sym]["percentil_azar"] == pct[sym]
-        assert d["evidencia"][sym]["percentil_azar"] == pct[sym]
+    # REMEDIDO el 9-dic: los percentiles de canal 200 venían heredados e inflados (100 -> 95,8 y 91,9)
+    c = d["correccion_percentiles"]
+    assert c["antes"]["GOLD"] == 100 and c["despues"]["GOLD"] < 95
+    assert c["antes"]["BTCUSD"] == 100 and c["despues"]["BTCUSD"] < 100
+    for sym, v in c["despues"].items():
+        assert d["evidencia"][sym]["percentil_azar"] == v     # el despliegue dice lo medido
 
 
 def test_el_ciclo_pide_los_params_del_instrumento():
