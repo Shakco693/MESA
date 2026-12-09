@@ -35,3 +35,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0009](0009-parar-si-otro-cierra-nuestras-posiciones.md) | Parar si otro cierra nuestras posiciones | aceptada | A |
 | [0010](0010-frecuencia-diaria-no-alcanzable.md) | La frecuencia diaria no es alcanzable | aceptada | D |
 | [0011](0011-pa-reactivada-sin-ep.md) | PA vuelve a operar, sin el patrón EP | aceptada | D |
+| [0012](0012-suelo-del-consenso-bajado.md) | El suelo del consenso baja a 35/15 | aceptada | D |

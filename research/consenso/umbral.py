@@ -101,7 +101,7 @@ def main(argv):
     sen = senales(h1, VENTANA["H1"])
     print(f"{sym} H1 {h1.index[0]:%Y-%m-%d} -> {h1.index[-1]:%Y-%m-%d}  ({len(sen)} velas evaluadas)")
     mitad = h1.index[len(h1) // 2]
-    for umbral in (50, 55, 60, 65, 70):
+    for umbral in (35, 40, 45, 50, 55, 60, 70):
         t = simular(h1, sen, umbral, consenso.MARGEN, cost)
         print(f"umbral {umbral}: TODO {resumen(t)}")
         print(f"            1ª mitad {resumen(t[t.t < mitad])}")

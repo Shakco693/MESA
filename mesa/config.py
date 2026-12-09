@@ -30,10 +30,15 @@ NOMBRE = {"BTCUSD": "Bitcoin", "US100Cash": "Nasdaq 100", "GOLD": "Oro", "EURUSD
 # valen para BTCUSD, en cualquier modo.
 UMBRAL_CONSENSO, MARGEN_CONSENSO = 70, 45
 # Suelos duros del ajuste POR INSTRUMENTO: ni el .env puede bajar de aquí.
-SUELO_UMBRAL_CONSENSO, SUELO_MARGEN_CONSENSO = 50, 25
+# Bajados de 50/25 a 35/15 el 9-dic-2026 a petición expresa del usuario, que quiere ver a los agentes
+# abrir operaciones. Es una decisión de GRADO D: el backtest dice que bajar el umbral empeora de forma
+# monótona (Oro 10 años: 60 -> -11,1 R; 55 -> -20,0; 50 -> -29,1. Bitcoin 7,7 años: pierde en los cinco
+# niveles probados). Se opera a sabiendas, en demo. Ver docs/adr/0012-suelo-del-consenso-bajado.md
+SUELO_UMBRAL_CONSENSO, SUELO_MARGEN_CONSENSO = 35, 15
 # Instrumentos SIN ajuste por instrumento: aunque el .env traiga UMBRAL_CONSENSO_BTCUSD, Bitcoin usa
 # siempre 70/45 y la MIN_CONFIANZA global. Su comportamiento no cambia.
-SIN_AJUSTE_CONSENSO = ("BTCUSD",)
+SIN_AJUSTE_CONSENSO: tuple = ()   # 9-dic-2026: el usuario autoriza bajar umbrales en TODOS, Bitcoin incluido
+SIN_REGIMEN_CONSENSO = ("BTCUSD",)   # el voto de tendencia por regimen sigue fuera de Bitcoin (sin cambios)
 
 
 def _f(name: str, default: float) -> float:
@@ -72,7 +77,7 @@ def _regimen_consenso(demo: bool) -> set:
     if not demo:
         return set()
     return {sym for sym in TOPE_SPREAD
-            if sym not in SIN_AJUSTE_CONSENSO and _b(f"REGIMEN_CONSENSO_{sym.upper()}", True)}
+            if sym not in SIN_REGIMEN_CONSENSO and _b(f"REGIMEN_CONSENSO_{sym.upper()}", True)}
 
 
 def _consenso_por_simbolo(demo: bool) -> dict:

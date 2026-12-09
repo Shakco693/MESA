@@ -70,14 +70,18 @@ def test_nasdaq_y_eurusd_tambien(cargar):
     assert (s.umbral_consenso("EURUSD"), s.margen_consenso("EURUSD")) == (60, 40)
 
 
-def test_suelo_duro_50_25(cargar):
-    """Por debajo del suelo el .env no manda: 50 y 25, pase lo que pase."""
+def test_suelo_duro(cargar):
+    """Por debajo del suelo el .env no manda, pase lo que pase.
+
+    El suelo bajó de 50/25 a 35/15 el 9-dic a petición del usuario, que quería ver a los agentes abrir
+    operaciones (ADR-0012). Sigue existiendo un suelo: lo que cambió es dónde está, no que lo haya."""
     s = cargar(MODO="demo", UMBRAL_CONSENSO_GOLD=10, MARGEN_CONSENSO_GOLD=0,
                UMBRAL_CONSENSO_EURUSD=-99, MARGEN_CONSENSO_EURUSD=-99)
     assert (s.umbral_consenso("GOLD"), s.margen_consenso("GOLD")) == (SUELO_UMBRAL_CONSENSO,
-                                                                      SUELO_MARGEN_CONSENSO) == (50, 25)
-    assert (s.umbral_consenso("EURUSD"), s.margen_consenso("EURUSD")) == (50, 25)
-    assert s.min_confianza_de("GOLD") == 50
+                                                                      SUELO_MARGEN_CONSENSO) == (35, 15)
+    assert (s.umbral_consenso("EURUSD"), s.margen_consenso("EURUSD")) == (35, 15)
+    assert s.min_confianza_de("GOLD") == 35
+    assert SUELO_UMBRAL_CONSENSO > 0 and SUELO_MARGEN_CONSENSO > 0, "el suelo no puede desaparecer"
 
 
 def test_subirlo_si_se_puede_porque_aprieta(cargar):
