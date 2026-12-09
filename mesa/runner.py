@@ -302,7 +302,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 # un umbral de 55, se pasó media mañana sin poder disparar.
                 if dep["estado"] not in F2_OPERA and prop.accion != "ESPERAR":
                     fila["f2_cede"] = f"{dep['estado']}: {prop.accion} no ocupa el sitio"
-                    prop = replace(prop, accion="ESPERAR")
+                    prop = _replace(prop, accion="ESPERAR")
             else:
                 prop = proponer(r, g, PARAMS)
                 gatillo = "cruce EMA20/80 H4"

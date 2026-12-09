@@ -72,9 +72,22 @@ def test_f2_cede_el_sitio_cuando_no_opera():
     from mesa import runner
     f = inspect.getsource(runner.ciclo)
     assert "F2_OPERA" in f and "f2_cede" in f
-    assert 'replace(prop, accion="ESPERAR")' in f
+    assert '_replace(prop, accion="ESPERAR")' in f
     assert "SOLO_ANALIZA" not in runner.F2_OPERA
     assert set(runner.F2_OPERA) >= {"INCUBACION", "ACTIVA"}
+
+
+def test_la_rama_de_ceder_el_sitio_se_ejecuta_de_verdad():
+    """La primera versión usaba `replace` cuando el módulo importa `replace as _replace`: NameError en
+    cada ciclo. Las pruebas pasaron porque solo miraban el texto del fuente — la trampa nº 5 de
+    PUNTOS-EN-COMUN, cometida mientras se documentaba. Esta EJECUTA la operación."""
+    from mesa import runner
+    from mesa.strategy import Propuesta
+    assert hasattr(runner, "_replace"), "el ciclo usa _replace: tiene que existir"
+    p = Propuesta("VENTA", 100.0, 101.0, 98.0, confianza=80)
+    neutra = runner._replace(p, accion="ESPERAR")
+    assert neutra.accion == "ESPERAR"
+    assert (neutra.sl, neutra.tp, neutra.confianza) == (101.0, 98.0, 80)   # no destruye el resto
 
 
 def test_el_sitio_libre_llega_a_don_y_al_consenso():
