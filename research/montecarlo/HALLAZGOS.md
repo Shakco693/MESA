@@ -468,3 +468,42 @@ la caída sube de 36,4 a 40,9 R y el R medio baja de 0,612 a 0,568. Por debajo d
 
 Es la única forma medida de subir el número de operaciones sin perder la ventaja. Bajar umbrales del
 consenso o soltar PA sube el número y baja el resultado: hoy esas dos familias abrieron 7 y perdieron 7.
+
+## 15. Las sesiones: Nueva York es la PEOR, no la mejor
+
+El usuario pidió que la Mesa operase sobre todo en la sesión de Nueva York. Antes de forzarlo había
+que saber si ahí está la ventaja. Medido sobre las 1.525 operaciones de DON, canal desplegado de cada
+instrumento, con el índice de BRAIN en UTC:
+
+| sesión | hora SV | n | % | PF | R medio | total |
+|---|---|---|---|---|---|---|
+| Tarde/noche | 15:00-18:00 | 211 | 14 % | **2,14** | **+0,915R** | +193,2R |
+| Londres | 01:00-07:30 | 367 | 24 % | **2,06** | **+0,842R** | **+308,9R** |
+| Solape Lon-NY | 07:30-10:30 | 384 | 25 % | 1,52 | +0,416R | +159,6R |
+| Asia | 18:00-01:00 | 295 | 19 % | 1,50 | +0,419R | +123,5R |
+| **Nueva York** | **10:30-15:00** | 268 | 18 % | 1,57 | +0,452R | **+121,1R** |
+
+Por instrumento, Nueva York es **negativa** en Oro (−0,230R) y el solape lo es en Bitcoin (−0,234R).
+
+### Restringir a Nueva York costaría más de la mitad
+
+| | n | PF | total | caída |
+|---|---|---|---|---|
+| solo NY + solape | 652 | 1,54 | +280,6 R | 27,6 R |
+| el resto del día | 873 | **1,89** | **+625,6 R** | 27,3 R |
+| todo el día (actual) | 1525 | 1,74 | **+906,3 R** | 36,4 R |
+
+**No se restringe nada.** Y tampoco se restringe a Londres aunque salga mejor: son 20 celdas
+(5 sesiones × 4 instrumentos) miradas a posteriori, y alguna saldría bien por azar. Las cinco sesiones
+son positivas en conjunto; trocear invita al sobreajuste.
+
+Nada bloqueaba Nueva York: el horario de la Mesa es 0-23 h y ya opera ahí el 18 % de las veces. Lo que
+impedía abrir era el régimen, no la hora.
+
+### Sobre el supuesto desfase de 2 h en el CSV
+
+No existe. El `ts_utc` de `decisiones.csv` coincide con el UTC real al segundo. La confusión vino de
+comparar ese sello correcto contra un `deal.time` de MT5 renderizado con `fromtimestamp`, que devuelve
+**hora de servidor** (+2 h sobre la máquina). Es la misma trampa que ya obligó a escribir `runner._utc()`
+en su día. Cualquier script de diagnóstico que cruce MT5 con los registros de la Mesa tiene que restar
+ese desplazamiento.
