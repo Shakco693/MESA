@@ -19,6 +19,8 @@ Medido sobre las 1.438 operaciones de 24 años:
 No hay defensa a nivel de MT5: cualquier proceso con acceso al terminal puede cerrar lo que quiera. Lo
 único que la Mesa puede hacer es darse cuenta, dejar de abrir y avisar — abrir más solo alimenta la fuga.
 """
+import pathlib
+
 import pytest
 
 from mesa.config import load_settings
@@ -100,6 +102,31 @@ def test_el_runner_cuenta_y_avisa():
     assert "cierres_ajenos_hoy=len(ajenos)" in f
     assert "CLOSED.ex5" in f                      # el aviso dice dónde mirar
     assert "aviso_ajenos" in f                    # una sola vez al día, no en cada ciclo
+
+
+def test_estado_se_comporta_como_diccionario():
+    """El 8-dic el aviso de cierres ajenos usaba est.get() y Estado no lo tenía: AttributeError en cada
+    ciclo, y como la excepción sube hasta ciclo_mesa, los instrumentos posteriores al fallo ni se
+    evaluaban. El servicio estuvo 35 minutos tumbado. La guarda que protegía del cierre ajeno era la que
+    lo rompía, y solo saltaba cuando de verdad hacía falta."""
+    import tempfile
+    from mesa.journal import Estado
+    e = Estado(pathlib.Path(tempfile.mkdtemp()) / "e.json")
+    assert e.get("no_existe") is None
+    assert e.get("no_existe", "x") == "x"
+    e["k"] = "v"
+    assert e.get("k") == "v" and "k" in e and "otra" not in e
+
+
+def test_el_aviso_no_usa_un_get_que_no_existia():
+    """La prueba de abajo replicaba la lógica en vez de llamar al código real, así que no cazó el fallo.
+    Esta mira la fuente de verdad."""
+    import inspect
+    from mesa import runner
+    f = inspect.getsource(runner.ciclo)
+    assert 'est.d.get("aviso_ajenos")' in f or 'est.get("aviso_ajenos")' in f
+    from mesa.journal import Estado
+    assert hasattr(Estado, "get"), "si se usa est.get(), Estado tiene que tenerlo"
 
 
 def test_la_rama_del_aviso_se_ejecuta_de_verdad(tmp_path):

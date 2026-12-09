@@ -81,6 +81,14 @@ class Estado:
     def __getitem__(self, k):
         return self.d[k]
 
+    def get(self, k, por_defecto=None):
+        """El código trata a Estado como un diccionario; sin esto, `est.get(...)` revienta el ciclo.
+        Pasó el 8-dic-2026: el aviso de cierres ajenos usaba est.get() y tumbó el servicio 35 minutos."""
+        return self.d.get(k, por_defecto)
+
+    def __contains__(self, k):
+        return k in self.d
+
     def __setitem__(self, k, v):
         self.d[k] = v
         self.guardar()
