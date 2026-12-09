@@ -62,3 +62,25 @@ def test_las_cifras_que_motivaron_el_corte(sym, riesgo_min):
     assert str(int(riesgo_min)) in dep()[sym]["corte"].replace(",", ".")
     necesario = riesgo_min / 0.0025
     assert necesario > 82_077, "con el balance actual no cabe; por eso se corta"
+
+
+def test_f2_cede_el_sitio_cuando_no_opera():
+    """Poner F2 en SOLO_ANALIZA NO bastaba: el estado solo frena la ejecución, no la propuesta, y la
+    propuesta seguía ocupando el sitio. Comprobado en vivo el 9-dic a las 19:39: F2 figuraba ya como
+    SOLO_ANALIZA y seguía siendo la estrategia de la fila, con DON y el consenso saltados."""
+    import inspect
+    from mesa import runner
+    f = inspect.getsource(runner.ciclo)
+    assert "F2_OPERA" in f and "f2_cede" in f
+    assert 'replace(prop, accion="ESPERAR")' in f
+    assert "SOLO_ANALIZA" not in runner.F2_OPERA
+    assert set(runner.F2_OPERA) >= {"INCUBACION", "ACTIVA"}
+
+
+def test_el_sitio_libre_llega_a_don_y_al_consenso():
+    """El orden del ciclo: F2 propone, y si cede, PA/DON/LH/consenso encuentran ESPERAR y pueden actuar."""
+    import inspect
+    from mesa import runner
+    f = inspect.getsource(runner.ciclo)
+    assert f.index("f2_cede") < f.index("_don_en_esceptico")
+    assert f.index("f2_cede") < f.index("consenso_activo")

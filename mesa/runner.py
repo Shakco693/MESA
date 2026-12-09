@@ -22,6 +22,8 @@ from . import estrategia_don as don
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
+
+F2_OPERA = ("ACTIVA", "VALIDADA", "INCUBACION", "EXPERIMENTAL")   # estados en los que F2 puede abrir
 from .telegram import Telegram, formatear_senal
 
 log = logging.getLogger("mesa.runner")
@@ -292,6 +294,15 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     _gestionar_f2(s, mt, e2, sym, n)
                 prop = _propuesta_f2(e2, r, g, est, sym)
                 gatillo = "F2 régimen EMA50/200 D1"
+                # Si F2 no opera en este instrumento, su propuesta NO puede ocupar el sitio. El ciclo da
+                # prioridad a la estrategia del instrumento (`if prop.accion != "ESPERAR"`), así que una
+                # propuesta que nunca se va a ejecutar silencia a DON, PA, LH y al consenso.
+                # Pasó el 9-dic: F2 proponía en US100Cash con un stop de 2.644 puntos cuyo lote mínimo
+                # arriesga 264,40 USD —más que el tope del usuario— y el consenso, que puntuaba 65 sobre
+                # un umbral de 55, se pasó media mañana sin poder disparar.
+                if dep["estado"] not in F2_OPERA and prop.accion != "ESPERAR":
+                    fila["f2_cede"] = f"{dep['estado']}: {prop.accion} no ocupa el sitio"
+                    prop = replace(prop, accion="ESPERAR")
             else:
                 prop = proponer(r, g, PARAMS)
                 gatillo = "cruce EMA20/80 H4"
