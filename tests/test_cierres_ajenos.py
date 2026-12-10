@@ -171,3 +171,17 @@ def test_el_aviso_nombra_el_coste_real():
     import inspect
     from mesa import runner
     assert "PF 1,76 a 0,04" in inspect.getsource(runner.ciclo)
+
+
+def test_cierres_manuales_pueden_no_contar():
+    """CIERRES_MANUALES_CUENTAN=0 (10-dic): un cierre manual no bloquea la apertura; uno de otro EA si."""
+    from types import SimpleNamespace as NS
+    from mesa.mt5_client import MT5
+    m = MT5.__new__(MT5)
+    m.operaciones_dia = lambda hoy: [dict(estado="cerrada", cerrada_por="manual", prueba=False),
+                                     dict(estado="cerrada", cerrada_por="otro EA sin magic", prueba=False),
+                                     dict(estado="cerrada", cerrada_por="SL/TP", prueba=False)]
+    m.s = NS(cierres_manuales_cuentan=True)
+    assert len(m.cierres_ajenos_hoy(None)) == 2
+    m.s = NS(cierres_manuales_cuentan=False)
+    assert [o["cerrada_por"] for o in m.cierres_ajenos_hoy(None)] == ["otro EA sin magic"]

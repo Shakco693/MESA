@@ -146,6 +146,9 @@ class Settings:
     # VIGILANCIA_CORTA=0: la regla de corte solo avisa en el log; no pasa nada a SOLO_ANALIZA/SOMBRA
     # (pedido del usuario 9-dic-2026: "todo en ambiente real nada en sombra").
     vigilancia_corta: bool = True
+    # CIERRES_MANUALES_CUENTAN=0: un cierre MANUAL (reason client/mobile/web) no cuenta para MAX_CIERRES_AJENOS;
+    # solo los de otro EA. El 10-dic 9 cierres manuales de las 04:01 bloquearon la apertura todo el dia.
+    cierres_manuales_cuentan: bool = True
     # Umbral/margen del consenso POR instrumento {símbolo: (umbral, margen)}. Solo los que lo traen en el
     # .env y solo en demo; BTCUSD nunca está aquí. Ver _consenso_por_simbolo.
     consenso_por_simbolo: dict = field(default_factory=dict)
@@ -247,6 +250,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         ciclo_seg=_i("CICLO_SEG", 0),
         consenso=_i("CONSENSO", 0) == 1,
         vigilancia_corta=_i("VIGILANCIA_CORTA", 1) == 1,
+        cierres_manuales_cuentan=_i("CIERRES_MANUALES_CUENTAN", 1) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),
         mt5_login=_i("MT5_LOGIN", 0),
         mt5_password=os.getenv("MT5_PASSWORD", ""),

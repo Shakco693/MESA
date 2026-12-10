@@ -207,7 +207,8 @@ class MT5:
         Medido sobre las 1.438 operaciones de 24 años, el PF pasa de 1,76 a 0,04 y el total de
         +74.349 USD a -93.185. Si eso está activo, abrir más operaciones solo alimenta la fuga."""
         return [o for o in self.operaciones_dia(hoy_local)
-                if o["estado"] == "cerrada" and o["cerrada_por"] not in ("mesa", "SL/TP") and not o["prueba"]]
+                if o["estado"] == "cerrada" and o["cerrada_por"] not in (("mesa", "SL/TP") if getattr(getattr(self, "s", None), "cierres_manuales_cuentan", True)
+                                                else ("mesa", "SL/TP", "manual")) and not o["prueba"]]
 
     def riesgo_abierto_usd(self) -> float:
         """Pérdida (USD) si saltan los SL de TODAS las posiciones propias. Un SL ya en ganancia cuenta 0;
