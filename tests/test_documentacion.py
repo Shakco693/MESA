@@ -127,3 +127,16 @@ def test_el_adr_0012_lleva_el_coste_medido():
     assert "182,7" in t and "459,2" in t, "falta la caída máxima medida"
     # el hallazgo que no se sabía al decidir: por debajo de 50 el umbral deja de filtrar
     assert "35, 40 y 45 dan exactamente el mismo resultado" in t
+
+
+def test_el_banco_de_pruebas_cubre_todos_los_instrumentos_que_se_operan():
+    """El 10-dic se estaban midiendo solo GOLD y US100Cash cuando el consenso opera en cuatro. Una
+    regla validada en la mitad del universo no está validada: el canal 150 ya enseñó que un agregado
+    puede tapar que un instrumento queda por debajo del listón."""
+    from mesa.config import load_settings
+    from research.consenso.umbral import ARCH
+    s = load_settings()
+    faltan = [x for x in s.simbolos if x not in ARCH]
+    assert not faltan, f"sin datos para medir: {faltan}"
+    for sym in s.simbolos:
+        assert (RAIZ / "data" / ARCH[sym]).exists(), f"falta el fichero de {sym}"

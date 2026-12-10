@@ -21,7 +21,9 @@ from research.instrumentos.correr import costes  # noqa: E402
 from research.oro.sim import cargar, remuestrear  # noqa: E402
 
 ARCH = {"US100Cash": "us100cash_h1_multi.csv", "GOLD": "gold_h1_multi.csv", "EURUSD": "eurusd_h1_multi.csv",
-        "BTCUSD": "btcusd_h1_multi.csv"}
+        "BTCUSD": "btcusd_h1_multi.csv", "ETHUSD": "ethusd_h1_multi.csv"}
+# ETHUSD se añadió el 10-dic-2026: el consenso lo opera desde que se bajó el suelo (ADR-0012) y se
+# estaban midiendo solo dos de los cuatro instrumentos. 10,1 años descargados del bróker.
 
 
 def senales(h1: pd.DataFrame, desde: int) -> pd.DataFrame:
