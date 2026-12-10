@@ -101,10 +101,20 @@ for sym, canal in esperado.items():
         aviso(f"{sym}: percentil {pct} % por debajo del listón de 95", "ventaja probable, no inequívoca")
     else:
         ok(True, f"{sym}: percentil ≥95", f"{pct} %")
-# PA se apagó el 9-dic: 20 de 20 ventas con Bitcoin subiendo, t -12,53 (ADR-0006)
-ok(pa.despliegue()["estado"] not in pa.ESTADOS_OPERA, "PA apagada (ADR-0006)",
-   pa.despliegue()["estado"])
-ok(not consenso_opera, "CONSENSO cortado (ADR-0007)", dc["estado"])
+# PA y CONSENSO van cambiando de estado por decisión del usuario (ADR-0006/0011/0012). La auditoría
+# NO fija cuál debe ser: informa del que hay y avisa si opera algo sin ventaja demostrada. Fijarlo
+# hizo que esta comprobación se quedara obsoleta tres veces en dos días.
+e_pa = pa.despliegue()["estado"]
+if e_pa in pa.ESTADOS_OPERA:
+    aviso("PA opera (grado D)", f"{e_pa} · PF 0,67 · t -12,53 sobre 5.221 ops · ADR-0011")
+else:
+    ok(True, "PA no opera", e_pa)
+if consenso_opera:
+    from mesa import consenso as _c
+    aviso("CONSENSO opera (grado D)",
+          f"{dc['estado']} · umbral {s.umbral_consenso('GOLD')} · SL {_c.SL_ATR}/TP {_c.TP_ATR} ATR · ADR-0012/0015")
+else:
+    ok(True, "CONSENSO no opera", dc["estado"])
 
 # ---------------------------------------------------------------- 6. filtros
 titulo("6 · FILTROS DE RIESGO")
