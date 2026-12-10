@@ -37,7 +37,17 @@ SISTEMA = (
 
 
 def decidir(prop: Propuesta, noticias: InformeNoticias, sent: InformeSentimiento, spread_usd: float,
-            settings=None, max_spread: float | None = None, simbolo: str = "BTCUSD") -> Decision:
+            settings=None, max_spread: float | None = None, simbolo: str = "BTCUSD",
+            sentimiento_ya_votado: bool = False) -> Decision:
+    """`sentimiento_ya_votado`: la propuesta viene del CONSENSO, donde el agente Sentimiento YA emitió
+    su voto con el mismo F&G y el mismo funding. Aplicarle encima `ajuste_confianza` contaría el dato
+    dos veces y, peor, de forma asimétrica: en el consenso puede sumar o restar, aquí solo resta.
+
+    Pasó el 9-dic con ETHUSD. El consenso daba VENTA con 35 a favor y 10 en contra —esos 10 eran
+    justamente el voto contrario del Sentimiento por F&G 5 (miedo extremo)— y el Jefe volvía a restar
+    10 por lo mismo, dejando la confianza en 25. El portero exige el umbral del instrumento, 35, así
+    que la señal nunca podía ejecutarse: con el descuento aplicado, una propuesta que empata con su
+    umbral está condenada de antemano."""
     # El Escéptico vuelve a mirar con la información de noticias (veto duro por alto impacto).
     if prop.accion != "ESPERAR" and noticias.alto_impacto:
         tope = max_spread if max_spread is not None else (settings.max_spread_usd if settings else 80.0)
@@ -48,7 +58,10 @@ def decidir(prop: Propuesta, noticias: InformeNoticias, sent: InformeSentimiento
                         "; ".join(prop.motivos)[:300], list(prop.vetos))
 
     lado = 1 if prop.accion == "COMPRA" else -1
-    pen, mot_s = ajuste_confianza(lado, sent.fng, sent.funding)
+    if sentimiento_ya_votado:
+        pen, mot_s = 0, ["sentimiento ya contado en el voto del consenso: no se descuenta dos veces"]
+    else:
+        pen, mot_s = ajuste_confianza(lado, sent.fng, sent.funding)
     conf_det = max(0, prop.confianza + pen)
     motivos = list(prop.motivos) + mot_s
     conf, estado_llm, accion = conf_det, "off", prop.accion

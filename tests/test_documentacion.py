@@ -91,10 +91,12 @@ def test_las_guardas_coinciden_con_sus_adrs():
     from mesa.runner import limites
     lim = limites(load_settings(), None, "BTCUSD")
     assert lim.min_sl_spreads == 4.0      # ADR-0003
-    assert lim.max_cierres_ajenos == 2    # ADR-0009
+    assert lim.max_cierres_ajenos == 6    # ADR-0009, ajustado por ADR-0013
     assert "MIN_SL_SPREADS = 4" in (ADR / "0003-distancia-minima-del-sl.md").read_text(encoding="utf-8")
     assert "MAX_CIERRES_AJENOS = 2" in (
         ADR / "0009-parar-si-otro-cierra-nuestras-posiciones.md").read_text(encoding="utf-8")
+    assert "MAX_CIERRES_AJENOS=6" in (
+        ADR / "0013-tope-de-cierres-ajenos-sube-a-6.md").read_text(encoding="utf-8")
 
 
 def test_el_grado_de_gold_es_b_porque_no_llega_a_95():

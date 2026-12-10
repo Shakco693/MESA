@@ -2,6 +2,10 @@
 
 **Estado:** aceptada (8-dic-2026) · **Grado:** A
 
+> El tope concreto subió de 2 a 6 el 9-dic-2026 ([ADR-0013](0013-tope-de-cierres-ajenos-sube-a-6.md)),
+> porque `CLOSED.ex5` se detuvo a las 19:38 y el contador seguía bloqueando. Todo lo demás de aquí sigue
+> vigente, la aritmética incluida.
+
 ## Contexto
 
 En el mismo terminal XM vive el EA `BOT_Cierre_Positivo` (`CLOSED.ex5`), con `InpMagicFiltro = -1`
@@ -47,4 +51,5 @@ adjunto a ningún gráfico.
 
 ## Cómo se revierte
 
-`MAX_CIERRES_AJENOS=0` en el `.env`.
+`MAX_CIERRES_AJENOS=0` en el `.env`. El valor desplegado hoy es **6** ([ADR-0013](0013-tope-de-cierres-ajenos-sube-a-6.md));
+el 2 sigue siendo el valor por omisión del código.

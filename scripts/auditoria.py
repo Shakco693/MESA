@@ -112,7 +112,7 @@ from mesa.risk import Contexto, puede_operar
 from mesa.runner import limites
 lim = limites(s, None, "BTCUSD")
 ok(lim.min_sl_spreads == 4.0, "SL mínimo 4 spreads", f"{lim.min_sl_spreads:g}")
-ok(lim.max_cierres_ajenos == 2, "tope de cierres ajenos", f"{lim.max_cierres_ajenos}")
+ok(lim.max_cierres_ajenos == 6, "tope de cierres ajenos", f"{lim.max_cierres_ajenos}")   # ADR-0013
 aj = mt.cierres_ajenos_hoy(dt.date.today())
 ayer = mt.cierres_ajenos_hoy(dt.date.today() - dt.timedelta(days=1))
 if len(aj) >= lim.max_cierres_ajenos:

@@ -406,7 +406,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "motivos": list(prop.motivos), "filtros": filtros, "consenso": cons_info, "origen": origen}
         # 6 Jefe (+ filtros duros y ejecución)
         with bit.rol("jefe") as b:
-            dec: Decision = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym)
+            dec: Decision = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym,
+                                    sentimiento_ya_votado=(origen == consenso.FAMILIA))
             demo = mt.es_demo()
             fila.update({
                 "cuenta_demo": demo, "precio": round(r.precio, dg), "spread_usd": round(spread, dg),

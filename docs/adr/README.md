@@ -32,7 +32,8 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0006](0006-pa-apagada.md) | PA se apaga | sustituida por 0011 | A |
 | [0007](0007-no-se-tocan-los-umbrales.md) | No se bajan los umbrales del consenso | aceptada | A |
 | [0008](0008-no-se-trocea-por-sesion.md) | No se trocea por sesión | aceptada | A |
-| [0009](0009-parar-si-otro-cierra-nuestras-posiciones.md) | Parar si otro cierra nuestras posiciones | aceptada | A |
+| [0009](0009-parar-si-otro-cierra-nuestras-posiciones.md) | Parar si otro cierra nuestras posiciones | aceptada, ajustada por 0013 | A |
 | [0010](0010-frecuencia-diaria-no-alcanzable.md) | La frecuencia diaria no es alcanzable | aceptada | D |
 | [0011](0011-pa-reactivada-sin-ep.md) | PA vuelve a operar, sin el patrón EP | aceptada | D |
 | [0012](0012-suelo-del-consenso-bajado.md) | El suelo del consenso baja a 35/15 | aceptada | D |
+| [0013](0013-tope-de-cierres-ajenos-sube-a-6.md) | El tope de cierres ajenos sube a 6 | aceptada | C |
