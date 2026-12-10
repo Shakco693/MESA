@@ -38,3 +38,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0012](0012-suelo-del-consenso-bajado.md) | El suelo del consenso baja a 35/15 | aceptada | D |
 | [0013](0013-tope-de-cierres-ajenos-sube-a-6.md) | El tope de cierres ajenos sube a 6 | aceptada | C |
 | [0014](0014-gestor-del-consenso.md) | El consenso gana gestor: break-even a 1,5 R | aceptada | D |
+| [0015](0015-geometria-del-consenso.md) | Geometría del consenso: SL 2,5 ATR y TP 4,5 ATR | aceptada | B |

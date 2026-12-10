@@ -17,7 +17,16 @@ UMBRAL = 70          # puntos a favor (de 100) para proponer = confianza mínima
 MARGEN = 45          # a favor − en contra.  cada instrumento puede traer el suyo (config: UMBRAL/MARGEN_CONSENSO_<SIMBOLO>,
                      # solo en demo y nunca en BTCUSD) y se pasa a puntuar()/proponer() en `umbral`/`margen`.
 RIESGO_PCT = 0.10
-SL_ATR, TP_ATR = 1.5, 3.0
+# Geometría corregida el 10-dic-2026 tras la auditoría de las pérdidas (ADR-0015).
+# El stop de 1,5 ATR estaba DENTRO del ruido: las ocho posiciones de Oro y Nasdaq del 10-dic se
+# cerraron por stop entre las 07:20 y las 08:37 y, ya fuera, el mercado hizo lo que la señal decía
+# (llegaron a +0,61 y +1,22 R). Ninguna alcanzó su TP, que estaba a 2 R.
+# Barrido de 16 combinaciones sobre 10 años, total y caída máxima:
+#   Oro       1,5/3,0 -> -237,5 R (caída 264,6)  ·  2,5/4,5 -> -82,9 R (caída 106,6)
+#   Nasdaq    1,5/3,0 -> -742,0 R (caída 747,0)  ·  2,5/4,5 -> -253,5 R (caída 260,2)
+# 3,0/4,5 es aún mejor, pero su R:R teórico es 1,50 y el Escéptico exige >= 1,50 ya DESCONTADO el
+# spread: se vetaría siempre. 2,5/4,5 da 1,80 y sobrevive al filtro.
+SL_ATR, TP_ATR = 2.5, 4.5
 MAX_PERSECUCION_ATR = 2.5          # tope general
 PERSECUCION_CONGELADA = {"BTCUSD": 2.5}
 

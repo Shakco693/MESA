@@ -17,10 +17,26 @@ def test_pesos_suman_100():
     assert sum(v.puntos for v in consenso.votos(R(), G(), 0.0, 50, 0.0)) == 100
 
 
-def test_consenso_claro_compra_con_sl_tp_rr2():
+def test_consenso_claro_compra_con_su_geometria():
+    """Geometría corregida el 10-dic (ADR-0015): SL 2,5 ATR y TP 4,5 ATR, R:R 1,80.
+
+    Antes era 1,5/3,0 (R:R 2,00). El stop de 1,5 ATR estaba dentro del ruido: sobre 10 años costaba
+    −237,5 R en Oro y −742,0 en Nasdaq, frente a −82,9 y −253,5 con la nueva."""
     p = consenso.proponer(R(1), G(1, 1), consenso.votos(R(1), G(1, 1), None, None, None), None)
-    assert p.accion == "COMPRA" and p.sl == 97.0 and p.tp == 106.0 and p.confianza == 80
+    assert p.accion == "COMPRA" and p.confianza == 80
+    assert p.sl == 100.0 - consenso.SL_ATR * 2.0        # ATR = 2 en el Radar de prueba
+    assert p.tp == 100.0 + consenso.TP_ATR * 2.0
+    assert p.rr == consenso.TP_ATR / consenso.SL_ATR == 1.8
     assert any("Radar" in m for m in p.motivos) and any("Gráficos" in m for m in p.motivos)
+
+
+def test_el_rr_sobrevive_al_filtro_del_esceptico():
+    """3,0/4,5 era la mejor del barrido pero su R:R teórico es 1,50 y el Escéptico exige >= 1,50 ya
+    DESCONTADO el spread: se vetaría siempre y el consenso dejaría de operar. Esta prueba impide que
+    alguien la ponga sin darse cuenta."""
+    from mesa.config import load_settings
+    rr = consenso.TP_ATR / consenso.SL_ATR
+    assert rr > load_settings().min_rr, f"R:R {rr} no deja margen sobre min_rr: se vetaría siempre"
 
 
 def test_consenso_venta():
