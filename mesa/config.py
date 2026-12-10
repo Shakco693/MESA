@@ -129,6 +129,13 @@ class Settings:
     max_perdidas_seguidas: int = 3    # cierres seguidos en pérdida hoy que cierran el grifo
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     min_sl_spreads: float = 4.0           # distancia mínima entrada→SL, en spreads: un SL pegado al spread se lo come el deslizamiento
+    # Break-even del CONSENSO: al alcanzar +N R el stop se mueve a la entrada. 0 = apagado.
+    # Pedido por el usuario el 10-dic al ver 8 posiciones pasar de +183,90 a -241,46 USD.
+    # MEDIDO sobre 10 años (research/consenso/break_even.py): TODOS los niveles empeoran, y el daño
+    # decrece al subir el umbral. Oro, frente a -237,5 R sin break-even:
+    #   +0,3 R -> -1.414,6 R   +0,5 -> -1.132,4   +0,8 -> -785,3   +1,0 -> -637,7   +1,5 -> -455,8
+    # Por eso el valor por defecto es 1,5: el menos dañino de los medidos. Ver ADR-0014.
+    be_consenso_r: float = 1.5
     max_cierres_ajenos: int = 2           # si otro sistema cierra tantas posiciones nuestras en un día, se deja de abrir
     stop_diario_pct: float = 0.75     # GLOBAL (todos los instrumentos): pérdida diaria máxima, % del balance al inicio del día
     espera_consenso_horas: float = 4.0    # horas entre entradas de CONSENSO del mismo instrumento (0 = sin espera)
@@ -236,6 +243,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_perdidas_seguidas=_i("MAX_PERDIDAS_SEGUIDAS", SIN_LIMITE if demo else 3),
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
         min_sl_spreads=_f("MIN_SL_SPREADS", 4.0),
+        be_consenso_r=_f("BE_CONSENSO_R", 1.5),
         max_cierres_ajenos=_i("MAX_CIERRES_AJENOS", 2),
         stop_diario_pct=_f("STOP_DIARIO_PCT", float(SIN_LIMITE) if demo else 0.75),
         espera_consenso_horas=_f("ESPERA_CONSENSO_HORAS", 0.0 if demo else 4.0),

@@ -314,6 +314,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     except Exception as e:
                         log.warning("PA gestión falló: %s", e)
                 prop, origen, gatillo = _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simulacro)
+            if not simulacro:
+                try:
+                    gestionar_consenso(s, mt)
+                except Exception as e:
+                    log.warning("CONSENSO gestión falló: %s", e)
             if not simulacro and est.d.get("don_abiertas"):
                 try:
                     gestionar_don(s, mt, est, ahora)
@@ -806,6 +811,39 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
     fila["pa"] = mot
     log.info("Ciclo PA BTCUSD: %s", mot)
     return prop, origen, gatillo
+
+
+def gestionar_consenso(s, mt: MT5) -> None:
+    """Posiciones del CONSENSO: break-even al alcanzar +BE_CONSENSO_R.
+
+    El consenso era la única familia SIN gestor: sus posiciones se abrían y no se tocaban hasta el SL o
+    el TP. El 10-dic las ocho abiertas llegaron a sumar +183,90 USD y acabaron en −241,46 —425,36
+    devueltos— y el usuario pidió protegerlas.
+
+    Conviene recordar lo que dice la medición, porque va en contra: sobre 10 años TODOS los niveles de
+    break-even empeoran el resultado, y además multiplican las operaciones (2.311 → 4.790 a +0,3 R)
+    porque cerrar en la entrada libera el hueco y entra otra señal enseguida. El acierto se desploma al
+    1,9 %. Por eso el valor por defecto es el menos dañino de los medidos, 1,5 R. Ver ADR-0014.
+
+    Solo SUBE el stop (nunca lo afloja) y solo toca posiciones con nuestro magic y comentario propio."""
+    be = float(getattr(s, "be_consenso_r", 1.5) or 0.0)
+    if be <= 0:
+        return
+    for x in mt.posiciones_propias_todas():
+        if not str(getattr(x, "comment", "")).startswith("mesa_consenso"):
+            continue
+        lado = 1 if x.type == mt.mt5.POSITION_TYPE_BUY else -1
+        r_px = abs(x.price_open - x.sl)
+        if r_px <= 0:
+            continue
+        ya_protegida = (x.sl - x.price_open) * lado >= 0
+        if ya_protegida or (x.price_current - x.price_open) * lado < be * r_px:
+            continue
+        try:
+            mt.para(x.symbol).modificar_sl(x, x.price_open)
+            log.info("CONSENSO: #%s %s a break-even (+%.2g R alcanzado)", x.ticket, x.symbol, be)
+        except MT5Error as e:
+            log.warning("CONSENSO: no pude mover el stop de #%s: %s", x.ticket, str(e)[:120])
 
 
 def gestionar_pa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime) -> None:
