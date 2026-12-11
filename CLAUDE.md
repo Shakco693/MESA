@@ -34,7 +34,12 @@ Que una familia abra muchas operaciones no la hace útil: PA era la más activa 
 python -m mesa servicio          # arrancar
 python scripts/auditoria.py      # auditoría completa
 python -m pytest tests -q        # pruebas
+cd oficina3d && npm run build    # recompilar la sala 3D (/oficina/) tras tocar su src/
 ```
+
+El panel está en <http://127.0.0.1:8777>: la vista principal, `/centro` para el detalle y `/oficina/`
+para la [sala 3D de los agentes](oficina3d/README.md), que se sirve ya compilada desde
+`mesa/static/oficina/` (versionada: la Mesa no necesita Node para arrancar).
 
 ## Cómo crece esta documentación
 

@@ -17,3 +17,6 @@ data/grafico.json
 data/grafico_*.json
 data/*_h1_multi.json
 data/calendario.json
+
+# dependencias de la sala 3D (oficina3d/); el BUILD sí se versiona, en mesa/static/oficina/
+node_modules/

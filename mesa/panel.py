@@ -21,7 +21,27 @@ from .bitacora import ROLES, escribir_json
 
 log = logging.getLogger("mesa.panel")
 STATIC = Path(__file__).resolve().parent / "static"
+OFICINA = STATIC / "oficina"          # vista 3D compilada (oficina3d/, `npm run build`)
 ACCIONES = ("analizar", "pausa", "reanudar")
+TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
+         ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
+         ".woff2": "font/woff2", ".ico": "image/x-icon", ".map": "application/json"}
+
+
+def _archivo_oficina(ruta: str) -> Path | None:
+    """Resuelve una ruta de /oficina/ a un archivo REAL dentro de mesa/static/oficina.
+
+    Devuelve None si el archivo no existe o si la ruta se sale de la carpeta (../), que es la única
+    forma en que este servidor podría acabar sirviendo algo que no le corresponde.
+    """
+    rel = ruta[len("/oficina/"):].split("?", 1)[0] or "index.html"
+    try:
+        destino = (OFICINA / rel).resolve()
+        destino.relative_to(OFICINA.resolve())
+    except (ValueError, OSError):
+        return None
+    return destino if destino.is_file() else None
 
 
 def _leer_json(p: Path, defecto):
@@ -104,6 +124,16 @@ def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port:
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 self._enviar(200, (STATIC / "panel.html").read_bytes(), "text/html; charset=utf-8")
+            elif self.path == "/oficina":
+                self.send_response(301)                       # con barra final, para que los assets resuelvan
+                self.send_header("Location", "/oficina/")
+                self.end_headers()
+            elif self.path.startswith("/oficina/"):
+                f = _archivo_oficina(self.path)
+                if f is None:
+                    self._json(404, {"error": "no encontrado"})
+                else:
+                    self._enviar(200, f.read_bytes(), TIPOS.get(f.suffix, "application/octet-stream"))
             elif self.path in ("/centro", "/centro/"):
                 self._enviar(200, (STATIC / "centro.html").read_bytes(), "text/html; charset=utf-8")
             elif self.path.startswith("/api/grafico"):
