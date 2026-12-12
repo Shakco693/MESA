@@ -29,13 +29,13 @@
   "cambio_9dic": "Pedido del usuario 9-dic 14:53: 'no quiero incubacion quiero que abra operaciones'. Mismo riesgo."
  },
  "CONSENSO": {
-  "estado": "EXPERIMENTAL",
+  "estado": "CORTADA",
   "familia": "CONSENSO",
-  "riesgo_pct": 0.1,
+  "riesgo_pct": 0.0,
   "nota": "modo consenso de agentes pedido por el usuario 2026-12-06; sin validación histórica; solo demo",
-  "estado_anterior": "SOLO_ANALIZA",
-  "corte": "10 operaciones con R medio -0.488 (t -3.45)",
-  "fecha_corte": "2026-12-08T14:53:21+00:00",
+  "estado_anterior": "EXPERIMENTAL",
+  "corte": "Decision del usuario el 12-dic-2026: «apaga consenso y deja don». Medido con la geometria desplegada (SL 2,5 / TP 4,5 ATR) sobre 5.723 operaciones y ~10 anios: PF 0,56, R medio -0,390, total -2.230,4 R, t -18,68. Negativo en los CUATRO instrumentos: BTCUSD PF 0,82, US100Cash 0,75, GOLD 0,90, ETHUSD 0,29 (-1.754,5 R el solo, el 79 % de la perdida). En vivo: 65 operaciones cerradas, 60 % de aciertos, -195,69 USD. Ver ADR-0017 y research/consenso/contradiccion.py.",
+  "fecha_corte": "2026-12-12",
   "estado_anterior_corte": "10 operaciones con R medio -0.488 (t -3.44)",
   "reactivado": {
    "fecha": "2026-12-09",

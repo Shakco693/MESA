@@ -40,3 +40,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0014](0014-gestor-del-consenso.md) | El consenso gana gestor: break-even a 1,5 R | aceptada | D |
 | [0015](0015-geometria-del-consenso.md) | Geometría del consenso: SL 2,5 ATR y TP 4,5 ATR | aceptada | B |
 | [0016](0016-no-se-corta-por-tiempo.md) | No se corta por tiempo | aceptada | A |
+| [0017](0017-consenso-apagado.md) | El consenso se apaga | aceptada | A |
