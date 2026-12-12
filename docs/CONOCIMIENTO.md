@@ -26,7 +26,7 @@ mide no es su criterio de entrada: es estar largo.
 Con Donchian 50 y sin filtro de régimen, el Oro salía en el **percentil 48** — indistinguible del azar.
 Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámetro.
 
-## Lo que sabemos hoy (9-dic-2026)
+## Lo que sabemos hoy (11-dic-2026)
 
 | Afirmación | Grado | Evidencia |
 |---|---|---|
@@ -40,6 +40,10 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · [ADR-0006](adr/0006-pa-apagada.md) |
 | El consenso opera con umbral 35-45 | **D** | medido: −123,5 R en Oro y −457,3 R en Nasdaq sobre 10 años, con caídas de 182,7 y 459,2 R. Por debajo de 50 el umbral deja de filtrar · [ADR-0012](adr/0012-suelo-del-consenso-bajado.md) |
 | El consenso de agentes no tiene ventaja a ningún umbral | **A** | Oro 10 años y Bitcoin 7,7, cinco umbrales cada uno · [ADR-0007](adr/0007-no-se-tocan-los-umbrales.md) |
+| El consenso pierde en los **cuatro** instrumentos con la geometría desplegada | **A** | 5.723 ops, ~10 años: PF 0,56 · R medio −0,390 · total −2.230,4 R · **t −18,68**. Por instrumento: BTCUSD 0,82 / US100Cash 0,75 / GOLD 0,90 / ETHUSD **0,29**. En vivo: 65 ops cerradas, 60 % ganan, −195,69 USD · `research/consenso/contradiccion.py` |
+| Cerrar por tiempo acota la pérdida de una operación larga | **D** | los 7 horizontes empeoran; a 19 h cuesta −936,0 R y multiplica las operaciones de 5.723 a 10.297 · [ADR-0016](adr/0016-no-se-corta-por-tiempo.md) |
+| Las operaciones de 19 h o más son anómalas | **D** | el 44 % dura eso o más; las que alcanzan objetivo tardan 26 h de mediana · [ADR-0016](adr/0016-no-se-corta-por-tiempo.md) |
+| Vetar las entradas contra una ruptura en marcha arregla el consenso | **D** | es real pero es ruido: +27,4 R sobre −2.230,4 R, y solo 2 de 69 entradas reales · `research/consenso/contradiccion.py` |
 | El lado corto no tiene ventaja | **D** | espejo exacto de DON: t +0,90 sobre 999 ops, el doble de caída |
 | Acelerar el filtro de régimen daría más operaciones | **D** | cero operaciones extra: quien rompe 200 velas ya está sobre cualquier media |
 | Restringir a la sesión de Nueva York mejoraría | **D** | es la peor sesión: +280,6 R frente a +625,6 del resto · [ADR-0008](adr/0008-no-se-trocea-por-sesion.md) |

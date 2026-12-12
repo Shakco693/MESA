@@ -20,3 +20,6 @@ data/calendario.json
 
 # dependencias de la sala 3D (oficina3d/); el BUILD sí se versiona, en mesa/static/oficina/
 node_modules/
+
+# tabla de señales del consenso precalculada (research/consenso/umbral.py::senales_cache)
+data/cache/

@@ -83,18 +83,52 @@ código trata un objeto como diccionario, el objeto tiene que serlo.
 
 ---
 
-## 6. Más acierto no es más ganancia · **1 vez**
+## 6. Más acierto no es más ganancia · **3 veces**
 
 > Cerrar media posición en +1,5 R sube el acierto del **28 % al 45,5 %** y gana **415 R menos**.
+> Cortar por tiempo a las 4 h sube el acierto del **29,4 % al 35,7 %** y pierde **2.731 R más**.
 
-**Dónde pasó:** [ADR-0005](adr/0005-no-se-protege-la-ganancia.md).
+**Dónde pasó:** [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) · el corte por tiempo, en los siete
+horizontes probados ([ADR-0016](adr/0016-no-se-corta-por-tiempo.md)) · y en vivo el 11-dic: el
+consenso lleva **65 operaciones cerradas con un 60 % de aciertos y −195,69 USD**.
 
 **Regla:** cualquier propuesta que «mejore el acierto» se mira con desconfianza. La métrica es el total
 en R, no el porcentaje de aciertos.
 
 ---
 
-## 7. Aflojar un filtro para que dispare más cuesta dinero · **4 veces**
+## 7. Proteger o acortar la ganancia sale peor · **4 veces**
+
+> Break-even, cierre parcial, el agente que recoge, y ahora el corte por tiempo. Las cuatro se midieron
+> porque sonaban razonables. Las cuatro empeoran, y el daño siempre **decrece de forma monótona** al
+> alejar el umbral: el límite de la serie es no hacerlo.
+
+**Dónde pasó:** [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) ·
+[ADR-0014](adr/0014-gestor-del-consenso.md) · [RECOGER](../research/consenso/RECOGER.md) ·
+[ADR-0016](adr/0016-no-se-corta-por-tiempo.md).
+
+**Regla:** antes de medir una quinta variante de lo mismo, releer esta entrada. El patrón ya no es una
+sospecha.
+
+---
+
+## 8. Una duración, un acierto o una racha son RESULTADOS, no palancas · **1 vez**
+
+> «Las operaciones largas son las únicas que ganan» — cierto: +0,200 R de media a 1-2 días frente a
+> −1,493 R por debajo de 4 h. Y aun así **cortar por tiempo empeora todos los horizontes**.
+
+Una operación que toca el stop en dos horas es corta **porque** perdió; no pierde por ser corta.
+Agrupar por una variable que solo se conoce al final y leerlo como una regla de decisión es el error.
+
+**Dónde pasó:** la tabla por duración del 11-dic, que invitaba a dejar correr más y habría llevado a
+la conclusión contraria si se hubiera parado ahí ([ADR-0016](adr/0016-no-se-corta-por-tiempo.md)).
+
+**Regla:** si la variable que separa a ganadoras de perdedoras solo se conoce **después**, no es un
+filtro. La prueba válida es fijar la regla de antemano y volver a simular.
+
+---
+
+## 9. Aflojar un filtro para que dispare más cuesta dinero · **4 veces**
 
 > Filtro de persecución 2,5 → 3,0: **−118,48 USD** en dos operaciones.
 
@@ -111,7 +145,7 @@ con el parámetro nuevo. Un R bruto mayor no basta: si el azar también sube, no
 
 ---
 
-## 8. Una prueba que pasa sola y falla en la suite · **1 vez**
+## 10. Una prueba que pasa sola y falla en la suite · **1 vez**
 
 > `test_limites_siguen_topados` esperaba `(1, 3, 0.75)` y veía `(0, 0, 0.0)`.
 
@@ -127,9 +161,9 @@ en la suite, el problema es **estado compartido**, no la prueba.
 
 ---
 
-## El hilo que une los ocho
+## El hilo que une los diez
 
-Los ocho son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
+Los diez son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
 contra qué se compara.
 
 - El percentil sin el R absoluto (1)
@@ -138,7 +172,9 @@ contra qué se compara.
 - La hora sin el huso (4)
 - La prueba sin el código (5)
 - El acierto sin el total (6)
-- El R bruto sin el azar (7)
-- La prueba sin su entorno (8)
+- La ganancia protegida sin lo que cuesta protegerla (7)
+- La duración sin preguntarse si se decidía de antemano (8)
+- El R bruto sin el azar (9)
+- La prueba sin su entorno (10)
 
 **La pregunta que los evita casi todos: «¿comparado con qué?».**

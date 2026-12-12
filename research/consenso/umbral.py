@@ -26,6 +26,21 @@ ARCH = {"US100Cash": "us100cash_h1_multi.csv", "GOLD": "gold_h1_multi.csv", "EUR
 # estaban midiendo solo dos de los cuatro instrumentos. 10,1 años descargados del bróker.
 
 
+def senales_cache(sym: str, h1: pd.DataFrame, desde: int) -> pd.DataFrame:
+    """`senales` guardado en disco. Recalcularlo cuesta minutos por instrumento y varios estudios
+    necesitan exactamente la misma tabla; la clave incluye el tamaño y el ultimo instante de la serie,
+    asi que si se amplia el historico el cache se invalida solo."""
+    import pickle
+    d = ROOT / "data" / "cache"
+    d.mkdir(exist_ok=True)
+    f = d / f"senales_{sym}_{len(h1)}_{h1.index[-1]:%Y%m%d%H}_{desde}.pkl"
+    if f.exists():
+        return pickle.loads(f.read_bytes())
+    t = senales(h1, desde)
+    f.write_bytes(pickle.dumps(t))
+    return t
+
+
 def senales(h1: pd.DataFrame, desde: int) -> pd.DataFrame:
     h4 = remuestrear(h1[["open", "high", "low", "close"]], "4h")
     d1 = remuestrear(h1[["open", "high", "low", "close"]], "1D")
@@ -45,8 +60,11 @@ def senales(h1: pd.DataFrame, desde: int) -> pd.DataFrame:
         vs = consenso.votos(r, g, None, None, None, sent=(0, "sin histórico"))
         comp = sum(x.puntos for x in vs if x.lado > 0)
         vent = sum(x.puntos for x in vs if x.lado < 0)
-        filas.append((i, comp, vent, r.atr, r.ext_atr))
-    return pd.DataFrame(filas, columns=["i", "comp", "vent", "atr", "ext"])
+        # `rup` y `bbx` se añadieron el 11-dic-2026 para poder medir si entrar CONTRA una ruptura
+        # en marcha cuesta dinero (research/consenso/contradiccion.py). Son columnas nuevas: quien
+        # solo use comp/vent/atr/ext sigue igual.
+        filas.append((i, comp, vent, r.atr, r.ext_atr, g.ruptura, bool(g.bb_expansion)))
+    return pd.DataFrame(filas, columns=["i", "comp", "vent", "atr", "ext", "rup", "bbx"])
 
 
 def simular(h1, sen, umbral, margen, cost):
