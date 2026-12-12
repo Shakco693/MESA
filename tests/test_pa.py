@@ -80,10 +80,15 @@ def test_tp_variante_pasa_el_esceptico_sin_relajarlo():
 
 
 def test_estados_que_operan():
+    """El despliegue de PA tiene que ser un estado conocido, y los patrones, patrones de verdad.
+
+    Esta prueba NO fija cuál es el estado: eso lo deciden los ADRs y cambia (0006 la apagó, 0011 la
+    reactivó, 0018 la volvió a apagar). Lo que sí fija es que el valor sea uno de los previstos —un
+    estado mal escrito haría que `estado in ESTADOS_OPERA` diera False y PA dejara de operar sin que
+    nadie lo hubiera decidido."""
     assert pa.ESTADOS_OPERA == ("ACTIVA", "EXPERIMENTAL")
     d = pa.despliegue()
-    # SOLO_ANALIZA desde el 9-dic: mide y no opera (ver test_don.test_pa_apagada_el_9_dic...)
-    assert d["estado"] in ("ACTIVA", "EXPERIMENTAL", "SOMBRA", "SOLO_ANALIZA")
+    assert d["estado"] in ("ACTIVA", "EXPERIMENTAL", "SOMBRA", "SOLO_ANALIZA", "CORTADA")
     assert set(d["patrones"]) <= set(pa.PATRONES)
 
 

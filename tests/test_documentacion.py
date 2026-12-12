@@ -70,14 +70,26 @@ def test_el_adr_del_canal_coincide_con_lo_desplegado():
         assert re.search(rf"{sym}.*\|\s*{canal}\s*\|", t), f"el ADR-0004 no dice canal {canal} para {sym}"
 
 
-def test_el_adr_de_pa_refleja_que_fue_reactivada():
-    """ADR-0006 la apagó el 9-dic. Ese mismo día otra sesión la reactivó por la política de «nada en
-    sombra» y el usuario pidió varias operaciones al día. El ADR no se borra: se marca sustituido y
-    se enlaza el que manda ahora."""
+def test_la_cadena_de_adrs_de_pa_lleva_al_estado_real():
+    """PA tiene tres ADRs y hay que poder seguirlos en orden hasta lo que corre hoy.
+
+    0006 la apagó el 9-dic · 0011 la reactivó ese mismo día («nada en sombra») · 0018 la volvió a
+    apagar el 12-dic, esta vez con el mecanismo del fallo medido. Ningún ADR se borra: cada uno
+    enlaza al que lo sustituye, y el último tiene que coincidir con el despliegue."""
     from mesa import estrategia_pa as pa
-    t = (ADR / "0006-pa-apagada.md").read_text(encoding="utf-8")
-    assert "0011" in t, "ADR-0006 tiene que enlazar al que lo sustituye"
-    assert pa.despliegue()["estado"] in pa.ESTADOS_OPERA
+    t6 = (ADR / "0006-pa-apagada.md").read_text(encoding="utf-8")
+    assert "0011" in t6, "ADR-0006 tiene que enlazar al que lo sustituye"
+    t18 = (ADR / "0018-pa-apagada-por-entrada-tardia.md").read_text(encoding="utf-8")
+    assert "0011" in t18, "ADR-0018 tiene que decir de qué estado viene"
+    assert pa.despliegue()["estado"] not in pa.ESTADOS_OPERA, "ADR-0018 la apaga: el despliegue no lo refleja"
+
+
+def test_apagar_una_familia_no_deja_la_mesa_sin_ninguna():
+    """Con el consenso (0017) y PA (0018) cortados, DON tiene que seguir operando los cuatro."""
+    from mesa import estrategia_don as don
+    d = don.despliegue()
+    assert d["estado"] in don.ESTADOS_OPERA
+    assert set(d["simbolos"]) == {"BTCUSD", "GOLD", "US100Cash", "ETHUSD"}
 
 
 def test_don_sigue_activa_como_dice_el_adr_0001():

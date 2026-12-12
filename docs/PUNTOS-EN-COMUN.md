@@ -128,7 +128,24 @@ filtro. La prueba válida es fijar la regla de antemano y volver a simular.
 
 ---
 
-## 9. Aflojar un filtro para que dispare más cuesta dinero · **4 veces**
+## 9. Encontrar el mecanismo de un fallo no crea una ventaja · **2 veces**
+
+> El consenso entraba contra rupturas en marcha: real, medido, **+27,4 R sobre −2.230,4 R**.
+> PA entra 1,19 ATR tarde de mediana: real, medido, y ponerle tope la deja en **PF 0,61**.
+
+Las dos veces el defecto era cierto, el mecanismo quedó explicado con precisión y el arreglo mejoraba
+el número. Y las dos veces la familia seguía sin ventaja, porque **el defecto no era la causa de la
+pérdida: era un detalle dentro de una pérdida mucho mayor**.
+
+**Dónde pasó:** [ADR-0017](adr/0017-consenso-apagado.md) · [ADR-0018](adr/0018-pa-apagada-por-entrada-tardia.md).
+
+**Regla:** antes de corregir un defecto de entrada, medir **cuánto vale el arreglo frente al total de
+la familia**. Si el arreglo está dos órdenes de magnitud por debajo de la pérdida, lo que sobra no es
+el defecto: es la estrategia.
+
+---
+
+## 10. Aflojar un filtro para que dispare más cuesta dinero · **4 veces**
 
 > Filtro de persecución 2,5 → 3,0: **−118,48 USD** en dos operaciones.
 
@@ -145,7 +162,7 @@ con el parámetro nuevo. Un R bruto mayor no basta: si el azar también sube, no
 
 ---
 
-## 10. Una prueba que pasa sola y falla en la suite · **1 vez**
+## 11. Una prueba que pasa sola y falla en la suite · **1 vez**
 
 > `test_limites_siguen_topados` esperaba `(1, 3, 0.75)` y veía `(0, 0, 0.0)`.
 
@@ -161,9 +178,9 @@ en la suite, el problema es **estado compartido**, no la prueba.
 
 ---
 
-## El hilo que une los diez
+## El hilo que une los once
 
-Los diez son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
+Los once son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
 contra qué se compara.
 
 - El percentil sin el R absoluto (1)
@@ -174,7 +191,8 @@ contra qué se compara.
 - El acierto sin el total (6)
 - La ganancia protegida sin lo que cuesta protegerla (7)
 - La duración sin preguntarse si se decidía de antemano (8)
-- El R bruto sin el azar (9)
-- La prueba sin su entorno (10)
+- El arreglo sin el tamaño de lo que arregla (9)
+- El R bruto sin el azar (10)
+- La prueba sin su entorno (11)
 
 **La pregunta que los evita casi todos: «¿comparado con qué?».**

@@ -16,8 +16,9 @@ familias de estrategia proponen y una capa de riesgo decide. Todo en español.
 ## Lo esencial
 
 - **Solo opera DON** (ruptura Donchian + régimen EMA200, solo compras, trailing ATR), al **0,10 %** por
-  operación. PA apagada, consenso **apagado el 12-dic** tras medirlo: PF 0,56 y t −18,68 sobre 5.723
-  operaciones, negativo en los cuatro instrumentos ([ADR-0017](docs/adr/0017-consenso-apagado.md)).
+  operación. Las otras dos se apagaron el 12-dic después de medirlas: el consenso con PF 0,56 y
+  t −18,68 sobre 5.723 operaciones ([ADR-0017](docs/adr/0017-consenso-apagado.md)) y PA con PF 0,67 y
+  t −12,53, que además entra tarde por construcción ([ADR-0018](docs/adr/0018-pa-apagada-por-entrada-tardia.md)).
 - Canal **150** en US100Cash y ETHUSD, **200** en GOLD y BTCUSD.
 - **Nada se despliega por debajo del grado B.** Nada se afloja sin remedir contra el azar.
 - La cuenta la comparten otros sistemas. El magic de la Mesa es **7700000** y solo ese.

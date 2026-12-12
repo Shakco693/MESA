@@ -37,7 +37,9 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | La diversificación entre los cuatro reduce la caída | **A** | 108,8 R de caídas sueltas → 39,7 R juntas · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
 | Un SL a menos de 4 spreads se lo come el deslizamiento | **A** | medido en las salidas reales + 3 hipótesis de coste · [ADR-0003](adr/0003-distancia-minima-del-sl.md) |
 | Proteger la ganancia (stop a entrada o cierre parcial) empeora | **A** | 14 variantes, todas negativas, sobre 1.438 ops · [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) |
-| La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · [ADR-0006](adr/0006-pa-apagada.md) |
+| La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · apagada el 12-dic ([ADR-0018](adr/0018-pa-apagada-por-entrada-tardia.md)) · [ADR-0006](adr/0006-pa-apagada.md) |
+| PA entra tarde **por construcción**: el stop se ancla al extremo barrido y la entrada flota | **A** | 1.376 entradas: tardanza mediana 1,19 ATR, p90 2,12; solo el tramo ≤0,50 ATR no pierde · [ADR-0018](adr/0018-pa-apagada-por-entrada-tardia.md) |
+| Poner tope a la tardanza de PA la vuelve rentable | **D** | ahorra 121,9 R al año y la deja en PF 0,61 y t −3,15: sigue perdiendo · `research/pa/tardanza.py` |
 | El consenso opera con umbral 35-45 | **D** | medido: −123,5 R en Oro y −457,3 R en Nasdaq sobre 10 años, con caídas de 182,7 y 459,2 R. Por debajo de 50 el umbral deja de filtrar · [ADR-0012](adr/0012-suelo-del-consenso-bajado.md) |
 | El consenso de agentes no tiene ventaja a ningún umbral | **A** | Oro 10 años y Bitcoin 7,7, cinco umbrales cada uno · [ADR-0007](adr/0007-no-se-tocan-los-umbrales.md) |
 | El consenso pierde en los **cuatro** instrumentos con la geometría desplegada | **A** | apagado el 12-dic ([ADR-0017](adr/0017-consenso-apagado.md)) · 5.723 ops, ~10 años: PF 0,56 · R medio −0,390 · total −2.230,4 R · **t −18,68**. Por instrumento: BTCUSD 0,82 / US100Cash 0,75 / GOLD 0,90 / ETHUSD **0,29**. En vivo: 65 ops cerradas, 60 % ganan, −195,69 USD · `research/consenso/contradiccion.py` |
