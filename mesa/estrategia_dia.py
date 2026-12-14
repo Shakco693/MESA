@@ -37,7 +37,9 @@ import pandas as pd
 ESTADOS_OPERA = ("ACTIVA", "EXPERIMENTAL")
 FAMILIA = "DIA"
 DESPLIEGUE = Path(__file__).resolve().parent.parent / "research" / "familias" / "despliegue.json"
-VELAS_H1 = 2400           # ~100 días: 50 de la EMA lenta + 20 del canal + margen para huecos
+VELAS_H1 = 3600           # ~150 días. La EMA50 DIARIA necesita margen para converger: con 100
+                          # días el valor inicial todavía pesa un 0,25 %, con 150 baja a 0,03 %.
+                          # El ciclo solo trae 900 velas (le bastan a DON), así que DIA pide las suyas.
 
 
 @dataclass(frozen=True)

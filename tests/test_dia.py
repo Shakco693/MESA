@@ -139,3 +139,29 @@ def test_la_evidencia_del_despliegue_coincide_con_lo_medido():
     assert e["t"] >= 2.0 and e["percentil_azar"] >= 95
     assert e["solape_con_don"]["ops_que_nacen_dentro_de_don_pct"] < 50
     assert dia.despliegue()["evidencia"]["GOLD_no_opera"]["walk_forward"].startswith("6 de 9")
+
+
+# ------------------------------------------------------------------ 5 · las velas que recibe
+def test_el_ciclo_le_da_a_dia_las_velas_que_necesita():
+    """DIA necesita ~1.800 velas H1 y el ciclo solo trae 900: las suficientes para DON (419).
+
+    Pasó el 13-dic-2026: DIA quedó enganchada y respondía «faltan velas H1 (900 de ~1800)» en cada
+    ciclo. Nunca habría disparado, y el motivo parecía un mensaje normal de «todavía no».
+    La solución fue que DIA pida las suyas; esta prueba fija que VELAS_H1 cubre lo que `evaluar`
+    exige, sea cual sea el parámetro que se despliegue.
+    """
+    from mesa.strategy import VENTANA
+    p = dia.params_desplegados("BTCUSD")
+    necesita = (p.ema_lenta + p.canal_dias + 5) * 24
+    assert dia.VELAS_H1 >= necesita, (
+        f"VELAS_H1={dia.VELAS_H1} no cubre las {necesita} que pide evaluar() con los parámetros "
+        f"desplegados (EMA{p.ema_lenta} + canal {p.canal_dias} días)")
+    assert VENTANA["H1"] < necesita, (
+        "si el ciclo ya trajera suficientes, sobra que DIA pida las suyas: simplifícalo")
+
+
+def test_dia_dispara_con_las_velas_que_pide():
+    """Con VELAS_H1 velas de una tendencia limpia tiene que haber señal, no «faltan velas»."""
+    h1 = _h1(dias=dia.VELAS_H1 // 24, paso=5.0)
+    sig, mot = dia.evaluar(h1, dia.params_desplegados("BTCUSD"))
+    assert sig is not None, f"con {len(h1)} velas seguía sin poder evaluar: {mot}"

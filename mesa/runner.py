@@ -331,7 +331,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     gestionar_dia(s, mt, est, ahora)
                 except Exception as e:
                     log.warning("DIA gestión falló: %s", e)
-            prop, origen, gatillo = _dia_en_esceptico(s, mt, est, h1, prop, origen, gatillo, fila, simulacro)
+            prop, origen, gatillo = _dia_en_esceptico(s, mt, est, prop, origen, gatillo, fila, simulacro)
             try:
                 prop, origen, gatillo = _lh_en_ciclo(s, mt, est, fila, ahora, sym, prop, origen, gatillo, simulacro)
             except Exception as e:
@@ -731,7 +731,7 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     est["don_abiertas"] = abiertas
 
 
-def _dia_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: dict, simulacro=False):
+def _dia_en_esceptico(s, mt: MT5, est: Estado, prop, origen, gatillo, fila: dict, simulacro=False):
     """Familia DIA: tendencia en velas diarias, los DOS lados. DON tiene prioridad si ya dio señal.
 
     OJO con el nombre: el ciclo usa `dia` como variable local (mt.resumen_dia), asi que el modulo se
@@ -745,7 +745,10 @@ def _dia_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
     p = diaria.params_desplegados(mt.symbol)
     usadas = set(est.d.get("dia_usadas", []))
     try:
-        sig, mot = diaria.evaluar(h1, p, usadas)
+        # El ciclo trae VENTANA["H1"] = 900 velas, suficientes para DON (419) y cortas para DIA, que
+        # necesita ~1.800 para la EMA50 DIARIA mas el canal de 20 dias. Con las 900 del ciclo nunca
+        # habria disparado y el motivo «faltan velas» habria pasado por normal. Pide las suyas.
+        sig, mot = diaria.evaluar(mt.velas("H1", diaria.VELAS_H1), p, usadas)
     except Exception as e:                                   # DIA nunca tumba el ciclo
         fila["dia"] = f"error: {str(e)[:70]}"
         log.warning("DIA %s falló: %s", mt.symbol, str(e)[:160])
