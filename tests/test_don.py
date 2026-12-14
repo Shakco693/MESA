@@ -452,16 +452,28 @@ def test_un_instrumento_sin_ajuste_usa_el_global():
 
 
 def test_la_evidencia_viene_de_una_medicion_no_de_una_herencia():
-    """El 9-dic se descubrió que BTCUSD y GOLD llevaban guardado un 100 % heredado de ejecuciones
-    viejas; remedidos dan 95,8 y 91,9. GOLD no llega a 95 en NINGÚN canal (91,0 a 150 · 91,9 a 200):
-    su ventaja sobre estar largo en tendencia es probable (t +2,89 sobre 403 ops) pero no inequívoca."""
+    """Ningún percentil del despliegue puede ser un número heredado: tiene que llevar su fecha.
+
+    El 9-dic se descubrió que BTCUSD y GOLD guardaban un 100 % heredado de ejecuciones viejas;
+    remedidos daban 95,8 y 91,9. Esa corrección se conserva como registro histórico.
+
+    GOLD cambió el 14-dic: al medir su régimen en días en vez de en horas pasó de 93,0 % a 96,2 % y
+    cruzó el listón por primera vez. Por eso la prueba ya NO fija el valor de GOLD —eso volvería a
+    congelar un número—, sino la regla: cada percentil viene fechado y el de GOLD corresponde a la
+    configuración que de verdad está desplegada."""
     d = don.despliegue()
-    # REMEDIDO el 9-dic: los percentiles de canal 200 venían heredados e inflados (100 -> 95,8 y 91,9)
-    c = d["correccion_percentiles"]
+    c = d["correccion_percentiles"]                  # el registro del 9-dic no se borra
     assert c["antes"]["GOLD"] == 100 and c["despues"]["GOLD"] < 95
     assert c["antes"]["BTCUSD"] == 100 and c["despues"]["BTCUSD"] < 100
-    for sym, v in c["despues"].items():
-        assert d["evidencia"][sym]["percentil_azar"] == v     # el despliegue dice lo medido
+    for sym, ev in d["evidencia"].items():
+        if not isinstance(ev, dict) or "percentil_azar" not in ev:
+            continue
+        assert (ev.get("percentil_medido") or {}).get("fecha"), f"{sym}: percentil sin fechar"
+    # GOLD usa el régimen diario, y su percentil tiene que ser el medido CON él
+    assert don.params_desplegados("GOLD").regimen_dias == 200
+    g = d["evidencia"]["GOLD"]
+    assert g["percentil_azar"] == d["regimen_diario_en_oro"]["despues_EMA200_diaria"]["percentil_azar"]
+    assert g["n"] == d["regimen_diario_en_oro"]["despues_EMA200_diaria"]["n"]
 
 
 def test_el_ciclo_pide_los_params_del_instrumento():

@@ -38,20 +38,21 @@
    }
   },
   "GOLD": {
-   "n": 398,
-   "pf": 1.71,
-   "acierto": 26.1,
-   "r_medio": 0.532,
-   "dd_r": 36.4,
+   "n": 304,
+   "pf": 1.81,
+   "acierto": 26.0,
+   "r_medio": 0.59,
+   "dd_r": 27.1,
    "racha": 14,
-   "t": 2.89,
-   "percentil_azar": 91.9,
+   "t": 2.78,
+   "percentil_azar": 96.2,
    "canal": 200,
    "percentil_medido": {
-    "fecha": "2026-12-09",
-    "semillas": 3,
+    "fecha": "2026-12-14",
+    "semillas": 1,
     "carteras": 400,
-    "metodo": "research/montecarlo/base.py con el canal desplegado"
+    "metodo": "scripts/auditoria.py (entradas al azar en el MISMO régimen, tantas como operaciones reales)",
+    "nota": "Con el régimen diario. Antes, con la EMA200 sobre H1: 93,0 % medido hoy y 91,9 % guardado el 9-dic."
    }
   },
   "US100Cash": {
@@ -408,7 +409,8 @@
  },
  "params_por_simbolo": {
   "GOLD": {
-   "donchian_n": 200
+   "donchian_n": 200,
+   "regimen_dias": 200
   },
   "BTCUSD": {
    "donchian_n": 200
@@ -472,5 +474,62 @@
    "ETHUSD": 99.4
   },
   "consecuencia": "GOLD no alcanza 95 en ningun canal. La decision de dejarlo en 200 sigue siendo la mejor de las dos (91,9 frente a 91,0) pero por un margen mucho menor del que se dijo. Se mantiene operando por su t +2,89, y queda marcado."
+ },
+ "regimen_diario_en_oro": {
+  "fecha": "2026-12-14",
+  "que_cambia": "Solo en GOLD: el regimen deja de medirse con una EMA200 sobre velas H1 y pasa a medirse con una EMA200 sobre velas DIARIAS. El canal (200) y toda la gestion son identicos.",
+  "por_que": "La EMA200 sobre H1 son ocho dias de mercado. El Oro se mueve por ciclos de anios —2012-2018 fue un lateral de seis— y a esa escala ocho dias no es el regimen, es ruido reciente. Era la explicacion natural de que Oro fuera el unico instrumento que nunca alcanzo el liston del 95 % contra el azar.",
+  "medido_sobre": "25,5 anios de XAUUSD H1, spread real descontado, con la implementacion de percentil de scripts/auditoria.py (tantas entradas al azar como operaciones reales, dentro del regimen de cada una, 400 carteras)",
+  "antes_EMA200_H1": {
+   "n": 403,
+   "pf": 1.7,
+   "r_medio": 0.525,
+   "total_r": 211.7,
+   "dd_r": 36.4,
+   "r_por_caida": 5.81,
+   "t": 2.89,
+   "percentil_azar": 93.0,
+   "walk_forward": "9 de 9"
+  },
+  "despues_EMA200_diaria": {
+   "n": 304,
+   "pf": 1.81,
+   "r_medio": 0.59,
+   "total_r": 179.3,
+   "dd_r": 27.1,
+   "r_por_caida": 6.62,
+   "t": 2.78,
+   "percentil_azar": 96.2,
+   "walk_forward": "8 de 9"
+  },
+  "lo_que_se_gana": "Cruza por primera vez el liston de 95 contra el azar (93,0 -> 96,2). La caida baja un 26 % (36,4 -> 27,1 R) y el R por unidad de caida sube un 14 % (5,81 -> 6,62). PF 1,70 -> 1,81.",
+  "lo_que_cuesta": "99 operaciones menos en 25 anios (403 -> 304), 32,4 R menos de total, y el walk-forward baja de 9 de 9 a 8 de 9: el bloque 2013-2015 pasa de +0 a -9 R. Se acepta porque el percentil es la medida que separa una ventaja de la deriva del mercado, y era justo la que Oro no pasaba.",
+  "replica_sin_reajustar": {
+   "XAUEUR": {
+    "t": 3.06,
+    "pf": 1.99,
+    "n": 242,
+    "nota": "el MISMO metal en otra divisa: la replica mas fuerte de las cinco candidatas"
+   },
+   "PALL-MAR27": {
+    "t": 2.54,
+    "pf": 1.82,
+    "n": 206
+   },
+   "PLAT-JAN27": {
+    "t": 1.63,
+    "pf": 1.48,
+    "n": 179
+   },
+   "SILVER": {
+    "t": 1.48,
+    "pf": 1.39,
+    "n": 256
+   }
+  },
+  "meseta": "25 de 25 celdas positivas (media del regimen 50-250 dias x canal 50-250 velas H1)",
+  "benjamini_hochberg": "Sobrevive con q=0,10 sobre 28 pruebas acumuladas en Oro (15 del 14-dic mas 13 del 13-dic). El contador no se reinicia entre sesiones.",
+  "descartadas_en_el_camino": "G1 momento de 6/9/12 meses (t +0,95 el mejor), G2 filtro de eficiencia de Kaufman (t +1,40), G3 retroceso en tendencia (t +3,08 en Oro y NO replica: XAUEUR +0,48, Platino -1,57). El retroceso era el mejor resultado suelto y estaba ajustado al Oro: es la segunda vez que esa familia promete y se cae en la replica.",
+  "protocolo": "research/familias/ORO.md"
  }
 }

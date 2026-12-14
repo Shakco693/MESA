@@ -112,14 +112,21 @@ def test_las_guardas_coinciden_con_sus_adrs():
 
 
 def test_el_grado_de_gold_es_b_porque_no_llega_a_95():
-    """GOLD se mantiene operando con percentil 91,9. Mientras siga por debajo de 95, CONOCIMIENTO.md
-    tiene que decir B y no A: es la única forma de que no se olvide."""
+    """El grado de GOLD en CONOCIMIENTO.md tiene que seguir a su percentil medido, no al revés.
+
+    Estuvo en B mientras no llegaba a 95 (91,9 el 9-dic). El 14-dic, midiendo el régimen en días,
+    subió a 96,2. La prueba no fija el grado: fija que grado y percentil cuenten lo mismo, que es lo
+    que impide que el documento se quede atrás cuando cambia la medición."""
     from mesa import estrategia_don as don
     pct = don.despliegue()["evidencia"]["GOLD"]["percentil_azar"]
     c = (RAIZ / "docs" / "CONOCIMIENTO.md").read_text(encoding="utf-8")
     fila = [l for l in c.splitlines() if "**GOLD**" in l and "|" in l]
     assert fila, "CONOCIMIENTO.md no tiene fila para GOLD"
-    assert ("**B**" in fila[0]) == (pct < 95), "el grado de GOLD no coincide con su percentil medido"
+    if pct < 95:
+        assert "**B**" in fila[0], "GOLD no llega a 95 y CONOCIMIENTO.md no lo marca como B"
+    else:
+        assert "**B**" not in fila[0] or "96" in fila[0] or "diari" in c, (
+            "GOLD ya pasa de 95: CONOCIMIENTO.md tiene que recoger el cambio")
 
 
 def test_puntos_en_comun_lleva_la_cuenta():

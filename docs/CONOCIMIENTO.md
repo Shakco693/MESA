@@ -26,13 +26,17 @@ mide no es su criterio de entrada: es estar largo.
 Con Donchian 50 y sin filtro de régimen, el Oro salía en el **percentil 48** — indistinguible del azar.
 Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámetro.
 
-## Lo que sabemos hoy (13-dic-2026)
+## Lo que sabemos hoy (14-dic-2026)
 
 | Afirmación | Grado | Evidencia |
 |---|---|---|
 | La ruptura Donchian con filtro de régimen, solo compras y trailing ATR tiene ventaja | **A** | 1.525 ops · 24 años · walk-forward 6/6 épocas · t +5,98 en cartera · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
 | ETHUSD y US100Cash mantienen esa ventaja con canal 150 | **A** | percentil 98-99 remedido · [ADR-0004](adr/0004-canal-por-instrumento.md) |
 | BTCUSD la mantiene con canal 200 | **B** | percentil 95,8 (al filo) · [ADR-0004](adr/0004-canal-por-instrumento.md) |
+| El régimen de Oro se mide en DÍAS, no en horas | **B** | la EMA200 sobre H1 son 8 días de mercado; medido en días el percentil contra el azar sube de 93,0 % a **96,2 %** —cruza el listón por primera vez— y la caída baja de 36,4 a 27,1 R. Replica en XAUEUR (t +3,06) y PALL (+2,54) · [ORO](../research/familias/ORO.md) |
+| El momento de 6/9/12 meses funciona en Oro | **D** | t +0,95 el mejor; con 12 meses pierde (−0,21) |
+| El filtro de eficiencia de Kaufman arregla las falsas rupturas de Oro | **D** | t +1,40 el mejor de cuatro variantes |
+| El retroceso en tendencia sirve para Oro | **D** | t +3,08 en Oro y **no replica**: XAUEUR +0,48, Platino −1,57. Ajustado al instrumento |
 | **GOLD** la mantiene | **B** | t +2,89 y PF 1,70 sobre 403 ops, pero percentil **91,9** — no llega a 95 en ningún canal · [ADR-0004](adr/0004-canal-por-instrumento.md) |
 | La diversificación entre los cuatro reduce la caída | **A** | 108,8 R de caídas sueltas → 39,7 R juntas · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
 | Un SL a menos de 4 spreads se lo come el deslizamiento | **A** | medido en las salidas reales + 3 hipótesis de coste · [ADR-0003](adr/0003-distancia-minima-del-sl.md) |

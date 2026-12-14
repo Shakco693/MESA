@@ -679,7 +679,11 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
     p = don.params_desplegados(mt.symbol)
     usadas = set(est.d.get("don_usadas", []))
     try:
-        sig, mot = don.evaluar(h1, p, usadas)
+        # Oro mide el régimen en DÍAS (params_por_simbolo), así que necesita velas D1. El ciclo ya
+        # las trae; se piden aparte solo si hacen falta más de las que trae, para no encarecer a los
+        # instrumentos que no lo usan.
+        d1 = mt.velas("D1", max(p.regimen_dias + 60, VENTANA["D1"])) if p.regimen_dias else None
+        sig, mot = don.evaluar(h1, p, usadas, d1)
     except Exception as e:                                   # DON nunca tumba el ciclo
         fila["don"] = f"error: {str(e)[:70]}"
         log.warning("DON %s falló: %s", mt.symbol, str(e)[:160])

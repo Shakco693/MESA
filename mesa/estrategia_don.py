@@ -39,7 +39,10 @@ VELAS_H1 = 1200           # 200 del canal + 200 de la EMA + margen
 @dataclass(frozen=True)
 class ParamsDON:
     donchian_n: int = 150       # el máximo que hay que romper (8-dic: era 200, ver canal_150 del despliegue)
-    ema_regimen: int = 200      # solo se compra por encima de esta EMA
+    ema_regimen: int = 200      # solo se compra por encima de esta EMA (sobre velas H1)
+    regimen_dias: int = 0       # >0: el régimen lo decide una EMA de ESTE nº de velas DIARIAS.
+                                # 0 = comportamiento de siempre (EMA200 sobre H1 ≈ 8 días de mercado).
+                                # En Oro, 200 días. Ver `evaluar` y research/familias/ORO.md.
     atr_n: int = 14
     sl_atr: float = 1.5         # stop inicial
     trail_atr: float = 6.0      # el stop sigue al máximo a esta distancia (ATR de la entrada)
@@ -93,10 +96,14 @@ def atr(h1: pd.DataFrame, n: int) -> float:
     return v if v == v and v > 0 else 0.0
 
 
-def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None) -> tuple[SenalDON | None, str]:
+def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None,
+            d1: pd.DataFrame | None = None) -> tuple[SenalDON | None, str]:
     """Mira la ÚLTIMA vela H1 cerrada. Devuelve (señal lista para entrar, motivo) o (None, motivo).
 
-    Mismo código en la investigación y en vivo: lo único que cambia es de dónde vienen las velas."""
+    Mismo código en la investigación y en vivo: lo único que cambia es de dónde vienen las velas.
+
+    `d1` solo hace falta si el instrumento usa `regimen_dias` (hoy, Oro). Se pasan velas DIARIAS
+    CERRADAS: el régimen se decide con el último día completo, nunca con el que está en curso."""
     usadas = usadas or set()
     falta = p.donchian_n + p.ema_regimen + p.atr_n + 5
     if len(h1) < falta:
@@ -105,10 +112,26 @@ def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None) -> tuple[
     t = h1.index[-1]
     if str(t) in usadas:
         return None, f"la vela H1 de {t:%d-%b %H:%M} ya se evaluó"
-    ema = float(c.ewm(span=p.ema_regimen, adjust=False).mean().iloc[-1])
     cierre = float(c.iloc[-1])
-    if cierre <= ema:
-        return None, f"régimen bajista: cierre {cierre:,.5g} ≤ EMA{p.ema_regimen} {ema:,.5g}"
+    if p.regimen_dias:
+        # El régimen medido en DÍAS, no en horas. La EMA200 sobre H1 son ocho días de mercado: en un
+        # activo que se mueve por ciclos de años eso no es el régimen, es ruido reciente. Medido sobre
+        # 25,5 años de Oro, cambiarlo sube el percentil contra el azar del 93,0 % al 96,2 % —cruza por
+        # primera vez el listón de 95 del proyecto—, baja la caída de 36,4 a 27,1 R y sube el R por
+        # unidad de caída de 5,81 a 6,62. Cuesta operaciones: 304 en vez de 403.
+        if d1 is None or len(d1) < p.regimen_dias + 2:
+            return None, (f"faltan velas D1 para el régimen de {p.regimen_dias} días "
+                          f"({0 if d1 is None else len(d1)})")
+        cd = d1["close"]
+        ema = float(cd.ewm(span=p.regimen_dias, adjust=False).mean().iloc[-1])
+        ref = float(cd.iloc[-1])              # el último día CERRADO, no el precio de ahora
+        if ref <= ema:
+            return None, (f"régimen diario bajista: cierre del {d1.index[-1]:%d-%b} {ref:,.5g} "
+                          f"≤ EMA{p.regimen_dias}d {ema:,.5g}")
+    else:
+        ema = float(c.ewm(span=p.ema_regimen, adjust=False).mean().iloc[-1])
+        if cierre <= ema:
+            return None, f"régimen bajista: cierre {cierre:,.5g} ≤ EMA{p.ema_regimen} {ema:,.5g}"
     maximo = float(h1["high"].iloc[-(p.donchian_n + 1):-1].max())      # máximo SIN la vela actual
     if cierre <= maximo:
         return None, (f"sin ruptura: cierre {cierre:,.5g} ≤ máximo de {p.donchian_n} velas {maximo:,.5g} "
@@ -119,7 +142,8 @@ def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None) -> tuple[
     stop = cierre - p.sl_atr * a
     tp = cierre + p.tp_atr * a
     return SenalDON(1, t, cierre, stop, tp, a, maximo,
-                    f"ruptura del máximo de {p.donchian_n} velas H1 ({maximo:,.5g}) con régimen alcista; "
+                    f"ruptura del máximo de {p.donchian_n} velas H1 ({maximo:,.5g}) con régimen alcista"
+                    f"{f' (EMA{p.regimen_dias} diaria)' if p.regimen_dias else ''}; "
                     f"stop {p.sl_atr:g} ATR, trailing {p.trail_atr:g} ATR"), "señal DON lista"
 
 
