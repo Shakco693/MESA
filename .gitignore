@@ -23,3 +23,6 @@ node_modules/
 
 # tabla de señales del consenso precalculada (research/consenso/umbral.py::senales_cache)
 data/cache/
+
+# datos H1 de candidatos bajados de MT5 (research/montecarlo/universo2.py descargar)
+data/universo/
