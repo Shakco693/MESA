@@ -14,8 +14,12 @@ COLUMNAS = [
     "tend_h1", "tend_h4", "tend_d1", "ema_h4", "cruce_h4", "accion", "entrada", "sl", "tp", "rr",
     "confianza", "confianza_det", "llm", "vetos", "noticias_alto_impacto", "fng", "funding",
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia", "pa",
-    "senal_edad_min", "senal_mov_atr", "lh", "don",
+    "senal_edad_min", "senal_mov_atr", "lh", "don", "dia", "f2_cede", "consenso",
+    "pa_patron", "pa_t", "pa_confirm", "pa_atr", "pa_precio",
 ]
+# Si una familia escribe en `fila` una clave que no está aquí, el DictWriter la tira EN SILENCIO
+# (`extrasaction="ignore"`): el registro parece correcto y falta información. Paso el 13-dic-2026 al
+# nacer DIA. `tests/test_journal_columnas.py` recorre el runner y exige que toda clave escrita exista.
 
 
 def configurar_logs(log_dir: Path) -> None:
