@@ -26,7 +26,7 @@ mide no es su criterio de entrada: es estar largo.
 Con Donchian 50 y sin filtro de régimen, el Oro salía en el **percentil 48** — indistinguible del azar.
 Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámetro.
 
-## Lo que sabemos hoy (11-dic-2026)
+## Lo que sabemos hoy (13-dic-2026)
 
 | Afirmación | Grado | Evidencia |
 |---|---|---|
@@ -49,7 +49,11 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | El lado corto no tiene ventaja | **D** | espejo exacto de DON: t +0,90 sobre 999 ops, el doble de caída |
 | Acelerar el filtro de régimen daría más operaciones | **D** | cero operaciones extra: quien rompe 200 velas ya está sobre cualquier media |
 | Restringir a la sesión de Nueva York mejoraría | **D** | es la peor sesión: +280,6 R frente a +625,6 del resto · [ADR-0008](adr/0008-no-se-trocea-por-sesion.md) |
-| Hay más instrumentos que califiquen | **D** | 14 probados con 15-24 años, ninguno pasa · [ADR-0002](adr/0002-universo-cerrado.md) |
+| Hay más instrumentos que califiquen | **D** | 105 probados el 13-dic con el criterio de cartera corregido: 2 sobreviven a Benjamini-Hochberg y los dos son duplicados de los que ya operamos (US100-DEC26 y XAUEUR) · `research/montecarlo/universo2.py` · [ADR-0002](adr/0002-universo-cerrado.md) |
+| Existe una segunda familia: tendencia en velas **diarias** (EMA 20/50 + canal 20 d) | **B** en BTCUSD, **C** en GOLD | BTCUSD t +3,63 · percentil 100 % · walk-forward 5 de 5 · meseta 24/24 · solape con DON 44,7 %. GOLD t +2,24 y percentil 99,5 % pero walk-forward 6 de 9 · [PROTOCOLO](../research/familias/PROTOCOLO.md) |
+| La reversión a la media sirve como segunda familia | **D** | «exceso y vuelta» da t −0,41 en Oro y **−3,93** en Bitcoin: perder apostando contra la tendencia es sistemático, no mala suerte |
+| Comprar retrocesos en tendencia replica entre instrumentos | **D** | funciona en Oro (t +3,08) y falla en Bitcoin (t −0,28): en cripto el retroceso suele ser el principio de la caída |
+| La ruptura del rango de apertura funciona en Oro por la sesión nocturna | **D** | t +0,32 en Oro y +0,90 en Bitcoin: la hipótesis era razonable y el dato la tumba en los dos |
 | H4 serviría como segunda familia | **D** | 86-91 % de sus señales caen dentro de una posición H1 abierta |
 | Se pueden hacer ~98 operaciones **al día** manteniendo la ventaja | **D** | techo medido ~10/día y a ese ritmo no hay ventaja: el spread se come el 33-81 % del riesgo en M5 · [ADR-0010](adr/0010-frecuencia-diaria-no-alcanzable.md) |
 | Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
