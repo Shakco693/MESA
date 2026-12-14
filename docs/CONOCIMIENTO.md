@@ -33,6 +33,10 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | La ruptura Donchian con filtro de régimen, solo compras y trailing ATR tiene ventaja | **A** | 1.525 ops · 24 años · walk-forward 6/6 épocas · t +5,98 en cartera · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
 | ETHUSD y US100Cash mantienen esa ventaja con canal 150 | **A** | percentil 98-99 remedido · [ADR-0004](adr/0004-canal-por-instrumento.md) |
 | BTCUSD la mantiene con canal 200 | **B** | percentil 95,8 (al filo) · [ADR-0004](adr/0004-canal-por-instrumento.md) |
+| El régimen diario sirve en todos los instrumentos | **D** | con el MISMO parámetro de 200 días: Oro mejora (5,81→6,62 de R por caída), Nasdaq queda igual, **Bitcoin empeora un 22 %** (7,04→5,51) y Ethereum también. No hay un plazo bueno para los cuatro · [BITCOIN](../research/familias/BITCOIN.md) |
+| Un stop inicial más ancho mejora Bitcoin | **D** | parece +70 % de R por caída con SL 2,5 ATR, y contra entradas al azar **con el mismo stop** la ventaja neta BAJA de +0,379 a +0,236 R y el percentil cae a 92,8 %. Era deriva de mercado |
+| Piramidar sobre la ganadora mejora un seguidor de tendencia | **D** | la caída pasa de 35,8 a 98,4 R y el total se vuelve negativo: la unidad añadida entra más cara y comparte stop, así que pierden las dos |
+| Salir por ruptura de canal en vez de por trailing | **C** | sube la ventaja neta de +0,379 a +0,620 R y replica en BTCUSD y ETHUSD, pero su percentil es 95,2 % (en el ruido del listón) y **empeora Oro y Nasdaq**. 2 de 4 no es réplica |
 | El régimen de Oro se mide en DÍAS, no en horas | **B** | la EMA200 sobre H1 son 8 días de mercado; medido en días el percentil contra el azar sube de 93,0 % a **96,2 %** —cruza el listón por primera vez— y la caída baja de 36,4 a 27,1 R. Replica en XAUEUR (t +3,06) y PALL (+2,54) · [ORO](../research/familias/ORO.md) |
 | El momento de 6/9/12 meses funciona en Oro | **D** | t +0,95 el mejor; con 12 meses pierde (−0,21) |
 | El filtro de eficiencia de Kaufman arregla las falsas rupturas de Oro | **D** | t +1,40 el mejor de cuatro variantes |
