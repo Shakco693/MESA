@@ -19,6 +19,7 @@ from . import consenso
 from . import estrategia_pa as pa
 from . import estrategia_lh as lh
 from . import estrategia_don as don
+from . import estrategia_dia as diaria
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -325,6 +326,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 except Exception as e:
                     log.warning("DON gestión falló: %s", e)
             prop, origen, gatillo = _don_en_esceptico(s, mt, est, h1, prop, origen, gatillo, fila, simulacro)
+            if not simulacro and est.d.get("dia_abiertas"):
+                try:
+                    gestionar_dia(s, mt, est, ahora)
+                except Exception as e:
+                    log.warning("DIA gestión falló: %s", e)
+            prop, origen, gatillo = _dia_en_esceptico(s, mt, est, h1, prop, origen, gatillo, fila, simulacro)
             try:
                 prop, origen, gatillo = _lh_en_ciclo(s, mt, est, fila, ahora, sym, prop, origen, gatillo, simulacro)
             except Exception as e:
@@ -385,6 +392,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if origen == "DON":
                 dep = don_despliegue(sym)
                 fila["estrategia"] = f"DON {dep['estado']}"
+            if origen == diaria.FAMILIA:
+                d_dia = diaria.despliegue()
+                dep = {"estado": d_dia.get("estado", "SOMBRA"), "familia": diaria.FAMILIA,
+                       "riesgo_pct": float(d_dia.get("riesgo_pct", 0.0))}
+                fila["estrategia"] = f"DIA {dep['estado']}"
             if origen == "PA":
                 fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
@@ -481,6 +493,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                        comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
                                                    f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
                                                    "mesa_don" if dep.get("familia") == "DON" else
+                                                   "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
                                                    "mesa_lh" if dep.get("familia") == "LH" else "mesa_btc"))
                         fila.update(ticket=res["ticket"], ejecutada=True)
                         instancia.registrar(est, res["ticket"])
@@ -502,6 +515,16 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                             est["don_abiertas"] = ab
                             tg.enviar(f"🟢 DON {sym}: ruptura Donchian COMPRA @ {n(res['precio'])} · "
                                       f"SL {n(res['sl'])} · trailing {don.params_desplegados().trail_atr:g} ATR · "
+                                      f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
+                        if dep.get("familia") == diaria.FAMILIA:
+                            ab = dict(est.d.get("dia_abiertas", {}))
+                            ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
+                                                      "extremo": res["precio"], "lado": lado,
+                                                      "t": ahora.isoformat()}
+                            est["dia_abiertas"] = ab
+                            tg.enviar(f"🟢 DIA {sym}: {dec.accion} por cierre diario fuera del canal @ "
+                                      f"{n(res['precio'])} · SL {n(res['sl'])} · "
+                                      f"trailing {diaria.params_desplegados(sym).trail_atr:g} ATR · "
                                       f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
                         if dep.get("familia") == consenso.FAMILIA:
                             cu = dict(est.d.get("consenso_ultima", {}))
@@ -708,6 +731,81 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     est["don_abiertas"] = abiertas
 
 
+def _dia_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: dict, simulacro=False):
+    """Familia DIA: tendencia en velas diarias, los DOS lados. DON tiene prioridad si ya dio señal.
+
+    OJO con el nombre: el ciclo usa `dia` como variable local (mt.resumen_dia), asi que el modulo se
+    importa como `diaria`. Llamarlo `dia` lo taparia dentro del ciclo y el fallo solo saltaria al
+    intentar abrir una posicion.
+
+    DON va primero a propósito: lleva el protocolo entero más el historial, y DIA nace EXPERIMENTAL.
+    Cuando las dos coinciden —el 44,7 % de las veces, por el solape medido— manda DON."""
+    if not diaria.opera(mt.symbol):
+        return prop, origen, gatillo
+    p = diaria.params_desplegados(mt.symbol)
+    usadas = set(est.d.get("dia_usadas", []))
+    try:
+        sig, mot = diaria.evaluar(h1, p, usadas)
+    except Exception as e:                                   # DIA nunca tumba el ciclo
+        fila["dia"] = f"error: {str(e)[:70]}"
+        log.warning("DIA %s falló: %s", mt.symbol, str(e)[:160])
+        return prop, origen, gatillo
+    if sig is None:
+        fila["dia"] = f"{diaria.despliegue().get('estado')}: {mot}"
+        return prop, origen, gatillo
+    if not simulacro:
+        est["dia_usadas"] = (list(usadas) + [str(sig.t.date())])[-120:]
+    if prop.accion != "ESPERAR":
+        fila["dia"] = f"{mot} (otra familia tiene prioridad)"
+        return prop, origen, gatillo
+    accion = "COMPRA" if sig.lado > 0 else "VENTA"
+    fila["dia"] = f"{accion} · {sig.motivo}"
+    nueva = Propuesta(accion, sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 80),
+                      rr=round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2),
+                      radar=prop.radar, graficos=prop.graficos, motivos=[f"DIA: {sig.motivo}"])
+    return nueva, diaria.FAMILIA, f"cierre diario fuera del canal de {p.canal_dias} días"
+
+
+def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
+    """Posiciones DIA: trailing sobre el extremo alcanzado y salida por tiempo a `max_velas`.
+
+    A diferencia de DON, DIA opera los dos lados: para una venta el extremo es el MÍNIMO y el stop
+    baja. Mezclar los dos casos en el mismo bucle es donde esto se rompería sin que nadie lo viera,
+    así que el lado se lee de la posición y `diaria.trailing` lo recibe explícito."""
+    abiertas = dict(est.d.get("dia_abiertas", {}))
+    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
+             if str(getattr(x, "comment", "")).startswith("mesa_dia")}
+    for tk, x in vivas.items():
+        info = abiertas.get(tk)
+        if not info:
+            continue
+        p = diaria.params_desplegados(getattr(x, "symbol", None))
+        t_ab = datetime.fromisoformat(info["t"])
+        if (ahora - t_ab).total_seconds() >= p.max_velas * 3600:
+            mt.cerrar(x)
+            log.info("DIA: #%s cerrada por tiempo (%d velas H1)", tk, p.max_velas)
+            continue
+        lado = 1 if x.type == mt.mt5.POSITION_TYPE_BUY else -1
+        prev = float(info.get("extremo", info["entrada"]))
+        extremo = max(prev, float(x.price_current)) if lado > 0 else min(prev, float(x.price_current))
+        if extremo != prev:
+            info["extremo"] = extremo
+            abiertas[tk] = info
+            est["dia_abiertas"] = abiertas
+        nuevo = diaria.trailing(float(info["entrada"]), float(info["atr"]), extremo, lado, p)
+        mejora = (nuevo - x.sl) * lado > 1e-9      # solo si APRIETA, en el sentido que toque
+        if mejora:
+            try:
+                mt.modificar_sl(x, nuevo)
+                log.info("DIA: #%s trailing %s -> %s (extremo %s)", tk, f"{x.sl:,.5g}",
+                         f"{nuevo:,.5g}", f"{extremo:,.5g}")
+            except MT5Error as e:
+                log.warning("DIA: no pude mover el stop de #%s: %s", tk, str(e)[:120])
+    for tk in [k for k in abiertas if k not in vivas]:
+        del abiertas[tk]
+    est["dia_abiertas"] = abiertas
+
+
 LH_CSV = "lh_senales.csv"
 LH_COLS = ("ts_utc", "ts_local", "simbolo", "lado", "t_h4", "nivel", "extremo_barrido",
            "entrada", "stop", "tp", "r_puntos", "atr_m1", "spread", "motivo")
@@ -898,7 +996,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh")):
+        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia")):
             continue                       # consenso, PA y DON tienen su propia gestión
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
