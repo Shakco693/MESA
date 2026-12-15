@@ -808,8 +808,11 @@ def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     baja. Mezclar los dos casos en el mismo bucle es donde esto se rompería sin que nadie lo viera,
     así que el lado se lee de la posición y `diaria.trailing` lo recibe explícito."""
     abiertas = dict(est.d.get("dia_abiertas", {}))
-    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
-             if str(getattr(x, "comment", "")).startswith("mesa_dia")}
+    # Mismo criterio que `gestionar_don`: manda NUESTRO registro, no el comment del bróker. Ver la
+    # nota larga allí; DIA ya opera BTCUSD y ETHUSD, así que corría el mismo riesgo.
+    propias = {str(x.ticket): x for x in mt.posiciones_propias_todas()}
+    vivas = {tk: x for tk, x in propias.items()
+             if tk in abiertas and not _de_otra_familia(x, "mesa_dia")}
     for tk, x in vivas.items():
         info = abiertas.get(tk)
         if not info:
@@ -836,7 +839,7 @@ def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
                          f"{nuevo:,.5g}", f"{extremo:,.5g}")
             except MT5Error as e:
                 log.warning("DIA: no pude mover el stop de #%s: %s", tk, str(e)[:120])
-    for tk in [k for k in abiertas if k not in vivas]:
+    for tk in [k for k in abiertas if k not in propias]:   # solo lo que ya no existe en el bróker
         del abiertas[tk]
     est["dia_abiertas"] = abiertas
 
