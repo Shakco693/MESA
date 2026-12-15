@@ -706,7 +706,13 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
 def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     """Posiciones DON: trailing ATR sobre el máximo alcanzado y salida por tiempo a `max_velas`."""
     abiertas = dict(est.d.get("don_abiertas", {}))
-    vivas = {str(x.ticket): x for x in mt.posiciones_propias()
+    # `posiciones_propias()` filtra por el instrumento del ciclo, y `don_abiertas` es GLOBAL. Con la
+    # versión acotada, gestionar el ciclo de BTCUSD borraba del estado las entradas de GOLD y ETHUSD
+    # —las daba por muertas porque no las veía— y esas posiciones se quedaban sin trailing y sin
+    # salida por tiempo para siempre. Solo sobrevivía la del último instrumento del ciclo.
+    # No se había visto nunca porque DON no ha abierto una sola operación desde que es ACTIVA, y su
+    # única prueba leía el texto de esta función en vez de ejecutarla.
+    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
              if str(getattr(x, "comment", "")).startswith("mesa_don")}
     for tk, x in vivas.items():
         info = abiertas.get(tk)
@@ -715,8 +721,9 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         p = don.params_desplegados(getattr(x, "symbol", None))   # cada posición, el canal de SU instrumento
         t_ab = datetime.fromisoformat(info["t"])
         if (ahora - t_ab).total_seconds() >= p.max_velas * 3600:
-            mt.cerrar(x)
-            log.info("DON: #%s cerrada por tiempo (%d velas H1)", tk, p.max_velas)
+            mt.para(getattr(x, "symbol", mt.symbol)).cerrar(x)
+            log.info("DON: #%s %s cerrada por tiempo (%d velas H1)", tk, getattr(x, "symbol", "?"),
+                     p.max_velas)
             continue
         pico = max(float(info.get("pico", info["entrada"])), float(x.price_current))
         if pico > float(info.get("pico", 0)):
@@ -726,8 +733,9 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         nuevo = don.trailing(float(info["entrada"]), float(info["atr"]), pico, p)
         if nuevo > x.sl + 1e-9:
             try:
-                mt.modificar_sl(x, nuevo)
-                log.info("DON: #%s trailing %s -> %s (pico %s)", tk, f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
+                mt.para(getattr(x, "symbol", mt.symbol)).modificar_sl(x, nuevo)
+                log.info("DON: #%s %s trailing %s -> %s (pico %s)", tk, getattr(x, "symbol", "?"),
+                         f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
             except MT5Error as e:
                 log.warning("DON: no pude mover el stop de #%s: %s", tk, str(e)[:120])
     for tk in [k for k in abiertas if k not in vivas]:
@@ -955,7 +963,12 @@ def gestionar_pa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime) -> None
     """Posiciones PA: break-even a 1 R, salida por tiempo a las 8 h; aviso de cierre con su R."""
     p = pa.params_desplegados()
     abiertas = dict(est.d.get("pa_abiertas", {}))
-    vivas = {str(x.ticket): x for x in mt.posiciones_propias() if str(getattr(x, "comment", "")).startswith("mesa_pa")}
+    # Global y no acotada al instrumento del ciclo, por el mismo motivo que en gestionar_don: el
+    # estado `pa_abiertas` es global y el bucle de abajo borra de él lo que no ve. Hoy PA solo
+    # operaría BTCUSD, así que las dos vistas coinciden; el día que operase otro instrumento, la
+    # versión acotada le borraría la entrada y lo dejaría sin break-even ni salida por tiempo.
+    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
+             if str(getattr(x, "comment", "")).startswith("mesa_pa")}
     for tk, x in vivas.items():
         info = abiertas.get(tk)
         lado = 1 if x.type == mt.mt5.POSITION_TYPE_BUY else -1

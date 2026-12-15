@@ -73,12 +73,23 @@ def main(dias: int = 1) -> None:
         t_out = de_epoch(max(o.time for o in outs)) if outs else ahora_srv
         signo = 1 if e.type == mt.mt5.DEAL_TYPE_BUY else -1
 
-        # velas desde la entrada hasta ahora, y de ahi el tramo que vivio la operacion
-        n = int((ahora_srv - t_in).total_seconds() // 60) + 5
-        d1 = mt.para(e.symbol).velas("M1", min(max(n, 10), 20000), incluir_actual=True)
-        tramo = d1[(d1.index >= t_in) & (d1.index <= t_out)]
-        if tramo.empty:
-            print(f"{e.symbol} #{pid}: sin velas M1 en el tramo")
+        # Velas desde la entrada hasta ahora, y de ahi el tramo que vivio la operacion.
+        # El broker no guarda M1 indefinidamente: para una operacion de hace varios dias la peticion
+        # falla en seco. Se baja de marco hasta encontrar uno que llegue. M5 pierde algo de precision
+        # en el extremo exacto, y es preferible a no poder medir nada.
+        minutos = int((ahora_srv - t_in).total_seconds() // 60) + 5
+        tramo, marco = None, None
+        for tf, paso in (("M1", 1), ("M5", 5), ("M15", 15)):
+            try:
+                v = mt.para(e.symbol).velas(tf, min(max(minutos // paso, 10), 20000), incluir_actual=True)
+            except Exception:
+                continue
+            sub = v[(v.index >= t_in) & (v.index <= t_out)]
+            if len(sub):
+                tramo, marco = sub, tf
+                break
+        if tramo is None:
+            print(f"{e.symbol} #{pid}: sin velas para reconstruir el tramo")
             continue
         mejor = tramo["high"].max() if signo > 0 else tramo["low"].min()
         t_mejor = tramo["high"].idxmax() if signo > 0 else tramo["low"].idxmin()
@@ -92,20 +103,20 @@ def main(dias: int = 1) -> None:
             t_in=a_local(t_in), t_out=a_local(t_out), horas=(t_out - t_in).total_seconds() / 3600,
             mfe=(mejor - e.price) * signo / riesgo if riesgo else None,
             mae=(peor - e.price) * signo / riesgo if riesgo else None,
-            t_mejor=a_local(t_mejor), res=res, abierta=viva is not None,
+            t_mejor=a_local(t_mejor), res=res, abierta=viva is not None, marco=marco,
             cerro_mesa=bool(outs) and {o.magic for o in outs} == {MAGIC}))
 
     filas.sort(key=lambda f: f["t_in"])
     print(f"Desde {corte} (hora {s.tz_local}) · {len(filas)} posiciones\n")
-    print(f"{'instrumento':11} {'lado':6} {'abre':>5} {'cierra':>6} {'horas':>6} {'mejor':>8} "
+    print(f"{'instrumento':11} {'lado':6} {'abre':>11} {'cierra':>6} {'horas':>6} {'mejor':>8} "
           f"{'a las':>6} {'peor':>8} {'USD':>9}  cerro")
     print("-" * 95)
     for f in filas:
         quien = "ABIERTA" if f["abierta"] else ("la Mesa (SL/TP)" if f["cerro_mesa"] else "a mano / otro")
         mfe = f"{f['mfe']:>+7.2f}R" if f["mfe"] is not None else "      ?"
         mae = f"{f['mae']:>+7.2f}R" if f["mae"] is not None else "      ?"
-        print(f"{f['sym']:11} {f['lado']:6} {f['t_in']:%H:%M} {f['t_out']:%H:%M} {f['horas']:>6.1f} "
-              f"{mfe} {f['t_mejor']:%H:%M} {mae} {f['res']:>+9.2f}  {quien}")
+        print(f"{f['sym']:11} {f['lado']:6} {f['t_in']:%d-%b %H:%M} {f['t_out']:%H:%M} {f['horas']:>6.1f} "
+              f"{mfe} {f['t_mejor']:%H:%M} {mae} {f['res']:>+9.2f}  {quien} [{f['marco']}]")
 
     con_r = [f for f in filas if f["mfe"] is not None]
     perd = [f for f in con_r if f["res"] < 0]

@@ -68,7 +68,7 @@ servidor. `decisiones.csv` ya guarda UTC correcto: **ese** es el reloj bueno.
 
 ---
 
-## 5. Las pruebas que replican la lógica no prueban nada · **2 veces**
+## 5. Las pruebas que replican la lógica no prueban nada · **3 veces**
 
 > La prueba usaba `est.d.get(...)`. El código usaba `est.get(...)`. `Estado` no tenía `get`.
 
@@ -80,6 +80,15 @@ tumbó el ciclo 35 minutos y dejó tres instrumentos sin evaluar.
 
 **Regla:** una prueba de una rama crítica **llama al código real** o comprueba su fuente. Y si el
 código trata un objeto como diccionario, el objeto tiene que serlo.
+
+**Tercera vez, 14-dic-2026 y la más cara de haber llegado a producción.** `gestionar_don` —el
+trailing y la salida por tiempo de la única familia validada— **no se había ejecutado nunca**: DON no
+ha abierto una sola operación desde que es ACTIVA. Su prueba leía el texto de la función con
+`inspect.getsource` y afirmaba que «recorre posiciones de VARIOS instrumentos». Al escribir una que
+lo EJECUTA con dos símbolos a la vez saltó el fallo: usaba la vista de posiciones **acotada al
+instrumento del ciclo** para decidir qué borrar de un estado **global**, así que gestionar BTCUSD
+eliminaba las entradas de GOLD y ETHUSD y esas posiciones se quedaban sin trailing y sin salida por
+tiempo. Solo sobrevivía la del último instrumento del ciclo.
 
 ---
 

@@ -27,6 +27,11 @@ class _MT5Falso:
     def posiciones_propias(self):
         return self._vivas
 
+    def posiciones_propias_todas(self):
+        """`pa_abiertas` es estado global, así que el gestor mira todos los instrumentos.
+        Ver el comentario de gestionar_pa: la vista acotada le borraba entradas."""
+        return self._vivas
+
     def para(self, _sym):
         return self
 
