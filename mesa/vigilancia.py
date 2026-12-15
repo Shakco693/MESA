@@ -39,14 +39,28 @@ def metricas(rs: list[float]) -> dict:
             "t": round(float(r.mean() / sd * np.sqrt(len(r))), 2) if sd > 0 else 0.0, "dd_r": round(dd, 2), "racha": mx}
 
 
-def regla_corte(m: dict, dd_is: float) -> str | None:
+def regla_corte(m: dict, dd_is: float, racha_is: float = 0.0) -> str | None:
+    """¿Esta familia se ha salido de lo que su backtest predice?
+
+    Las dos referencias salen de la evidencia del instrumento, no de constantes. Un seguidor de
+    tendencia que acierta el 28 % vive en rachas largas y caídas hondas: son su forma normal, no una
+    anomalía. DON mide en backtest rachas de 12 a 21 pérdidas seguidas según el instrumento, así que
+    un tope fijo de 8 avisa en operativa sana —y una alarma que suena siempre enseña a ignorarla—.
+
+    · caída: el DOBLE de la de referencia (suelo 6 R), como F2 con su `referencia_is`.
+    · racha: SUPERAR la peor de referencia (suelo 8). Superar la peor racha de 10-24 años en una
+      muestra viva de decenas de operaciones no es mala suerte: es que algo cambió.
+
+    Sin referencia (racha_is/dd_is a 0) quedan los suelos de siempre, que es lo que usan consenso y PA.
+    """
     limite_dd = max(2 * dd_is, 6.0)
     if m["dd_r"] > limite_dd:
         return f"caída máxima {m['dd_r']} R > {limite_dd:g} R"
     if m["n"] >= 10 and m["r_medio"] < 0 and m["t"] < -1.5:
         return f"{m['n']} operaciones con R medio {m['r_medio']} (t {m['t']})"
-    if m["racha"] > 8:
-        return f"racha de {m['racha']} pérdidas seguidas"
+    limite_racha = max(racha_is, 8)
+    if m["racha"] > limite_racha:
+        return f"racha de {m['racha']} pérdidas seguidas (máx {limite_racha:g})"
     return None
 
 
@@ -166,9 +180,17 @@ def revisar_familia(s, mt, tg, nombre: str, prefijo: str) -> dict:
             continue
         m = metricas(operaciones_vivo(mt.para(sym), sym, prefijo=prefijo))
         ev = (dep.get("evidencia") or {}).get(sym) or {}
+        # La caída de referencia sale de la evidencia de ESTE instrumento, no de un cero. Con dd_is=0
+        # el límite se queda en el suelo de 6 R y la alarma suena en operativa sana: el despliegue
+        # mide caídas de 19,5 R (US100Cash), 19,6 (ETHUSD), 27,1 (GOLD) y 35,8 (BTCUSD), y el Monte
+        # Carlo por bloques pone la p50 de cartera en 35,3 R. Una alarma que suena siempre enseña a
+        # ignorarla. `regla_corte` ya hacía lo correcto con la referencia —max(2*dd_is, 6)—, que es
+        # lo mismo que F2 obtiene de `referencia_is`; lo roto era pasarle un cero.
+        dd_is, racha_is = float(ev.get("dd_r") or 0.0), float(ev.get("racha") or 0.0)
         out[f"{nombre}_{sym}"] = {"dep": {"estado": dep["estado"], "familia": f"{nombre} {sym}"},
-                                  "m": m, "ref": {"r_medio": ev.get("r_medio", 0.0), "dd_r": 0.0}}
-        motivo = regla_corte(m, 0.0)
+                                  "m": m, "ref": {"r_medio": ev.get("r_medio", 0.0), "dd_r": dd_is,
+                                                  "racha": racha_is}}
+        motivo = regla_corte(m, dd_is, racha_is)
         if motivo:
             log.warning("Vigilancia: %s %s cumple la regla de corte (%s)", nombre, sym, motivo)
             tg.enviar(f"⚠️ Mesa — {nombre} en {sym} cumple la regla de corte: {motivo}. "
