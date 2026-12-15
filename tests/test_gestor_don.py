@@ -211,3 +211,53 @@ def test_limpia_las_que_ya_no_existen():
     est = _Estado(don_abiertas=_abiertas(7, 100.0, 2.0, AHORA))
     gestionar_don(S, mt, est, AHORA)
     assert est["don_abiertas"] == {}
+
+
+# ------------------------------------------------------------------ 6 · el comment lo escribe el broker
+#
+# Hallazgo de la auditoría del 15-dic-2026. `gestionar_don` decidía qué posiciones eran suyas con
+# `comment.startswith("mesa_don")`. El comment es un campo que CONTROLA EL BRÓKER: MT5 lo trunca a 30
+# caracteres al enviar la orden y el servidor puede reescribirlo (cierres parciales, rollover, un
+# "[sl 12345]" al tocar el stop). Si eso pasaba, la posición salía de `vivas`, el bucle final la
+# borraba de `don_abiertas` y se quedaba SIN TRAILING Y SIN SALIDA POR TIEMPO para siempre.
+#
+# Es el mismo fallo del 14-dic —borrar del estado global lo que no se ve— por otra vía: entonces la
+# vista acotada era por instrumento, ahora por comment. Las once pruebas anteriores pasaban todas con
+# comment="mesa_don", así que ninguna lo tocaba.
+#
+# La fuente de verdad es `don_abiertas`: lo escribimos NOSOTROS con el ticket que devuelve MT5 al abrir.
+
+@pytest.mark.parametrize("comment", ["", "[sl 3808.82]", "mesa_do", "cancelled", None])
+def test_sigue_gestionando_aunque_el_broker_pise_el_comment(comment):
+    """Una posición registrada en don_abiertas se gestiona aunque su comment ya no diga mesa_don."""
+    atr, entrada = 2.0, 100.0
+    r_px = 1.5 * atr
+    x = _pos(11, "BTCUSD", entrada, entrada - r_px, entrada + 4 * r_px, comment=comment)
+    mt = _MT5Falso([x])
+    est = _Estado(don_abiertas=_abiertas(11, entrada, atr, AHORA - timedelta(hours=1)))
+    gestionar_don(S, mt, est, AHORA)
+    assert len(mt.movidos) == 1, f"comment {comment!r}: la posición perdió el trailing"
+    assert str(11) in est["don_abiertas"], f"comment {comment!r}: se borró del estado estando VIVA"
+
+
+@pytest.mark.parametrize("comment", ["", "[sl 3808.82]", None])
+def test_no_la_borra_del_estado_si_el_broker_pisa_el_comment(comment):
+    """Lo más caro del fallo no era saltarse un trailing: era BORRARLA, que es irreversible."""
+    atr, entrada = 2.0, 100.0
+    x = _pos(12, "BTCUSD", entrada, entrada - 1.5 * atr, entrada, comment=comment)
+    mt = _MT5Falso([x])
+    est = _Estado(don_abiertas=_abiertas(12, entrada, atr, AHORA - timedelta(hours=1)))
+    gestionar_don(S, mt, est, AHORA)
+    assert est["don_abiertas"].get("12"), "la posición viva desapareció del estado: ya no vuelve"
+
+
+def test_la_salida_por_tiempo_tambien_sobrevive_al_comment():
+    """Si el comment decidía, una posición vieja con el comment pisado no se cerraba NUNCA."""
+    atr, entrada = 2.0, 100.0
+    p = don.params_desplegados("BTCUSD")
+    x = _pos(13, "BTCUSD", entrada, entrada - 1.5 * atr, entrada, comment="[sl 99.1]")
+    mt = _MT5Falso([x])
+    est = _Estado(don_abiertas=_abiertas(13, entrada, atr,
+                                         AHORA - timedelta(hours=p.max_velas + 1)))
+    gestionar_don(S, mt, est, AHORA)
+    assert mt.cerradas == [13], "no cerró por tiempo: el comment la hacía invisible"

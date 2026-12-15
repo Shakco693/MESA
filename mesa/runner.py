@@ -566,7 +566,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 if not simulacro:
                     sn.quemar(est, sym, f"vetada al nacer: {vetos}")
                 fila["motivo_ejecucion"] = (ver.motivo if not ver.ok else
-                                            f"descartada: tarde (edad {ver.edad_min:.1f} min / "
+                                            f"descartada (edad {ver.edad_min:.1f} min / "
                                             f"movimiento {ver.mov_atr:+.2f} ATR) — vetada al nacer: {vetos}")
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
@@ -703,6 +703,20 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
     return nueva, "DON", f"ruptura Donchian {p.donchian_n} H1"
 
 
+# Comentarios con los que la Mesa marca cada familia al abrir (ver la llamada a `abrir`).
+FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_btc")
+
+
+def _de_otra_familia(pos, propia: str = "mesa_don") -> bool:
+    """¿El comment declara EXPLÍCITAMENTE otra familia de la Mesa?
+
+    Solo sirve para descartar, nunca para reconocer: un comment vacío, truncado o reescrito por el
+    bróker no dice nada sobre de quién es la posición, y tratarlo como «no es mía» fue el fallo que
+    dejaba posiciones sin gestión. Quién es nuestro lo dice nuestro propio registro (`*_abiertas`)."""
+    c = str(getattr(pos, "comment", "") or "")
+    return any(c.startswith(f) for f in FAMILIAS_COMENTARIO if not f.startswith(propia))
+
+
 def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     """Posiciones DON: trailing ATR sobre el máximo alcanzado y salida por tiempo a `max_velas`."""
     abiertas = dict(est.d.get("don_abiertas", {}))
@@ -712,12 +726,16 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     # salida por tiempo para siempre. Solo sobrevivía la del último instrumento del ciclo.
     # No se había visto nunca porque DON no ha abierto una sola operación desde que es ACTIVA, y su
     # única prueba leía el texto de esta función en vez de ejecutarla.
-    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
-             if str(getattr(x, "comment", "")).startswith("mesa_don")}
+    # Y la familia NO se decide por el comment: lo escribe el bróker. MT5 lo trunca a 30 caracteres al
+    # enviar la orden y el servidor puede reescribirlo (cierre parcial, rollover, un "[sl ...]" al tocar
+    # el stop). Con `comment.startswith("mesa_don")` mandando, una posición repintada salía de `vivas`,
+    # el bucle final la borraba de `don_abiertas` y se quedaba sin trailing y sin salida por tiempo para
+    # siempre. La fuente de verdad es `don_abiertas`: lo escribimos NOSOTROS con el ticket que devuelve
+    # MT5 al abrir. El comment solo se usa para DESCARTAR lo que se declara de otra familia.
+    propias = {str(x.ticket): x for x in mt.posiciones_propias_todas()}
+    vivas = {tk: x for tk, x in propias.items() if tk in abiertas and not _de_otra_familia(x)}
     for tk, x in vivas.items():
-        info = abiertas.get(tk)
-        if not info:
-            continue
+        info = abiertas[tk]
         p = don.params_desplegados(getattr(x, "symbol", None))   # cada posición, el canal de SU instrumento
         t_ab = datetime.fromisoformat(info["t"])
         if (ahora - t_ab).total_seconds() >= p.max_velas * 3600:
@@ -738,7 +756,9 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
                          f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
             except MT5Error as e:
                 log.warning("DON: no pude mover el stop de #%s: %s", tk, str(e)[:120])
-    for tk in [k for k in abiertas if k not in vivas]:
+    # Se olvida SOLO lo que ya no existe en el bróker (stop, TP, cierre manual, otro sistema). Nunca
+    # por no reconocer su comment: eso era borrar una posición viva, y es irreversible.
+    for tk in [k for k in abiertas if k not in propias]:
         del abiertas[tk]
     est["don_abiertas"] = abiertas
 
@@ -788,8 +808,11 @@ def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     baja. Mezclar los dos casos en el mismo bucle es donde esto se rompería sin que nadie lo viera,
     así que el lado se lee de la posición y `diaria.trailing` lo recibe explícito."""
     abiertas = dict(est.d.get("dia_abiertas", {}))
-    vivas = {str(x.ticket): x for x in mt.posiciones_propias_todas()
-             if str(getattr(x, "comment", "")).startswith("mesa_dia")}
+    # Mismo criterio que `gestionar_don`: manda NUESTRO registro, no el comment del bróker. Ver la
+    # nota larga allí; DIA ya opera BTCUSD y ETHUSD, así que corría el mismo riesgo.
+    propias = {str(x.ticket): x for x in mt.posiciones_propias_todas()}
+    vivas = {tk: x for tk, x in propias.items()
+             if tk in abiertas and not _de_otra_familia(x, "mesa_dia")}
     for tk, x in vivas.items():
         info = abiertas.get(tk)
         if not info:
@@ -816,7 +839,7 @@ def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
                          f"{nuevo:,.5g}", f"{extremo:,.5g}")
             except MT5Error as e:
                 log.warning("DIA: no pude mover el stop de #%s: %s", tk, str(e)[:120])
-    for tk in [k for k in abiertas if k not in vivas]:
+    for tk in [k for k in abiertas if k not in propias]:   # solo lo que ya no existe en el bróker
         del abiertas[tk]
     est["dia_abiertas"] = abiertas
 

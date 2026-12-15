@@ -1,6 +1,6 @@
 # Puntos en común
 
-Los [ADR](adr/) cuentan nueve decisiones separadas. Puestos uno al lado del otro, **los mismos ocho
+Los [ADR](adr/) cuentan veinte decisiones separadas. Puestos uno al lado del otro, **los mismos doce
 errores aparecen una y otra vez**. Esto es el destilado: lo que hay que mirar antes de volver a
 equivocarse igual.
 
@@ -68,7 +68,7 @@ servidor. `decisiones.csv` ya guarda UTC correcto: **ese** es el reloj bueno.
 
 ---
 
-## 5. Las pruebas que replican la lógica no prueban nada · **3 veces**
+## 5. Las pruebas que replican la lógica no prueban nada · **4 veces**
 
 > La prueba usaba `est.d.get(...)`. El código usaba `est.get(...)`. `Estado` no tenía `get`.
 
@@ -89,6 +89,18 @@ lo EJECUTA con dos símbolos a la vez saltó el fallo: usaba la vista de posicio
 instrumento del ciclo** para decidir qué borrar de un estado **global**, así que gestionar BTCUSD
 eliminaba las entradas de GOLD y ETHUSD y esas posiciones se quedaban sin trailing y sin salida por
 tiempo. Solo sobrevivía la del último instrumento del ciclo.
+
+**Cuarta vez, 15-dic-2026, y es la variante más difícil de ver.** Las once pruebas que se escribieron
+aquel día **sí ejecutaban el código** —el problema anterior estaba resuelto— pero las once pasaban
+`comment="mesa_don"`. El gestor decidía qué posiciones eran suyas con `comment.startswith("mesa_don")`,
+y el comentario **lo escribe el bróker**: MT5 lo trunca a 30 caracteres y el servidor lo reescribe en
+cierres parciales y rollovers. Con el comentario pisado, la posición salía de la vista y el bucle final
+la borraba de `don_abiertas`: sin trailing, sin salida por tiempo y sin vuelta atrás. El mismo fallo
+del 14-dic por otra vía ([ADR-0020](adr/0020-la-gestion-no-depende-del-comentario-del-broker.md)).
+
+**Regla ampliada:** ejecutar el código no basta si todas las pruebas le dan el **mismo valor** al campo
+del que depende la decisión. Si una rama se bifurca por un dato, hay que probar el dato que **no**
+esperas — sobre todo si ese dato no es tuyo.
 
 ---
 
@@ -192,7 +204,27 @@ en la suite, el problema es **estado compartido**, no la prueba.
 
 ---
 
-## El hilo que une los once
+## 12. Un umbral que no mira la evidencia que tiene al lado · **1 vez**
+
+> La alarma de DON cortaba a **6 R de caída y 8 pérdidas seguidas**. Su backtest predice hasta
+> **35,8 R y 21**.
+
+`revisar_familia` leía la evidencia del instrumento para el informe y acto seguido llamaba a
+`regla_corte(m, 0.0)`, tirando la referencia que tenía en la mano. La función estaba bien escrita
+—`max(2 * dd_is, 6.0)`, igual que F2—: lo roto era pasarle un cero.
+
+DON acierta el 28 %: las rachas largas y las caídas hondas **son su forma normal**. La alarma habría
+sonado en los cuatro instrumentos operando perfectamente bien, y una alarma que suena siempre enseña
+al operador a ignorarla — que es peor que no tenerla, porque parece que la tienes.
+
+**Dónde pasó:** [ADR-0020](adr/0020-la-gestion-no-depende-del-comentario-del-broker.md).
+
+**Regla:** un umbral de alarma se compara contra lo que la estrategia **ya ha medido** que hace. Si el
+límite es más estricto que el comportamiento normal documentado, el umbral está mal, no la estrategia.
+
+---
+
+## El hilo que une los doce
 
 Los once son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
 contra qué se compara.
@@ -208,5 +240,6 @@ contra qué se compara.
 - El arreglo sin el tamaño de lo que arregla (9)
 - El R bruto sin el azar (10)
 - La prueba sin su entorno (11)
+- El umbral sin lo que la estrategia ya mide (12)
 
 **La pregunta que los evita casi todos: «¿comparado con qué?».**

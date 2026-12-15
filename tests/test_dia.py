@@ -182,3 +182,48 @@ def test_dia_dispara_con_las_velas_que_pide():
     h1 = _h1(dias=dia.VELAS_H1 // 24, paso=5.0)
     sig, mot = dia.evaluar(h1, dia.params_desplegados("BTCUSD"))
     assert sig is not None, f"con {len(h1)} velas seguía sin poder evaluar: {mot}"
+
+
+# ------------------------------------------------------------ el comment lo escribe el bróker
+# Mismo fallo que se corrigió en `gestionar_don` el 15-dic-2026, y DIA sí está operando
+# (EXPERIMENTAL en BTCUSD y ETHUSD). Ver tests/test_gestor_don.py para el detalle.
+
+def test_dia_sigue_gestionando_aunque_el_broker_pise_el_comment():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from mesa.runner import gestionar_dia
+    from mesa import estrategia_dia as diaria
+
+    ahora = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+    p = diaria.params_desplegados("BTCUSD")
+    entrada, atr = 100.0, 2.0
+    movidos = []
+
+    class _MT:
+        symbol, magic = "BTCUSD", 7700000
+        mt5 = SimpleNamespace(POSITION_TYPE_BUY=0)
+        def posiciones_propias_todas(self):
+            return [x]
+        def para(self, sym):
+            return self
+        def cerrar(self, pos):
+            pass
+        def modificar_sl(self, pos, nuevo):
+            movidos.append((pos.ticket, nuevo))
+            pos.sl = nuevo
+
+    # bien arriba, para que el trailing tenga algo que mover con cualquier geometría
+    x = SimpleNamespace(ticket=31, symbol="BTCUSD", type=0, comment="[sl 98.4]", magic=7700000,
+                        price_open=entrada, sl=entrada - p.sl_atr * atr,
+                        price_current=entrada + 20 * atr)
+
+    class _Estado(dict):
+        @property
+        def d(self):
+            return self
+
+    est = _Estado(dia_abiertas={"31": {"entrada": entrada, "atr": atr, "extremo": entrada,
+                                       "lado": 1, "t": (ahora - timedelta(hours=2)).isoformat()}})
+    gestionar_dia(SimpleNamespace(modo="demo"), _MT(), est, ahora)
+    assert movidos, "la posición perdió el trailing por el comment"
+    assert "31" in est["dia_abiertas"], "se borró del estado estando VIVA"

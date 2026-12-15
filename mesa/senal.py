@@ -167,8 +167,14 @@ def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: 
     det = _detalle(edad_min, mov)
 
     if reg.get("quemada"):
+        # NO se dice "tarde" aquí: una señal se quema por lo que sea que la tumbó al nacer —un veto,
+        # el cupo de cartera, el lote mínimo—, y casi nunca por el reloj. Llamarlo "tarde" en todos
+        # los casos hacía ilegible el registro: la única señal DON de diez días figura como
+        # «descartada: tarde (edad 0.3 min / movimiento +0.00 ATR)», que es una contradicción —0,3
+        # minutos no es tarde— y esconde lo que de verdad pasó, que la vetó una noticia. El motivo
+        # real va en `extra`; las dos ramas de abajo, que sí son tardanza, sí lo dicen.
         extra = reg.get("motivo") or "no pudo entrar al nacer"
-        return Veredicto(False, f"descartada: tarde ({det}) — {extra}", edad_min, mov, nueva)
+        return Veredicto(False, f"descartada ({det}) — {extra}", edad_min, mov, nueva)
 
     tope_min = edad_maxima_seg(s, sen.origen, segundos_ciclo, sen.vela_seg) / 60.0
     if edad_min > tope_min:
