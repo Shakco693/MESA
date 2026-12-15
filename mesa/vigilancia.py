@@ -155,18 +155,22 @@ def revisar(s, mt, tg) -> dict:
     estado.update(revisar_pa(mt, tg, corta=corta))
     estado.update(revisar_familia(s, mt, tg, "DON", "mesa_don"))
     estado.update(revisar_familia(s, mt, tg, "LH", "mesa_lh"))
+    # DIA entra aquí el 15-dic-2026. Llevaba desde el 14 operando BTCUSD y ETHUSD al 0,10 % sin regla
+    # de corte, sin informe y sin aviso: una familia desplegada que nadie vigilaba. Su despliegue trae
+    # caída de referencia pero todavía no racha, así que esa usa el suelo conservador de 8.
+    estado.update(revisar_familia(s, mt, tg, "DIA", "mesa_dia"))
     if cambios:
         f2.DESPLIEGUE.write_text(json.dumps(dep, indent=1, ensure_ascii=False), encoding="utf-8")
     return estado
 
 
 def revisar_familia(s, mt, tg, nombre: str, prefijo: str) -> dict:
-    """Regla de corte para una familia moderna (DON, LH), instrumento a instrumento.
+    """Regla de corte para una familia moderna (DON, LH, DIA), instrumento a instrumento.
 
     Sin esto el informe semanal hablaba solo de F2 y PA y no mencionaba a DON —la única familia con ventaja
     demostrada (PF 1,68-1,87 en cuatro instrumentos, percentil 99-100 contra el azar)—, así que el operador
     leía un parte que no describía lo que estaba operando."""
-    mod = {"DON": "estrategia_don", "LH": "estrategia_lh"}[nombre]
+    mod = {"DON": "estrategia_don", "LH": "estrategia_lh", "DIA": "estrategia_dia"}[nombre]
     fam = __import__(f"mesa.{mod}", fromlist=[mod])
     try:
         dep = json.loads(fam.DESPLIEGUE.read_text(encoding="utf-8"))

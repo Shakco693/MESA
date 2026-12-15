@@ -217,3 +217,71 @@ def test_sin_referencia_siguen_los_suelos_de_siempre():
     assert vg.regla_corte({"n": 5, "r_medio": 0.0, "t": 0.0, "dd_r": 6.1, "racha": 0}, 0.0)
     assert vg.regla_corte({"n": 5, "r_medio": 0.0, "t": 0.0, "dd_r": 1.0, "racha": 9}, 0.0)
     assert vg.regla_corte({"n": 5, "r_medio": 0.0, "t": 0.0, "dd_r": 1.0, "racha": 8}, 0.0) is None
+
+
+# ---------------------------------------------------------------- DIA sin vigilancia
+#
+# Hallazgo de la auditoría del 15-dic-2026. `revisar` vigila F2, PA, DON y LH. DIA no está en la
+# lista, y DIA ES una familia desplegada: EXPERIMENTAL en BTCUSD y ETHUSD al 0,10 %. Estaba operando
+# sin regla de corte, sin informe semanal y sin aviso de ningún tipo.
+#
+# Su despliegue trae caída de referencia (17,0 R en BTCUSD, 18,4 en ETHUSD) pero no racha, así que
+# esa cae al suelo de 8 hasta que se mida: sin referencia, el criterio conservador de siempre.
+
+def test_revisar_familia_acepta_DIA(monkeypatch):
+    """Antes esto era un KeyError: DIA no estaba en el mapa de módulos.
+
+    Corre contra el despliegue REAL de DIA, así que también vigila que siga teniendo la forma que
+    `revisar_familia` espera (estado, simbolos, evidencia)."""
+    from types import SimpleNamespace
+    from mesa import vigilancia as vg
+    monkeypatch.setattr(vg, "operaciones_vivo", lambda *a, **k: [])
+    s = SimpleNamespace(simbolos=["BTCUSD", "ETHUSD"])
+    out = vg.revisar_familia(s, SimpleNamespace(para=lambda x: None), SimpleNamespace(enviar=lambda m: None),
+                             "DIA", "mesa_dia")
+    assert out, "revisar_familia no devuelve nada para DIA"
+    assert any(k.startswith("DIA_") for k in out), f"DIA no vigila ningún instrumento: {list(out)}"
+
+
+def test_dia_entra_en_la_vigilancia_y_avisa(monkeypatch, tmp_path):
+    """Ejecutado de verdad: una racha mala en DIA tiene que llegar al operador."""
+    import json
+    from types import SimpleNamespace
+    from mesa import vigilancia as vg, estrategia_dia as diaria
+
+    f = tmp_path / "dia.json"
+    f.write_text(json.dumps({"estado": "EXPERIMENTAL", "simbolos": ["BTCUSD"],
+                             "evidencia": {"BTCUSD": {"r_medio": 1.187, "dd_r": 17.0}}}), encoding="utf-8")
+    monkeypatch.setattr(diaria, "DESPLIEGUE", f)
+    monkeypatch.setattr(vg, "operaciones_vivo", lambda *a, **k: [-1.0] * 12)   # racha de 12 > suelo 8
+    avisos = []
+    out = vg.revisar_familia(SimpleNamespace(simbolos=["BTCUSD"]),
+                             SimpleNamespace(para=lambda x: None),
+                             SimpleNamespace(enviar=lambda m: avisos.append(m)), "DIA", "mesa_dia")
+    assert "DIA_BTCUSD" in out, "DIA no aparece en el estado de la vigilancia"
+    assert avisos and "DIA" in avisos[0] and "BTCUSD" in avisos[0], f"no avisó: {avisos}"
+
+
+def test_revisar_incluye_a_dia_en_el_informe(monkeypatch, tmp_path):
+    """El parte semanal tiene que nombrar a todo lo que opera. Antes DIA no salía."""
+    import json
+    from types import SimpleNamespace
+    from mesa import vigilancia as vg, estrategia_dia as diaria, estrategia_pa, estrategia_don as don
+    from mesa import estrategia_lh as lh
+
+    f2dep = tmp_path / "f2.json"
+    f2dep.write_text(json.dumps({"BTCUSD": {"estado": "SOLO_ANALIZA", "familia": None}}), encoding="utf-8")
+    monkeypatch.setattr(vg.f2, "DESPLIEGUE", f2dep)
+    monkeypatch.setattr(estrategia_pa, "DESPLIEGUE", tmp_path / "no_existe.json")
+    monkeypatch.setattr(lh, "DESPLIEGUE", tmp_path / "no_existe_lh.json")
+    monkeypatch.setattr(don, "DESPLIEGUE", tmp_path / "no_existe_don.json")
+    fd = tmp_path / "dia.json"
+    fd.write_text(json.dumps({"estado": "EXPERIMENTAL", "simbolos": ["BTCUSD"],
+                              "evidencia": {"BTCUSD": {"r_medio": 1.187, "dd_r": 17.0}}}), encoding="utf-8")
+    monkeypatch.setattr(diaria, "DESPLIEGUE", fd)
+    monkeypatch.setattr(vg, "operaciones_vivo", lambda *a, **k: [1.0, -1.0, 2.0])
+
+    est = vg.revisar(SimpleNamespace(simbolos=["BTCUSD"], vigilancia_corta=False),
+                     SimpleNamespace(para=lambda x: None), SimpleNamespace(enviar=lambda m: None))
+    assert any("DIA" in k for k in est), f"DIA no está en el estado: {list(est)}"
+    assert "DIA" in vg.informe(est), "el informe semanal no menciona a DIA"

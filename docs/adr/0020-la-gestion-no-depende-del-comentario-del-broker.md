@@ -1,4 +1,4 @@
-# ADR-0020 · Ni la gestión ni las alarmas se apoyan en datos que no controlamos
+# ADR-0020 · La gestión y las alarmas, sobre datos nuestros y cubriendo lo que opera
 
 **Estado:** aceptada (15-dic-2026) · **Grado:** A (son defectos de código, no estadística)
 
@@ -18,6 +18,7 @@ Tres cambios, ninguno toca la estrategia ni el riesgo:
 2. **La regla de corte de DON toma su caída y su racha de referencia de la evidencia del
    instrumento**, no de un cero.
 3. **El registro deja de llamar «tarde» a lo que murió por un veto.**
+4. **DIA entra en la vigilancia**, que solo cubría F2, PA, DON y LH.
 
 ## Evidencia
 
@@ -85,6 +86,17 @@ ese texto **para señales quemadas por cupo**; ahora exigen que no diga «tarde�
 
 Esto es la Fase 6 del encargo: poder reconstruir por qué murió cada señal.
 
+### 4 · Una familia desplegada que nadie vigilaba
+
+`revisar` llamaba a `revisar_familia` para DON y LH, y `mod = {"DON": ..., "LH": ...}[nombre]` ni
+siquiera admitía otro nombre. **DIA no estaba.** Y DIA no es hipotética: lleva desde el 14-dic
+EXPERIMENTAL en BTCUSD y ETHUSD al 0,10 %, sin regla de corte, sin aviso y sin aparecer en el
+informe semanal — el mismo agujero que en su día dejó a DON fuera del parte.
+
+Su despliegue trae caída de referencia (17,0 R en BTCUSD, 18,4 en ETHUSD) pero **no racha**, así que
+esa usa el suelo conservador de 8 hasta que se mida. Vale la pena anotarlo: es una carencia, no un
+valor elegido.
+
 ## Lo que cuesta
 
 El cambio 1 amplía lo que el gestor considera suyo: si un ticket entrara en `don_abiertas` sin ser
@@ -101,5 +113,9 @@ El cambio 3 no cuesta nada: solo deja de mentir.
 
 ## Cómo se revierte
 
-`git revert 8859bec 35ecd6c 734d2ee c26e6d6`. Las 15 pruebas nuevas señalan exactamente qué se
-pierde: 9 en `tests/test_gestor_don.py`, 5 en `tests/test_vigilancia.py` y 1 en `tests/test_dia.py`.
+`git revert` de los commits de la rama `auditoria/gestion-don-y-kill`. Las 19 pruebas nuevas señalan
+exactamente qué se pierde: 9 en `tests/test_gestor_don.py`, 8 en `tests/test_vigilancia.py` y 1 en
+`tests/test_dia.py`, más 3 anti-fuga en `tests/test_vetos_sin_fuga.py`.
+
+Para sacar a DIA de la vigilancia bastaría quitar su línea en `revisar`, pero entonces vuelve a
+operar sin alarma.
