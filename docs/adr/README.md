@@ -42,3 +42,5 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0016](0016-no-se-corta-por-tiempo.md) | No se corta por tiempo | aceptada | A |
 | [0017](0017-consenso-apagado.md) | El consenso se apaga | aceptada | A |
 | [0018](0018-pa-apagada-por-entrada-tardia.md) | PA se apaga: la entrada llega tarde por construcción | aceptada | A |
+| [0019](0019-don-opera-con-filtros-que-no-se-midieron.md) | DON opera con tres filtros que nunca se midieron | aceptada | A / S |
+| [0020](0020-la-gestion-no-depende-del-comentario-del-broker.md) | Ni la gestión ni las alarmas se apoyan en datos que no controlamos | aceptada | A |

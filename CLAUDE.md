@@ -11,12 +11,15 @@ familias de estrategia proponen y una capa de riesgo decide. Todo en español.
 | dar por bueno un número | [trampas-conocidas](.claude/skills/trampas-conocidas/SKILL.md) |
 | comprobar el estado o investigar por qué no abre | [auditoria-de-la-mesa](.claude/skills/auditoria-de-la-mesa/SKILL.md) |
 | entender qué se sabe y con cuánta seguridad | [docs/CONOCIMIENTO.md](docs/CONOCIMIENTO.md) |
+| saber por qué DON lleva días sin abrir | [ADR-0019](docs/adr/0019-don-opera-con-filtros-que-no-se-midieron.md) |
 | saber por qué algo está como está | [docs/adr/](docs/adr/) |
 
 ## Lo esencial
 
-- **Solo opera DON** (ruptura Donchian + régimen EMA200, solo compras, trailing ATR), al **0,10 %** por
-  operación. Las otras dos se apagaron el 12-dic después de medirlas: el consenso con PF 0,56 y
+- **Opera DON** (ruptura Donchian + régimen EMA200, solo compras, trailing ATR) en los cuatro
+  instrumentos, y **DIA** (tendencia en velas diarias) en BTCUSD y ETHUSD, las dos al **0,10 %** por
+  operación. DON es ACTIVA; DIA nació EXPERIMENTAL el 14-dic. Ninguna de las dos ha abierto todavía.
+- Las otras dos familias se apagaron el 12-dic después de medirlas: el consenso con PF 0,56 y
   t −18,68 sobre 5.723 operaciones ([ADR-0017](docs/adr/0017-consenso-apagado.md)) y PA con PF 0,67 y
   t −12,53, que además entra tarde por construcción ([ADR-0018](docs/adr/0018-pa-apagada-por-entrada-tardia.md)).
 - Canal **150** en US100Cash y ETHUSD, **200** en GOLD y BTCUSD.
