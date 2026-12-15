@@ -171,6 +171,47 @@
     "8": 27.7,
     "10": 29.9,
     "14": 31.7
+   },
+   "mas_cerca_medido_14dic": {
+    "por_que": "Todos los trailings que se habian probado eran de 6 ATR o MAS. Acercarlo es lo unico que baja el umbral de proteccion por debajo de +3 R, que es lo que el usuario pide cuatro veces: «llegan a positivo y acaban en el stop».",
+    "umbral_de_proteccion_en_R": {
+     "2.0": 0.33,
+     "3.0": 1.0,
+     "4.0": 1.67,
+     "4.5": 2.0,
+     "5.0": 2.33,
+     "6.0": 3.0,
+     "8.0": 4.33
+    },
+    "total_cartera_R": {
+     "2.0": 297.9,
+     "3.0": 500.5,
+     "4.0": 653.1,
+     "4.5": 728.3,
+     "5.0": 810.9,
+     "6.0": 906.3,
+     "8.0": 981.8
+    },
+    "ventaja_neta_media_R": {
+     "2.0": 0.131,
+     "3.0": 0.184,
+     "4.0": 0.223,
+     "4.5": 0.263,
+     "5.0": 0.296,
+     "6.0": 0.331,
+     "8.0": 0.337
+    },
+    "percentil_minimo_pct": {
+     "2.0": 87.2,
+     "3.0": 85.8,
+     "4.0": 86.2,
+     "4.5": 84.0,
+     "5.0": 93.2,
+     "6.0": 93.0,
+     "8.0": 76.2
+    },
+    "lectura": "Monotono y sin excepcion: cuanto antes protege, menos gana Y menos ventaja neta tiene sobre entradas al azar gestionadas igual. Proteger en +0,33 R deja la cartera en +297,9 R frente a +906,3 R. El 8 da algo mas de total y de ventaja media, pero su percentil minimo se hunde al 76,2 % en un instrumento, y el liston del proyecto es >=95 en TODOS, no de media. El 6 se queda.",
+    "script": "research/montecarlo/trail_cerca.py"
    }
   },
   "lado_corto_descartado": {

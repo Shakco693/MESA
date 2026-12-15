@@ -106,11 +106,14 @@ en R, no el porcentaje de aciertos.
 
 ---
 
-## 7. Proteger o acortar la ganancia sale peor · **4 veces**
+## 7. Proteger o acortar la ganancia sale peor · **6 veces**
 
-> Break-even, cierre parcial, el agente que recoge, y ahora el corte por tiempo. Las cuatro se midieron
-> porque sonaban razonables. Las cuatro empeoran, y el daño siempre **decrece de forma monótona** al
-> alejar el umbral: el límite de la serie es no hacerlo.
+> Break-even, cierre parcial, el agente que recoge, el corte por tiempo, el objetivo fijo y el
+> trailing corto. Las **seis** se midieron porque sonaban razonables. Las seis empeoran, y el daño
+> siempre **decrece de forma monótona** al alejar el umbral: el límite de la serie es no hacerlo.
+>
+> La última, el 14-dic: proteger desde +0,33 R en vez de +3,00 R deja la cartera en **+297,9 R**
+> frente a +906,3 R, y baja la ventaja neta sobre el azar de +0,331 a +0,131 R.
 
 **Dónde pasó:** [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) ·
 [ADR-0014](adr/0014-gestor-del-consenso.md) · [RECOGER](../research/consenso/RECOGER.md) ·

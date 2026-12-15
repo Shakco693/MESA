@@ -26,7 +26,7 @@ mide no es su criterio de entrada: es estar largo.
 Con Donchian 50 y sin filtro de régimen, el Oro salía en el **percentil 48** — indistinguible del azar.
 Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámetro.
 
-## Lo que sabemos hoy (14-dic-2026)
+## Lo que sabemos hoy (15-dic-2026)
 
 | Afirmación | Grado | Evidencia |
 |---|---|---|
@@ -45,6 +45,11 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | La diversificación entre los cuatro reduce la caída | **A** | 108,8 R de caídas sueltas → 39,7 R juntas · [ADR-0001](adr/0001-don-pasa-a-activa.md) |
 | Un SL a menos de 4 spreads se lo come el deslizamiento | **A** | medido en las salidas reales + 3 hipótesis de coste · [ADR-0003](adr/0003-distancia-minima-del-sl.md) |
 | Proteger la ganancia (stop a entrada o cierre parcial) empeora | **A** | 14 variantes, todas negativas, sobre 1.438 ops · [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) |
+| Acercar el trailing para proteger antes de +3 R mejora | **D** | medido el 14-dic, monótono y sin excepción: proteger en +0,33 R deja la cartera en **+297,9 R** frente a +906,3 R, y la ventaja neta sobre el azar cae de +0,331 a +0,131 R · `research/montecarlo/trail_cerca.py` |
+| El objetivo de 12 ATR (+8 R) está demasiado lejos | **D** | lo alcanza el 11,4 % de las operaciones y **esas 193 aportan +1.498,6 R**; el 83 % que sale por trailing o stop aporta −1.058,9 R neto. Acercarlo mata la cola que paga · `research/montecarlo/que_gana.py` |
+| Las operaciones ganadoras tienen un patrón de entrada replicable | **D** | ganadoras y perdedoras son indistinguibles al abrir: distancia a la EMA200 +7,47 vs +7,30 ATR, volatilidad 0,73 % vs 0,70 %. Solo las separan las horas en posición (65 vs 17), que es un resultado · `research/montecarlo/que_gana.py` |
+| Se puede tener la mayoría de días en verde sin perder rentabilidad | **D** | el 69 % de los días con cierre acaban en rojo y la cuenta gana igual (día verde +5,68 R, rojo −1,38 R). Subir los días verdes del 31 % al 45 % con un objetivo en +1,5 R lleva el total de **+841,3 R a −21,7 R** · `research/montecarlo/objetivo_vs_dias.py` |
+| Un stop diario reduce los días rojos | **D** | parar al llegar a −2 R deja el total en +824,5 R con los MISMOS 31 % de días verdes: el sistema abre una operación cada varios días, no hay nada que parar · `research/montecarlo/stop_diario.py` |
 | La familia PA tiene ventaja negativa | **A** | 5.221 ops · PF 0,67 · t −12,53 · apagada el 12-dic ([ADR-0018](adr/0018-pa-apagada-por-entrada-tardia.md)) · [ADR-0006](adr/0006-pa-apagada.md) |
 | PA entra tarde **por construcción**: el stop se ancla al extremo barrido y la entrada flota | **A** | 1.376 entradas: tardanza mediana 1,19 ATR, p90 2,12; solo el tramo ≤0,50 ATR no pierde · [ADR-0018](adr/0018-pa-apagada-por-entrada-tardia.md) |
 | Poner tope a la tardanza de PA la vuelve rentable | **D** | ahorra 121,9 R al año y la deja en PF 0,61 y t −3,15: sigue perdiendo · `research/pa/tardanza.py` |
