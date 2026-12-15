@@ -92,10 +92,12 @@ tiempo. Solo sobrevivía la del último instrumento del ciclo.
 
 ---
 
-## 6. Más acierto no es más ganancia · **3 veces**
+## 6. Más acierto no es más ganancia · **4 veces**
 
 > Cerrar media posición en +1,5 R sube el acierto del **28 % al 45,5 %** y gana **415 R menos**.
 > Cortar por tiempo a las 4 h sube el acierto del **29,4 % al 35,7 %** y pierde **2.731 R más**.
+> Y la prueba definitiva, 15-dic: de **88** combinaciones diseñadas para acertar mucho, **cero**
+> ganan dinero. Las de 60-65 % de acierto promedian PF 0,63.
 
 **Dónde pasó:** [ADR-0005](adr/0005-no-se-protege-la-ganancia.md) · el corte por tiempo, en los siete
 horizontes probados ([ADR-0016](adr/0016-no-se-corta-por-tiempo.md)) · y en vivo el 11-dic: el
