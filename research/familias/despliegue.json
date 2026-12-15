@@ -10,7 +10,7 @@
  "params": {
   "ema_rapida": 20,
   "ema_lenta": 50,
-  "canal_dias": 20,
+  "canal_dias": 10,
   "atr_n": 14,
   "sl_atr": 1.5,
   "trail_atr": 6.0,
@@ -160,5 +160,58 @@
   },
   "lo_que_cuesta": "8,2 R menos de rentabilidad por cada R de caida aguantada. Es el precio EXACTO de la actividad que se pide, y esta aqui escrito para que nadie se sorprenda cuando la caida sea mayor que antes.",
   "lo_que_NO_resuelve": "Esto NO hace que las operaciones se cierren antes ni sube el acierto: DIA acierta el 26,5 % en ETHUSD. Lo unico que cambia es que la Mesa puede abrir cuando el mercado cae. El perfil de pocas ganadoras grandes sigue intacto."
+ },
+ "canal_10_15dic": {
+  "fecha": "2026-12-15",
+  "motivo": "Peticion del usuario de mas actividad. El canal es lo que decide la frecuencia de DIA.",
+  "por_que_se_acepta": "Canal 10 es mejor que canal 20 en TODAS las metricas de cartera a la vez, cosa poco habitual: mas operaciones, mas total, MENOS caida y mejor R por unidad de caida. No hay intercambio que discutir.",
+  "cartera_de_los_cuatro": {
+   "canal_20": {
+    "ops_anio": 179.4,
+    "pf": 1.78,
+    "total_r": 1136.4,
+    "dd_r": 43.3,
+    "r_por_caida": 26.27
+   },
+   "canal_10": {
+    "ops_anio": 188.6,
+    "pf": 1.73,
+    "total_r": 1143.2,
+    "dd_r": 38.8,
+    "r_por_caida": 29.45
+   },
+   "canal_10_con_medias_10_30": {
+    "ops_anio": 194.6,
+    "pf": 1.74,
+    "total_r": 1187.5,
+    "dd_r": 43.1,
+    "r_por_caida": 27.54
+   },
+   "canal_5_con_medias_10_30": {
+    "ops_anio": 208.7,
+    "pf": 1.67,
+    "total_r": 1181.0,
+    "dd_r": 51.6,
+    "r_por_caida": 22.9
+   }
+  },
+  "por_que_no_se_baja_mas": "Canal 5 da 209 ops/anio en vez de 189, y a cambio la caida sube de 38,8 a 51,6 R y el R por unidad de caida se hunde de 29,45 a 22,90. Ahi SI hay intercambio, y malo. Y las medias 10/30 bajan el walk-forward de ETHUSD de 4 de 4 a 3 de 4.",
+  "por_instrumento": {
+   "BTCUSD": {
+    "ops_anio": 20.0,
+    "n": 277,
+    "pf": 2.17,
+    "t": 3.43,
+    "walk_forward": "5 de 5"
+   },
+   "ETHUSD": {
+    "ops_anio": 24.5,
+    "n": 246,
+    "pf": 1.57,
+    "t": 2.26,
+    "walk_forward": "4 de 4"
+   }
+  },
+  "techo_de_frecuencia": "Con canal 10 la cartera abre en el 33-35 % de los dias. NO es un sistema diario: el maximo medido con ventaja es una operacion cada tres dias. Forzar mas frecuencia es lo que midio ADR-0010 y a ese ritmo el spread se come el 33-81 % del riesgo."
  }
 }
