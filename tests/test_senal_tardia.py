@@ -142,7 +142,9 @@ def test_quemada_no_se_reintenta_aunque_se_libere_el_cupo(est, s):
     sn.quemar(est, "EURUSD", "cartera: 2 posiciones abiertas (máx 2)")
     r = sn.revisar(est, s, v, 1.08203, T0 + timedelta(minutes=1), 30)
     assert not r.ok
-    assert r.motivo.startswith("descartada: tarde (")
+    # la tumbó el CUPO, no el reloj: el motivo no puede llamarse "tarde"
+    assert r.motivo.startswith("descartada (")
+    assert "tarde" not in r.motivo
     assert "cartera: 2 posiciones abiertas" in r.motivo
 
 
@@ -221,7 +223,7 @@ def test_eurusd_2026_12_07_no_se_ejecuta_al_liberarse_el_cupo(est, s):
     # 06:31 — se libera el cupo y el precio está en 1,08277. ANTES aquí se abría la orden; ahora no.
     v = sn.revisar(est, s, sig, 1.08277, nace + timedelta(minutes=26), 30)
     assert not v.ok
-    assert "descartada: tarde (edad 26.0 min / movimiento -0.68 ATR)" in v.motivo
+    assert "descartada (edad 26.0 min / movimiento -0.68 ATR)" in v.motivo
     assert "cartera: 2 posiciones abiertas" in v.motivo
 
     # la vela H1 siguiente sí puede dar una señal nueva, con su propio precio y su propio reloj

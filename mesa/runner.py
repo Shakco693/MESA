@@ -566,7 +566,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 if not simulacro:
                     sn.quemar(est, sym, f"vetada al nacer: {vetos}")
                 fila["motivo_ejecucion"] = (ver.motivo if not ver.ok else
-                                            f"descartada: tarde (edad {ver.edad_min:.1f} min / "
+                                            f"descartada (edad {ver.edad_min:.1f} min / "
                                             f"movimiento {ver.mov_atr:+.2f} ATR) — vetada al nacer: {vetos}")
             else:
                 fila["motivo_ejecucion"] = "ESPERAR"
