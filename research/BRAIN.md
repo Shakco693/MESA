@@ -103,7 +103,39 @@ operaciones y apagó. **PA lo disparaba sin filtro de régimen.**
 
 Es la misma estructura que arregló el Oro esta semana: la idea era buena y le faltaba saber *cuándo*.
 Son 54 operaciones en vivo, muestra demasiado corta para decidir nada — pero es una hipótesis
-concreta y comprobable, y la única del cerebro que esta Mesa no ha medido todavía.
+concreta y comprobable, y la única del cerebro que esta Mesa no había medido.
+
+### Medida. Y no se sostiene
+
+`research/familias/barrida.py`, 15-dic. La barrida en M15 sobre los cuatro instrumentos, con y sin
+filtro de eficiencia, entrando a tiempo (sin el retraso de PA) y con el spread real descontado:
+
+| filtro | BTCUSD | ETHUSD | GOLD | US100Cash |
+|---|---|---|---|---|
+| sin filtro (como PA) | −2.285,4 R | −3.199,3 R | −925,4 R | −1.085,6 R |
+| eficiencia ≥ 0,20 | −564,7 R | −824,9 R | −308,2 R | −415,1 R |
+| eficiencia ≥ 0,30 | −234,4 R | −313,8 R | −102,2 R | −215,1 R |
+| eficiencia ≥ 0,40 | −36,0 R | −95,5 R | **+2,6 R** | −103,5 R |
+| eficiencia ≥ 0,50 | −1,8 R | −18,4 R | −10,1 R | −14,0 R |
+
+**El filtro reduce el daño y no lo convierte en ventaja.** De 20 combinaciones, una sola acaba en
+positivo: Oro con eficiencia ≥ 0,40, +2,6 R sobre 329 operaciones y t +0,12. Eso es cero.
+
+Y el dato que lo cierra: **el acierto es del 38,4 %**, no del 71-75 %. Con filtro o sin él, la media
+no se mueve del 38,4 %.
+
+### Por qué el cerebro vio un 71 %
+
+Por el tamaño de la muestra. Eran **54 operaciones**. Aquí hay **25.155** sobre cuatro instrumentos
+y hasta 4,2 años. Y el cerebro no probó un setup: tiene **405 patrones** registrados. Con 405
+candidatos, que alguno enseñe un 71 % en 54 operaciones es lo esperable por azar, no un hallazgo.
+
+Es el mismo error que este proyecto tiene anotado tres veces, visto ahora desde fuera: **mirar el
+resultado de una muestra corta elegida después de mirar los datos**.
+
+Queda la salvedad honesta: la reconstrucción de aquí puede no ser idéntica a la del cerebro, que
+añadía umbrales de puntuación y condiciones de sesión. Pero la diferencia entre 38,4 % y 71 % no es
+un matiz de implementación.
 
 ## Conclusión
 
@@ -115,4 +147,8 @@ pruebas independientes:
 - su propio agente de cierre mantiene el 97 % de las veces, por el mismo motivo que aquí
 - batir la línea base no es ganar dinero
 
-Y deja **una** pista nueva que merece el protocolo: la barrida de liquidez con filtro de régimen.
+Y su única pista nueva —la barrida de liquidez con filtro de régimen— **se midió y no se sostiene**:
+38,4 % de acierto sobre 25.155 operaciones frente al 71 % que mostraban sus 54. El filtro reduce el
+daño y no crea ventaja.
+
+**Con esto no queda ninguna pista sin medir, ni aquí ni en el cerebro.**
