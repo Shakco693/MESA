@@ -3,7 +3,8 @@
  "familia": "DIA",
  "nombre": "Tendencia en velas diarias (EMA 20/50 D1 + canal de 20 dias, los dos lados)",
  "simbolos": [
-  "BTCUSD"
+  "BTCUSD",
+  "ETHUSD"
  ],
  "riesgo_pct": 0.1,
  "params": {
@@ -45,11 +46,25 @@
     "prob_total_negativo_pct": 0.0
    },
    "por_lado": {
-    "compras": {"n": 155, "pf": 2.88, "r_medio": 1.548, "t": 3.4},
-    "ventas": {"n": 73, "pf": 1.59, "r_medio": 0.421, "t": 1.32}
+    "compras": {
+     "n": 155,
+     "pf": 2.88,
+     "r_medio": 1.548,
+     "t": 3.4
+    },
+    "ventas": {
+     "n": 73,
+     "pf": 1.59,
+     "r_medio": 0.421,
+     "t": 1.32
+    }
    },
    "deslizamiento": {
-    "0.00": 1.187, "0.05": 1.153, "0.10": 1.119, "0.20": 1.052, "0.50": 0.849,
+    "0.00": 1.187,
+    "0.05": 1.153,
+    "0.10": 1.119,
+    "0.20": 1.052,
+    "0.50": 0.849,
     "lectura": "El broker desliza por debajo del 5 % del ATR (ADR-0003). Aun con diez veces eso sigue claramente positivo."
    },
    "solape_con_don": {
@@ -67,6 +82,40 @@
    "percentil_azar": 99.5,
    "walk_forward": "6 de 9 bloques positivos",
    "motivo_de_quedar_fuera": "Pasa la estadistica y falla el walk-forward: 2010-2012 (-1,5 R), 2016-2018 (-12,1 R) y 2022-2024 (-1,7 R). Los tres son tramos de rango lateral prolongado, donde un sistema de tendencia se desangra. La autopsia descarta que la culpa sea del lado corto: en esos tres bloques las COMPRAS pierden -14,2 R y las ventas solo -1,1 R. Quitando el corto queda en 7 de 9, mejor pero todavia no es 9 de 9, y ademas le quita justo lo que aportaba de diversificacion frente a DON. Grado C; nada opera por debajo de B."
+  },
+  "ETHUSD": {
+   "n": 200,
+   "anios": 10.0,
+   "ops_anio": 19.9,
+   "pf": 1.62,
+   "acierto": 26.5,
+   "r_medio": 0.529,
+   "total_r": 105.9,
+   "dd_r": 18.4,
+   "t": 2.2,
+   "percentil_azar": 99.5,
+   "walk_forward": "4 de 4 bloques de 3 anios positivos",
+   "meseta": "24 de 24 celdas positivas (EMA rapida 10-30 x lenta 30-70)",
+   "por_lado": {
+    "compras": {
+     "n": 140,
+     "pf": 1.52,
+     "r_medio": 0.459,
+     "t": 1.56
+    },
+    "ventas": {
+     "n": 60,
+     "pf": 1.88,
+     "r_medio": 0.694,
+     "t": 1.65
+    }
+   },
+   "sin_fuga": "retrasar la senal 1, 2 o 4 velas da +118,7 / +106,7 / +114,6 R frente a +105,9 de base: no se destruye",
+   "solape_con_don": {
+    "ops_que_nacen_dentro_de_don_pct": 55.0,
+    "de_las_ventas_pct": 0.0,
+    "aviso": "INCUMPLE el liston del 50 %. Se despliega igual, a peticion expresa del usuario y con el coste medido abajo. El exceso esta TODO en las compras: las 60 ventas tienen 0 % de solape porque DON no puede vender."
+   }
   }
  },
  "sin_fuga_de_futuro": {
@@ -77,5 +126,39 @@
   "Historial en vivo: ninguna operacion todavia.",
   "El lado corto, que es lo realmente nuevo, es el mas debil (t +1,32 frente a +3,40 de las compras).",
   "DIA no es independiente de DON: el 44,7 % de sus operaciones nacen con una de DON abierta."
- ]
+ ],
+ "ethusd_anadido_15dic": {
+  "fecha": "2026-12-15",
+  "motivo": "Peticion repetida del usuario: «no quiero un sistema pasivo, quiero un sistema activo que abra operaciones». DON solo compra y los cuatro instrumentos llevan bajistas desde el 12-dic, asi que la Mesa no abria. DIA opera los DOS lados y es la unica familia que puede abrir en este regimen.",
+  "lo_que_pasa_y_lo_que_no": {
+   "pasa": "t +2,20 · percentil 99,5 % contra 400 carteras al azar · walk-forward 4 de 4 · meseta 24 de 24 · sin fuga de futuro",
+   "no_pasa": "solape con DON del 55 %, por encima del liston del 50 %"
+  },
+  "efecto_en_la_cartera_de_los_cuatro": {
+   "DON_sola": {
+    "n": 1391,
+    "ops_anio": 139,
+    "total_r": 841.3,
+    "dd_r": 34.7,
+    "r_por_caida": 24.25
+   },
+   "mas_DIA_en_BTC": {
+    "n": 1594,
+    "ops_anio": 159,
+    "total_r": 1030.5,
+    "dd_r": 35.2,
+    "r_por_caida": 29.28
+   },
+   "mas_DIA_en_BTC_y_ETH": {
+    "n": 1794,
+    "ops_anio": 179,
+    "total_r": 1136.4,
+    "dd_r": 43.3,
+    "r_por_caida": 26.27
+   },
+   "lectura": "Anadir ETHUSD sube el total un 10 % (+1.030,5 -> +1.136,4 R) y la actividad un 13 % (159 -> 179 ops/anio), y a cambio la caida sube de 35,2 a 43,3 R. El R por unidad de caida BAJA de 29,28 a 26,27, aunque sigue muy por encima del 24,25 de DON sola."
+  },
+  "lo_que_cuesta": "8,2 R menos de rentabilidad por cada R de caida aguantada. Es el precio EXACTO de la actividad que se pide, y esta aqui escrito para que nadie se sorprenda cuando la caida sea mayor que antes.",
+  "lo_que_NO_resuelve": "Esto NO hace que las operaciones se cierren antes ni sube el acierto: DIA acierta el 26,5 % en ETHUSD. Lo unico que cambia es que la Mesa puede abrir cuando el mercado cae. El perfil de pocas ganadoras grandes sigue intacto."
+ }
 }

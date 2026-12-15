@@ -118,11 +118,28 @@ def test_pide_historia_suficiente():
 
 # ------------------------------------------------------------------ 4 · despliegue y choque de nombres
 def test_solo_opera_los_simbolos_del_despliegue():
+    """ETHUSD se añadió el 15-dic. Oro y Nasdaq siguen fuera, y por motivos distintos."""
     d = dia.despliegue()
     assert d["estado"] in dia.ESTADOS_OPERA
     assert dia.opera("BTCUSD") is True
-    assert dia.opera("GOLD") is False, "Oro está en grado C: no debe operar (ver despliegue.json)"
-    assert dia.opera("ETHUSD") is False
+    assert dia.opera("ETHUSD") is True
+    assert dia.opera("GOLD") is False, "Oro: grado C, walk-forward 6 de 9"
+    assert dia.opera("US100Cash") is False, "Nasdaq: t +0,19, no tiene ventaja"
+
+
+def test_ethusd_trae_su_evidencia_y_su_aviso():
+    """Se desplegó incumpliendo el listón de solape, a petición del usuario. El incumplimiento y
+    su coste tienen que estar escritos: un despliegue fuera de norma sin registro es el principio
+    de que nadie recuerde por qué algo está como está."""
+    e = dia.despliegue()["evidencia"]["ETHUSD"]
+    assert e["t"] >= 2.0 and e["percentil_azar"] >= 95
+    assert e["walk_forward"].startswith("4 de 4")
+    sol = e["solape_con_don"]
+    assert sol["ops_que_nacen_dentro_de_don_pct"] > 50, "si ya cumple el listón, quita el aviso"
+    assert "INCUMPLE" in sol["aviso"]
+    assert sol["de_las_ventas_pct"] == 0.0, "las ventas son lo único que DON no puede hacer"
+    nota = dia.despliegue()["ethusd_anadido_15dic"]
+    assert "lo_que_cuesta" in nota and "lo_que_NO_resuelve" in nota
 
 
 def test_el_runner_no_tapa_el_modulo_con_la_variable_local():
