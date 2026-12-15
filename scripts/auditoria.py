@@ -87,7 +87,20 @@ from mesa.runner import consenso_activo, consenso_despliegue, don_despliegue
 d = don.despliegue()
 dc = consenso_despliegue()
 consenso_opera = any(consenso_activo(s, x) for x in s.simbolos)
-ok(d["estado"] == "ACTIVA", "DON ACTIVA, única familia que opera", f"riesgo {d['riesgo_pct']} %")
+ok(d["estado"] == "ACTIVA", "DON ACTIVA", f"riesgo {d['riesgo_pct']} %")
+# DIA nació el 13-dic-2026 y la auditoría no la conocía: una familia desplegada que ninguna
+# comprobación mira es exactamente lo que esta auditoría existe para impedir.
+from mesa import estrategia_dia as _dia
+dd_ = _dia.despliegue()
+if dd_["estado"] in _dia.ESTADOS_OPERA:
+    ok(True, f"DIA {dd_['estado']}", f"{dd_.get('simbolos')} · riesgo {dd_.get('riesgo_pct')} %")
+    ev = (dd_.get("evidencia") or {}).get("BTCUSD") or {}
+    ok(ev.get("t", 0) >= 2.0 and ev.get("percentil_azar", 0) >= 95,
+       "DIA: t ≥ 2 y percentil ≥ 95", f"t {ev.get('t')} · percentil {ev.get('percentil_azar')} %")
+    ok(not _dia.opera("GOLD"), "DIA no opera Oro (grado C: walk-forward 6 de 9)",
+       "solo " + ", ".join(dd_.get("simbolos") or []))
+else:
+    ok(True, "DIA no opera", dd_["estado"])
 esperado = {"BTCUSD": 200, "GOLD": 200, "US100Cash": 150, "ETHUSD": 150}
 for sym, canal in esperado.items():
     real = don.params_desplegados(sym).donchian_n
@@ -183,9 +196,23 @@ else:
     for sy, b in BROKER.items():
         nc = don.params_desplegados(b).donchian_n
         dd = carga(sy)
-        lad = ((dd.close > dd.high.rolling(nc).max().shift()) & (dd.close > dd.ema200)).to_numpy().astype(int)
+        # El régimen tiene que ser el que está DESPLEGADO. Oro lo mide en días desde el 14-dic;
+        # remedir con la EMA200 de H1 compararía el percentil guardado contra otra estrategia y
+        # el aviso pasaría desapercibido mientras la diferencia cupiera en la tolerancia de ±5.
+        pd_ = don.params_desplegados(b)
+        if pd_.regimen_dias:
+            import pandas as _pd
+            d1_ = dd[["open", "high", "low", "close"]].resample("1D").agg(
+                {"open": "first", "high": "max", "low": "min", "close": "last"}).dropna()
+            md_ = d1_.close.ewm(span=pd_.regimen_dias, adjust=False).mean()
+            arr_ = (d1_.close > md_).astype(int).shift(1)
+            dias_ = _pd.Series(dd.index.normalize(), index=dd.index)
+            reg = (arr_.reindex(dias_.to_numpy()).fillna(0).to_numpy() > 0)
+        else:
+            reg = (dd.close > dd.ema200).to_numpy()
+        lad = ((dd.close > dd.high.rolling(nc).max().shift()) & reg).to_numpy().astype(int)
         o = operaciones(dd, lad); m = met(list(o.r))
-        pool = np.flatnonzero((dd.close > dd.ema200).to_numpy())
+        pool = np.flatnonzero(reg)
         az = np.empty(200)
         for k in range(200):
             x = np.zeros(len(dd), dtype=int)
@@ -195,7 +222,8 @@ else:
         guardado = d["evidencia"][b]["percentil_azar"]
         cerca = abs(real - guardado) <= 5
         ok(cerca, f"{b}: lo guardado coincide con lo medido",
-           f"guardado {guardado} % · medido {real:.1f} % (canal {nc})")
+           f"guardado {guardado} % · medido {real:.1f} % (canal {nc}, "
+           f"régimen {'EMA' + str(pd_.regimen_dias) + 'd' if pd_.regimen_dias else 'EMA200 H1'})")
 
 # ---------------------------------------------------------------- veredicto
 titulo("VEREDICTO")
