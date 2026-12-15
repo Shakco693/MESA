@@ -75,6 +75,9 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Comprar retrocesos en tendencia replica entre instrumentos | **D** | funciona en Oro (t +3,08) y falla en Bitcoin (t −0,28): en cripto el retroceso suele ser el principio de la caída |
 | La ruptura del rango de apertura funciona en Oro por la sesión nocturna | **D** | t +0,32 en Oro y +0,90 en Bitcoin: la hipótesis era razonable y el dato la tumba en los dos |
 | H4 serviría como segunda familia | **D** | 86-91 % de sus señales caen dentro de una posición H1 abierta |
+| Se puede operar **una vez al día** (~250 ops/año) manteniendo la ventaja | **D** | barrido de canal 200→50 en los cuatro, con percentil contra el azar remedido en cada celda: el techo es **164,7 ops/año** a canal 50, y ahí solo **2 de 4** instrumentos conservan el listón. El único canal donde pasan los cuatro es 200, con 93,2 · `research/don/frecuencia.py` |
+| BTCUSD aguanta un canal más corto que 200 | **D** | es el cuello de botella de toda la frecuencia: 150→90 %, 100→91 %, 70→80 % contra el azar. Solo el 200 le da 100 % · `research/don/frecuencia.py` |
+| Un canal más corto SOLO en US100Cash y ETHUSD subiría la frecuencia sin perder el listón | **C** | indicio: US100Cash aguanta hasta canal 50 (95 %) y ETHUSD hasta 50 (97 %); con 200/100/50/50 por instrumento saldrían ~139 ops/año frente a 93,2. Medido **a posteriori eligiendo el mejor canal tras ver los datos**, con 100 carteras (±3-5 puntos de ruido) y sin walk-forward ni Benjamini-Hochberg sobre las 20 pruebas. **No se despliega** · `research/don/frecuencia.py` |
 | Se pueden hacer ~98 operaciones **al día** manteniendo la ventaja | **D** | techo medido ~10/día y a ese ritmo no hay ventaja: el spread se come el 33-81 % del riesgo en M5 · [ADR-0010](adr/0010-frecuencia-diaria-no-alcanzable.md) |
 | Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
 
