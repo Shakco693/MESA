@@ -90,6 +90,7 @@ body{
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text-2);opacity:.8}
 .falta{font-size:11px;color:var(--text-2);white-space:nowrap}
 .falta.listo{color:var(--good);font-weight:700}
+.falta.apagado{color:var(--muted,#8a8a8a);font-weight:600;opacity:.75;font-style:italic}
 .tf{font-weight:700;font-size:11px}
 
 /* señal con entrada / SL / TP */
@@ -212,7 +213,14 @@ function marcador(m){
   f.style.background = m.lado>0 ? "var(--good)" : m.lado<0 ? "var(--critical)" : "rgba(156,156,156,.45)";
   u.style.left = m.umbral + "%";
   bar.append(f,u);
-  wrap.append(bar, el("span","falta" + (m.faltan ? "" : " listo"), m.faltan ? "faltan " + m.faltan : "✓ listo"));
+  /* El consenso está CORTADA desde el 12-dic (ADR-0017). Si no opera, este marcador es informativo
+     y nunca debe decir «listo»: hacía creer que había una entrada lista que nadie iba a tomar. */
+  if(m.consenso_activo === false){
+    wrap.append(bar, el("span","falta apagado",
+                        "no opera" + (m.consenso_estado ? " (" + m.consenso_estado + ")" : "")));
+  } else {
+    wrap.append(bar, el("span","falta" + (m.faltan ? "" : " listo"), m.faltan ? "faltan " + m.faltan : "✓ listo"));
+  }
   return wrap;
 }
 

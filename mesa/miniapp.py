@@ -59,7 +59,8 @@ def validar_init(init_data: str, token: str, chat_id: str) -> bool:
 
 
 # ------------------------------------------------------------------ datos que pinta la app
-def _marcador(votos: dict | None) -> dict | None:
+def _marcador(votos: dict | None, consenso_activo: bool | None = None,
+              consenso_estado: str | None = None) -> dict | None:
     """El lado que va ganando, NO los dos: puntos, cuánto falta para operar y las tendencias del Radar.
     Mismo cálculo que el panel (umbral de puntos Y margen sobre el lado contrario)."""
     if not votos:
@@ -77,7 +78,10 @@ def _marcador(votos: dict | None) -> dict | None:
         for tf in ("H1", "H4", "D1"):
             if f"tendencia {tf}" in razon:
                 tend[tf] = v.get("lado", 0)
-    return {"lado": lado, "accion": "COMPRA" if lado > 0 else "VENTA" if lado < 0 else "",
+    # Si el consenso no opera, el marcador es informativo y no puede anunciarse como listo:
+    # el 15-dic el panel mostraba «▼ VENTA 70 ✓ listo» con la familia CORTADA desde el 12 (ADR-0017).
+    return {"consenso_activo": consenso_activo, "consenso_estado": consenso_estado,
+            "lado": lado, "accion": "COMPRA" if lado > 0 else "VENTA" if lado < 0 else "",
             "puntos": favor, "contra": contra, "umbral": umbral,
             "faltan": max(umbral - favor, margen - (favor - contra), 0), "tendencias": tend}
 
@@ -136,7 +140,7 @@ def estado(data_dir: Path) -> dict:
             "abierto": i.get("abierto"), "spread": i.get("spread"), "max_spread": i.get("max_spread"),
             "ops_hoy": i.get("ops_hoy"), "posiciones": i.get("posiciones"), "pnl": i.get("pnl"),
             "estrategia": i.get("estrategia"), "estado_estrategia": i.get("estado_estrategia"),
-            "marcador": _marcador(i.get("votos")),
+            "marcador": _marcador(i.get("votos"), i.get("consenso_activo"), i.get("consenso_estado")),
             "ultimo": {"accion": u.get("accion"), "confianza": u.get("confianza"), "t": u.get("t"),
                        "ejecutada": u.get("ejecutada"), "motivo": u.get("motivo_ejecucion")},
             # lo que pidió el usuario: la señal con entrada, stop loss y take profit

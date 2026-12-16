@@ -227,6 +227,7 @@ td.motivo{color:var(--text-2);max-width:340px;overflow:hidden;text-overflow:elli
 .ins .sc .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text-2);opacity:.8}
 .ins .sc .est{font-size:11px;color:var(--text-2);white-space:nowrap}
 .ins .sc .est.listo{color:var(--good);font-weight:650}
+.ins .sc .est.apagado{color:var(--muted);font-weight:600;opacity:.75;font-style:italic}
 .ins .sc .tend{font-size:11px;color:var(--text-2);display:flex;gap:4px 9px;flex-wrap:wrap;align-items:center}
 .ins .sc .tf{font-weight:650}
 .ins .sc .tf.up{color:var(--good)} .ins .sc .tf.dn{color:var(--critical)} .ins .sc .tf.fl{color:var(--text-2)}
@@ -498,7 +499,7 @@ function instrumento(cuenta, sym){ return cuenta && cuenta.instrumentos ? cuenta
 function digitosDe(sym){ const i = instrumento(ultimo && ultimo.cuenta, sym); return i && i.digitos!=null ? i.digitos : 2; }
 /* Un instrumento tiene UN marcador: el lado que va ganando (COMPRA o VENTA), nunca los dos a la vez.
    Antes se mostraban las dos barras y había que compararlas mentalmente para saber qué estaba proponiendo la sala. */
-function marcador(vv, votos){
+function marcador(vv, votos, consenso_activo, consenso_estado){
   const umbral = (votos && votos.umbral) || 70, margen = (votos && votos.margen) || 45;
   const compra = vv.compra || 0, venta = vv.venta || 0;
   const lado = compra > venta ? 1 : venta > compra ? -1 : 0;
@@ -515,7 +516,17 @@ function marcador(vv, votos){
   const marca = el("b"); marca.style.left = umbral+"%";
   bar.append(f, marca);
   bar.title = "de 100 puntos; la marca es el mínimo de "+umbral+" y además necesita "+margen+" de margen sobre el lado contrario";
-  fila.append(bar, el("span","est"+(falta ? "" : " listo"), falta ? "faltan "+falta : "✓ listo"));
+  /* El consenso está CORTADA desde el 12-dic (ADR-0017: PF 0,56 · t -18,68 sobre 5.723 ops). Si no
+     opera, este marcador es informativo y NUNCA debe decir «listo»: el 15-dic el usuario vio
+     «▼ VENTA 70 ✓ listo» en Nasdaq y esperaba, con razón, que la Mesa abriera. */
+  if(consenso_activo === false){
+    const no = el("span","est apagado", "no opera" + (consenso_estado ? " ("+consenso_estado+")" : ""));
+    no.title = "El consenso de agentes no puede abrir: su familia está "
+             + (consenso_estado || "apagada") + ". Este marcador es solo informativo.";
+    fila.append(bar, no);
+  } else {
+    fila.append(bar, el("span","est"+(falta ? "" : " listo"), falta ? "faltan "+falta : "✓ listo"));
+  }
   sc.append(fila);
 
   // tendencias del Radar: salen de sus propios votos (lado = signo de la tendencia)
@@ -558,7 +569,7 @@ function pintarInstrumentos(cuenta, vivo){
     else ult.append(document.createTextNode("Aún sin ciclo"));
     b.append(ult);
     const vv = i.votos && i.votos.en_vivo ? i.votos.en_vivo : i.votos;
-    if(vv && vv.votos) b.append(marcador(vv, i.votos));
+    if(vv && vv.votos) b.append(marcador(vv, i.votos, i.consenso_activo, i.consenso_estado));
   });
 }
 

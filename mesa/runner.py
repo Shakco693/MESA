@@ -1162,7 +1162,13 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
             dep_i = f2.despliegue(sym)
             fila = {"simbolo": sym, "nombre": NOMBRE.get(sym, sym), "max_spread": tope_spread(s, sym),
                     "estrategia": dep_i.get("familia"), "estado_estrategia": dep_i["estado"],
-                    "ultimo": ultimos.get(sym), "votos": (est.d.get("votos") or {}).get(sym)}
+                    "ultimo": ultimos.get(sym), "votos": (est.d.get("votos") or {}).get(sym),
+                    # Sin esto el panel pintaba «▼ VENTA 70 ✓ listo» para el CONSENSO, que está
+                    # CORTADA desde el 12-dic (ADR-0017). El marcador solo comparaba puntos contra
+                    # el umbral, así que anunciaba como lista una familia que no puede abrir nada.
+                    # El front no puede deducirlo: tiene que venir de la función que lo DECIDE.
+                    "consenso_activo": consenso_activo(s, sym),
+                    "consenso_estado": consenso_despliegue().get("estado", "SOMBRA")}
             try:
                 ti, inf = m.tick(), m.info()
                 fila.update(bid=ti.bid, ask=ti.ask, spread=round(ti.ask - ti.bid, inf.digits), digitos=inf.digits,
