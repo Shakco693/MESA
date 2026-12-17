@@ -217,3 +217,79 @@ def test_todo_queda_en_la_bitacora_con_su_hora(tmp_path, monkeypatch):
     lineas = (tmp_path / "sub" / "vigilante.log").read_text(encoding="utf-8").strip().splitlines()
     assert len(lineas) == 2 and lineas[0].endswith("primero")
     assert re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  ", lineas[0]), lineas[0]
+
+
+# ------------------------------------------------------------------ la carrera con la Mesa
+#
+# El 17-dic-2026, a las 13:00:21, este vigilante gritó «RUPTURA SIN ORDEN» en US100Cash. La Mesa
+# había colocado esa orden a las 13:00:20 — un segundo antes. La espera era un `sleep(20)` fijo y no
+# alcanzó para cubrir el ciclo.
+#
+# Es el peor fallo posible en un vigilante: la falsa alarma cayó justo sobre el único suceso bueno
+# que había que celebrar, la primera operación de DON. Una alarma que salta cuando todo ha ido bien
+# enseña a no creerla, y entonces ya no sirve ni cuando acierta.
+
+
+class _MT5Tardon:
+    """La posición aparece a la N-ésima consulta, no a la primera."""
+
+    def __init__(self, aparece_en, sym="US100Cash"):
+        self.aparece_en, self.sym, self.consultas = aparece_en, sym, 0
+
+    def posiciones_propias_todas(self):
+        self.consultas += 1
+        if self.consultas >= self.aparece_en:
+            p = type("P", (), {"ticket": 1, "symbol": self.sym, "type": 0, "volume": 0.4,
+                               "price_open": 27315.57, "sl": 27135.78, "tp": 28757.30,
+                               "comment": "mesa_don"})()
+            return [p]
+        return []
+
+
+def test_espera_a_que_la_mesa_coloque_la_orden(monkeypatch):
+    """Si la orden llega con retraso, el vigilante la ve y NO denuncia."""
+    monkeypatch.setattr(vig.time, "sleep", lambda s: None)
+    mt = _MT5Tardon(aparece_en=4)
+    assert vig.espera_a_la_mesa(mt, "US100Cash", segundos=120) is True
+
+
+def test_si_la_orden_no_llega_acaba_denunciando(monkeypatch):
+    """Pero la paciencia tiene límite: si no aparece, hay que avisar igual."""
+    monkeypatch.setattr(vig.time, "sleep", lambda s: None)
+    reloj = iter([0.0] + [i * 10.0 for i in range(1, 60)])
+    monkeypatch.setattr(vig.time, "monotonic", lambda: next(reloj))
+    assert vig.espera_a_la_mesa(_MT5Tardon(aparece_en=10**9), "US100Cash", segundos=120) is False
+
+
+def test_no_espera_si_la_posicion_ya_esta(monkeypatch):
+    """Sin dormir ni una vez: el aviso bueno no se retrasa."""
+    dormido = []
+    monkeypatch.setattr(vig.time, "sleep", lambda s: dormido.append(s))
+    assert vig.espera_a_la_mesa(_MT5Tardon(aparece_en=1), "US100Cash", segundos=120) is True
+    assert dormido == []
+
+
+def test_una_posicion_de_otro_instrumento_no_vale(monkeypatch):
+    """Que la Mesa abriera GOLD no justifica callarse una ruptura de US100Cash."""
+    monkeypatch.setattr(vig.time, "sleep", lambda s: None)
+    reloj = iter([0.0] + [i * 10.0 for i in range(1, 60)])
+    monkeypatch.setattr(vig.time, "monotonic", lambda: next(reloj))
+    assert vig.espera_a_la_mesa(_MT5Tardon(aparece_en=1, sym="GOLD"), "US100Cash", 120) is False
+
+
+def test_reportar_aperturas_avisa_una_sola_vez(tmp_path, monkeypatch):
+    """La apertura se cuenta al verla y nunca más: si no, cada vuelta repetiría la misma alarma."""
+    monkeypatch.setattr(vig, "BITACORA", tmp_path / "vigilante.log")
+    mt, vistos, tg = _MT5Tardon(aparece_en=1), set(), _TelegramFalso()
+    assert len(vig.reportar_aperturas(mt, vistos, tg)) == 1
+    assert vig.reportar_aperturas(mt, vistos, tg) == []
+    assert len(tg.enviados) == 1 and "LA MESA ABRIÓ" in tg.enviados[0]
+
+
+def test_el_aviso_de_apertura_lleva_los_datos_de_la_orden(tmp_path, monkeypatch):
+    monkeypatch.setattr(vig, "BITACORA", tmp_path / "vigilante.log")
+    tg = _TelegramFalso()
+    vig.reportar_aperturas(_MT5Tardon(aparece_en=1), set(), tg)
+    t = tg.enviados[0]
+    for trozo in ("US100Cash", "COMPRA", "0.4", "27,315.57", "27,135.78", "ticket 1", "mesa_don"):
+        assert trozo in t, f"falta {trozo!r} en el aviso: {t}"

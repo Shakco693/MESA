@@ -83,6 +83,33 @@ def motivo_de(sym: str, desde: dt.datetime) -> str:
     return "(sin filas en decisiones.csv para esa ventana)"
 
 
+def reportar_aperturas(mt: MT5, vistos: set, tg, a_telegram: bool = True) -> list:
+    """Informa de las posiciones NUESTRAS que no se habían visto. Devuelve las nuevas."""
+    nuevas = [p for p in mt.posiciones_propias_todas() if p.ticket not in vistos]
+    for p in nuevas:
+        vistos.add(p.ticket)
+        anotar(f"🟢 LA MESA ABRIÓ · {p.symbol} {'COMPRA' if p.type == 0 else 'VENTA'} "
+               f"{p.volume:g} @ {p.price_open:,.2f} · SL {p.sl:,.2f} ({abs(p.price_open - p.sl):,.2f}) · "
+               f"TP {p.tp:,.2f} · ticket {p.ticket} · «{p.comment}»", tg, a_telegram=a_telegram)
+    return nuevas
+
+
+def espera_a_la_mesa(mt: MT5, sym: str, segundos: int) -> bool:
+    """Le da a la Mesa tiempo de cerrar su ciclo y colocar la orden antes de denunciarla.
+
+    Sondea en vez de dormir del tirón, para no retrasar el aviso bueno. El margen tiene que cubrir un
+    ciclo entero y sobrar: el 17-dic-2026, con una espera fija de 20 s, el vigilante gritó «ruptura
+    sin orden» UN SEGUNDO antes de que la Mesa registrara su primera operación. Una alarma que salta
+    justo cuando todo ha ido bien es peor que no tener alarma: enseña a no creerla."""
+    fin = time.monotonic() + segundos
+    while True:
+        if any(p.symbol == sym for p in mt.posiciones_propias_todas()):
+            return True
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(3)
+
+
 def hay_ruptura(mt: MT5, sym: str) -> tuple[bool, object, str]:
     """¿La última vela H1 CERRADA rompe el canal con régimen alcista?
 
@@ -102,6 +129,8 @@ def main() -> int:
     ap.add_argument("--seguir", action="store_true", help="no termina al primer suceso")
     ap.add_argument("--horas", type=float, default=6.0, help="se rinde pasadas estas horas (0 = nunca)")
     ap.add_argument("--cada", type=int, default=45, help="segundos entre comprobaciones")
+    ap.add_argument("--margen", type=int, default=120,
+                    help="segundos que se le conceden a la Mesa para abrir antes de denunciar")
     ap.add_argument("--sin-telegram", action="store_true")
     a = ap.parse_args()
 
@@ -135,14 +164,7 @@ def main() -> int:
                 return salida
 
             # --- 1. ¿abrió la Mesa?
-            for p in mt.posiciones_propias_todas():
-                if p.ticket in vistos:
-                    continue
-                vistos.add(p.ticket)
-                riesgo = abs(p.price_open - p.sl)
-                anotar(f"🟢 LA MESA ABRIÓ · {p.symbol} {'COMPRA' if p.type == 0 else 'VENTA'} "
-                       f"{p.volume:g} @ {p.price_open:,.2f} · SL {p.sl:,.2f} ({riesgo:,.2f}) · "
-                       f"TP {p.tp:,.2f} · ticket {p.ticket} · «{p.comment}»", tg, a_telegram=True)
+            if reportar_aperturas(mt, vistos, tg):
                 salida = APERTURA
                 if not a.seguir:
                     return salida
@@ -159,10 +181,13 @@ def main() -> int:
                 velas_avisadas[sym] = vela
                 if not rompe:
                     continue
-                # Margen para que la Mesa cierre su ciclo y escriba la fila antes de juzgarla.
-                time.sleep(20)
-                if any(p.symbol == sym for p in mt.posiciones_propias_todas()):
-                    continue                                  # abrió: lo dirá el bloque 1
+                # Margen para que la Mesa cierre su ciclo y coloque la orden antes de juzgarla.
+                if espera_a_la_mesa(mt, sym, a.margen):
+                    if reportar_aperturas(mt, vistos, tg):    # se informa aquí, no dentro de 40 s
+                        salida = APERTURA
+                        if not a.seguir:
+                            return salida
+                    continue
                 por_que = motivo_de(sym, arranque - dt.timedelta(minutes=5))
                 anotar(f"⚠️ RUPTURA SIN ORDEN · {sym} · vela {vela:%d-%b %H:%M} · {motivo[:90]}\n"
                        f"    la Mesa no abrió: {por_que}", tg, a_telegram=True)
