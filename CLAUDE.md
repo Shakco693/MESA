@@ -40,7 +40,13 @@ python -m mesa servicio          # arrancar
 python scripts/auditoria.py      # auditoría completa
 python -m pytest tests -q        # pruebas
 cd oficina3d && npm run build    # recompilar la sala 3D (/oficina/) tras tocar su src/
+python scripts/compilar_motor.py # recompilar el motor de Rust (motor/) tras tocar su src/
 ```
+
+El [motor de Rust](motor/README.md) solo acelera el Monte Carlo de `research/` y el bloque 8 de la
+auditoría; **la Mesa en vivo no lo usa**. Si no está compilado, `base.py` se cae al motor de Python y
+todo da lo mismo, más despacio. La referencia es y sigue siendo `base.operaciones_py`
+([ADR-0022](docs/adr/0022-motor-de-simulacion-en-rust.md)).
 
 El panel está en <http://127.0.0.1:8777>: la vista principal, `/centro` para el detalle y `/oficina/`
 para la [sala 3D de los agentes](oficina3d/README.md), que se sirve ya compilada desde

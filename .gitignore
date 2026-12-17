@@ -26,3 +26,7 @@ data/cache/
 
 # datos H1 de candidatos bajados de MT5 (research/montecarlo/universo2.py descargar)
 data/universo/
+
+# compilado de Rust (motor/); el BINARIO sí se versiona, en research/montecarlo/mesa_motor.pyd,
+# por el mismo motivo que la sala 3D: auditar no puede exigir tener instalado un compilador
+motor/target/

@@ -45,3 +45,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0019](0019-don-opera-con-filtros-que-no-se-midieron.md) | DON opera con tres filtros que nunca se midieron | aceptada | A / S |
 | [0020](0020-la-gestion-no-depende-del-comentario-del-broker.md) | La gestión y las alarmas, sobre datos nuestros y cubriendo lo que opera | aceptada | A |
 | [0021](0021-don-sin-veto-de-noticias.md) | DON deja de pasar por el veto de noticias | aceptada | S |
+| [0022](0022-motor-de-simulacion-en-rust.md) | El simulador de Monte Carlo se reescribe en Rust | aceptada | A |

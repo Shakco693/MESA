@@ -191,7 +191,8 @@ if "--rapido" in sys.argv:
 else:
     import numpy as np
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "research" / "montecarlo"))
-    from base import BROKER, carga, met, operaciones   # noqa: E402
+    from base import BROKER, MOTOR, carga, media_r_lote, met, operaciones   # noqa: E402
+    print(f"  motor: {'Rust (motor/)' if MOTOR else 'Python — el binario no está compilado'}")
     rng = np.random.default_rng(11)
     for sy, b in BROKER.items():
         nc = don.params_desplegados(b).donchian_n
@@ -213,11 +214,10 @@ else:
         lad = ((dd.close > dd.high.rolling(nc).max().shift()) & reg).to_numpy().astype(int)
         o = operaciones(dd, lad); m = met(list(o.r))
         pool = np.flatnonzero(reg)
-        az = np.empty(200)
-        for k in range(200):
-            x = np.zeros(len(dd), dtype=int)
-            x[rng.choice(pool, size=min(len(o), len(pool)), replace=False)] = 1
-            oa = operaciones(dd, x); az[k] = oa.r.mean() if len(oa) else 0.0
+        # El sorteo sigue siendo de numpy y en este mismo orden: así un percentil medido hoy es
+        # comparable con los de antes del motor de Rust. Lo único que cambia es quién simula.
+        entradas = [rng.choice(pool, size=min(len(o), len(pool)), replace=False) for _ in range(200)]
+        az = np.array(media_r_lote(dd, entradas))
         real = 100.0 * (m["r"] > az).mean()
         guardado = d["evidencia"][b]["percentil_azar"]
         cerca = abs(real - guardado) <= 5
