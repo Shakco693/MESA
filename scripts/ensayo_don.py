@@ -31,7 +31,8 @@ from mesa.mt5_client import MT5                              # noqa: E402
 from mesa import news, sentiment                             # noqa: E402
 from mesa.news import InformeNoticias                         # noqa: E402
 from mesa.risk import Contexto, lotes, puede_operar           # noqa: E402
-from mesa.runner import limites, veta_noticia, veta_tendencia  # noqa: E402
+from mesa.runner import (aplica_veto_noticia, limites, veta_noticia,   # noqa: E402
+                         veta_tendencia)
 from mesa.sentiment import InformeSentimiento                 # noqa: E402
 from mesa.strategy import VENTANA, Params, Propuesta, esceptico, radar  # noqa: E402
 
@@ -97,7 +98,14 @@ def ensayar(s, mt: MT5, sym: str, inf_n: InformeNoticias, inf_s: InformeSentimie
                  f"noticia alto impacto: {inf_n.alto_impacto} (a DON no le aplica)")
 
     # --- el Jefe (confianza, sentimiento, LLM)
-    dec = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym)
+    #
+    # Los MISMOS argumentos que le pasa `_ciclo`, incluidos los dos vetos. Dentro de `decidir` el
+    # Escéptico corre por segunda vez, y si no los recibe los aplica por su cuenta: es el fallo del
+    # ADR-0024. Es la tercera vez que este ensayo se desvía del vivo por fijar o por omitir un
+    # argumento de veto, y las tres veces dijo lo contrario de lo que pasaba. Nada de valores a mano.
+    dec = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym,
+                  veto_noticia=aplica_veto_noticia("DON"),
+                  veto_tendencia=veta_tendencia("DON"))
     todo &= paso(dec.accion == "COMPRA", "el Jefe la mantiene",
                  f"confianza {dec.confianza} (mín. {limites(s, cap, sym).min_confianza}) · "
                  f"llm={dec.llm}" + (f" · {'; '.join(dec.vetos)}" if dec.vetos else ""))
