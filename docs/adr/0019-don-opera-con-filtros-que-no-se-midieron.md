@@ -51,6 +51,10 @@ en vivo **son** una modificación.
 retira unilateralmente: su efecto es desconocido y retirarlo sin medir repetiría el patrón nº10 de
 [PUNTOS-EN-COMUN](../PUNTOS-EN-COMUN.md).
 
+> **Resuelto el 17-dic-2026.** El usuario decidió retirarlo para DON: ver
+> [ADR-0021](0021-don-sin-veto-de-noticias.md). Sigue aplicándose a las demás familias, y sigue sin
+> medirse — por eso el ADR-0021 es grado S. Este apartado queda como el contexto de aquella decisión.
+
 ## Evidencia
 
 `research/don/vetos.py`, mismos datos y mismo motor que el despliegue (`research/montecarlo/base.py`,

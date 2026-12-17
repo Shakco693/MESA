@@ -380,7 +380,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 _anotar_votos(est, sym, cons_info, estrategia_aplica=(origen not in (consenso.FAMILIA,) and prop.accion != "ESPERAR"))
             hubo = prop.accion != "ESPERAR"
             accion_prop = prop.accion          # el lado propuesto: los vetos del Escéptico lo pasan a ESPERAR
-            prop = esceptico(prop, spread, cap, s.min_rr, noticia_alto_impacto=inf_n.alto_impacto,
+            prop = esceptico(prop, spread, cap, s.min_rr,
+                             noticia_alto_impacto=veta_noticia(origen, inf_n.alto_impacto),
                              veto_tendencia=origen not in ("F2", consenso.FAMILIA))
             if origen == consenso.FAMILIA:
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
@@ -661,6 +662,24 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      entrada + lado * f2.TP_ATR * e2.atr, f2.CONFIANZA, f2.TP_ATR / f2.SL_ATR,
                      [f"F2: {e2.motivo()}", f"stop chandelier {f2.SL_ATR:g} ATR22 D1 ({e2.atr:,.5g}), TP seguridad {f2.TP_ATR:g} ATR"],
                      [], r, g)
+
+
+FAMILIAS_SIN_VETO_DE_NOTICIAS = ("DON",)
+
+
+def veta_noticia(origen: str, alto_impacto: bool) -> bool:
+    """¿Le aplica a esta familia el veto por noticia de alto impacto?
+
+    DON no (17-dic-2026, decisión del usuario; ADR-0019). DON se validó en 24 años SIN ningún veto;
+    el de noticias se le añadió en vivo, nunca se midió —grado S— y mató 1 de 1 señales: la ruptura
+    de GOLD del 9-dic-2026, R:R 7,85 y 0,3 minutos de edad. No es un filtro medido que se afloja, es
+    una modificación no medida que se retira: la carga de la prueba la tiene el filtro añadido, no la
+    estrategia de 24 años. El veto de TENDENCIA sí se queda en DON, que ese sí está medido (0,0 R de
+    efecto en cartera sobre 1.427 operaciones).
+
+    Vive aquí y no dentro de `esceptico` a propósito: `esceptico` no sabe de familias, y la línea que
+    decidía esto en `_ciclo` no la cubría ninguna prueba. Ver tests/test_veto_noticias_don.py."""
+    return bool(alto_impacto) and origen not in FAMILIAS_SIN_VETO_DE_NOTICIAS
 
 
 def don_despliegue(sym: str) -> dict:
