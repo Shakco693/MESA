@@ -244,7 +244,37 @@ límite es más estricto que el comportamiento normal documentado, el umbral est
 
 ---
 
-## El hilo que une los doce
+## 13. La misma regla en dos sitios: se arregla uno · **1 vez**
+
+> Se retiraron dos vetos de DON, con pruebas, suite en verde y despliegue. Ninguno de los dos
+> funcionó. El Escéptico corría **dos veces** por ciclo y solo se tocó la primera.
+
+**Dónde pasó:** 17-dic-2026. `runner._ciclo` llama al Escéptico, y `boss.decidir` lo vuelve a llamar
+«con la información de noticias». La segunda llamada tenía `noticia_alto_impacto=True` escrito a mano
+y `veto_tendencia` cayendo en su valor por defecto. Deshacía las dos exenciones en silencio
+([ADR-0024](adr/0024-la-politica-de-vetos-se-pasa-no-se-asume.md)).
+
+**Por qué no se vio:** la segunda pasada **solo se ejecuta si hay noticia de alto impacto**. Dos
+señales de ese mismo día atravesaron `decidir` sin entrar en esa rama. Hizo falta que coincidieran
+una ruptura y un dato macro para que el fallo asomara — y lo que lo cazó no fue una prueba, fue el
+vigilante estrenado quince minutos antes.
+
+**Lo que lo hace distinto del nº5:** allí el problema es una *réplica* de la lógica que diverge. Aquí
+la lógica es la MISMA función, llamada desde dos sitios con argumentos distintos. No hay nada que
+comparar: hay que saber que el segundo sitio existe.
+
+**Regla:** antes de cambiar el comportamiento de una función, buscar **todas** sus llamadas y mirar
+qué argumentos le pasa cada una — sobre todo los que caen en valores por defecto, que no aparecen
+escritos en ninguna parte. Un `grep` de dos segundos, hecho ANTES, se habría ahorrado todo esto.
+
+**Y el corolario, para cuando no se pueda evitar:** si una política vive en dos llamadas, que el
+valor por defecto sea el **restrictivo**. Olvidarse de pasarla debe causar que se filtre de más —una
+señal perdida, ruidosa y visible— y nunca que se filtre de menos, que es operar algo que nadie
+autorizó.
+
+---
+
+## El hilo que une los trece
 
 Los once son **la misma equivocación con distinto disfraz**: dar por bueno un número sin preguntarse
 contra qué se compara.

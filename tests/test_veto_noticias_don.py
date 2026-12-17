@@ -13,8 +13,11 @@ medirla; estas pruebas son la red.
 import pytest
 
 from mesa import consenso
+from mesa.boss import decidir
+from mesa.news import InformeNoticias
 from mesa.runner import (FAMILIAS_SIN_VETO_DE_NOTICIAS, FAMILIAS_SIN_VETO_DE_TENDENCIA,
-                         veta_noticia, veta_tendencia)
+                         aplica_veto_noticia, veta_noticia, veta_tendencia)
+from mesa.sentiment import InformeSentimiento
 from mesa.strategy import Propuesta, Radar, esceptico
 
 # Las familias tal y como `_ciclo` escribe `origen`. Si alguna cambia de nombre, esta prueba lo caza
@@ -130,3 +133,70 @@ def test_a_otra_familia_esa_misma_senal_si_la_tumbaria():
                     noticia_alto_impacto=veta_noticia("PA", False),
                     veto_tendencia=veta_tendencia("PA"))
     assert out.accion == "ESPERAR" and any("tendencia" in v for v in out.vetos)
+
+
+# --------------------------------------------------------- la SEGUNDA pasada del Escéptico (ADR-0024)
+#
+# El Escéptico corre DOS veces por ciclo: en `runner._ciclo` y otra vez dentro de `boss.decidir`.
+# El 17-dic-2026 los dos vetos se retiraron de DON tocando solo la primera. La señal de US100Cash de
+# las 12:00 llegó viva al Jefe y esta segunda pasada la mató con los dos vetos que ya no le tocaban.
+#
+# Por qué no se vio antes: la segunda pasada SOLO se ejecuta si hay noticia de alto impacto. Las dos
+# señales anteriores de ese mismo día pasaron por aquí sin disparar la rama, así que el fallo quedó
+# escondido hasta que coincidieron una ruptura y un dato macro.
+#
+# Estas pruebas ejecutan `decidir`, no `esceptico`: el fallo estaba en quién le pasa qué a quién, y
+# eso solo se ve llamando al de arriba.
+
+
+class _Ajustes:
+    """Lo mínimo que `decidir` le pide a los settings. Sin LLM: aquí se mide al Escéptico."""
+    max_spread_usd = 80.0
+    min_rr = 1.5
+    llm_on = False
+    min_confianza = 35
+    umbral_consenso = {}
+
+
+def _propuesta_don():
+    """La señal real de US100Cash del 17-dic a las 12:00, con su tendencia diaria bajista."""
+    return Propuesta("COMPRA", 27270.0, 27090.0, 28710.0, 80, 7.85, [], [], _radar_del_17_dic(), None)
+
+
+def _decidir_don(alto_impacto: bool):
+    return decidir(_propuesta_don(), InformeNoticias(alto_impacto=alto_impacto, simbolo="US100Cash"),
+                   InformeSentimiento(simbolo="US100Cash", indicadores=[]), 2.9, _Ajustes(),
+                   max_spread=80.0, simbolo="US100Cash",
+                   veto_noticia=aplica_veto_noticia("DON"), veto_tendencia=veta_tendencia("DON"))
+
+
+def test_el_jefe_no_revuelve_a_vetar_a_don_con_noticia():
+    """ESTA es la prueba que faltaba el 17-dic. Con noticia de alto impacto, la segunda pasada se
+    ejecuta: si no recibe la política de DON, resucita los dos vetos."""
+    d = _decidir_don(alto_impacto=True)
+    assert d.accion == "COMPRA", f"el Jefe volvió a vetar a DON: {d.vetos}"
+    assert d.vetos == []
+
+
+def test_sin_noticia_tampoco(alto=False):
+    d = _decidir_don(alto_impacto=False)
+    assert d.accion == "COMPRA" and d.vetos == []
+
+
+def test_a_otra_familia_el_jefe_si_la_tumba():
+    """El control: para PA la segunda pasada sigue vetando. Si esto se pusiera verde, la exención se
+    habría convertido en un apagado general del filtro."""
+    d = decidir(_propuesta_don(), InformeNoticias(alto_impacto=True, simbolo="US100Cash"),
+                InformeSentimiento(simbolo="US100Cash", indicadores=[]), 2.9, _Ajustes(),
+                max_spread=80.0, simbolo="US100Cash",
+                veto_noticia=aplica_veto_noticia("PA"), veto_tendencia=veta_tendencia("PA"))
+    assert d.accion == "ESPERAR" and d.vetos
+
+
+def test_por_defecto_decidir_sigue_vetando():
+    """Quien llame a `decidir` sin decir de qué familia viene se comporta como siempre. Añadir un
+    parámetro no puede aflojar el filtro para los llamadores que no se enteraron."""
+    d = decidir(_propuesta_don(), InformeNoticias(alto_impacto=True, simbolo="US100Cash"),
+                InformeSentimiento(simbolo="US100Cash", indicadores=[]), 2.9, _Ajustes(),
+                max_spread=80.0, simbolo="US100Cash")
+    assert d.accion == "ESPERAR" and d.vetos

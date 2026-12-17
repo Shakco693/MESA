@@ -424,8 +424,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                           "motivos": list(prop.motivos), "filtros": filtros, "consenso": cons_info, "origen": origen}
         # 6 Jefe (+ filtros duros y ejecución)
         with bit.rol("jefe") as b:
+            # Los dos vetos se le pasan también al Jefe: dentro vuelve a correr el Escéptico y si no
+            # los recibe los aplica por su cuenta, deshaciendo la exención (ADR-0024).
             dec: Decision = decidir(prop, inf_n, inf_s, spread, s, max_spread=cap, simbolo=sym,
-                                    sentimiento_ya_votado=(origen == consenso.FAMILIA))
+                                    sentimiento_ya_votado=(origen == consenso.FAMILIA),
+                                    veto_noticia=aplica_veto_noticia(origen),
+                                    veto_tendencia=veta_tendencia(origen))
             demo = mt.es_demo()
             fila.update({
                 "cuenta_demo": demo, "precio": round(r.precio, dg), "spread_usd": round(spread, dg),
@@ -701,7 +705,15 @@ def veta_noticia(origen: str, alto_impacto: bool) -> bool:
 
     Vive aquí y no dentro de `esceptico` a propósito: `esceptico` no sabe de familias, y la línea que
     decidía esto en `_ciclo` no la cubría ninguna prueba. Ver tests/test_veto_noticias_don.py."""
-    return bool(alto_impacto) and origen not in FAMILIAS_SIN_VETO_DE_NOTICIAS
+    return bool(alto_impacto) and aplica_veto_noticia(origen)
+
+
+def aplica_veto_noticia(origen: str) -> bool:
+    """La política sola, sin el dato: ¿a esta familia le aplicaría el veto de noticias?
+
+    Separada de `veta_noticia` porque el Jefe necesita la POLÍTICA (para pasársela al Escéptico que
+    corre dentro) y el ciclo necesita la DECISIÓN (política + si hay noticia ahora mismo)."""
+    return origen not in FAMILIAS_SIN_VETO_DE_NOTICIAS
 
 
 def don_despliegue(sym: str) -> dict:
