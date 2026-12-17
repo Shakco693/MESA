@@ -1,6 +1,6 @@
 # ADR-0023 · El veto de tendencia que se midió no es el que corre
 
-**Estado:** aceptada la corrección de la medición (17-dic-2026) · **Grado:** A la medición corregida · **S** qué hacer con el veto, pendiente de decisión del usuario
+**Estado:** aceptada (17-dic-2026) · **Grado:** A la medición corregida · **B** la retirada del veto
 
 Corrige el grado A que [ADR-0019](0019-don-opera-con-filtros-que-no-se-midieron.md) le dio al veto de
 tendencia. Aquel ADR decía «la sospecha de que este veto estuviera estrangulando a DON es falsa,
@@ -32,10 +32,18 @@ Al reproducir el veto sobre esa señal con la fórmula de `research/don/vetos.py
 **Se corrige `research/don/vetos.py` para que calcule la tendencia como la calcula el código que
 opera, y se da por inválida la medición sobre la que ADR-0019 concedió el grado A.**
 
-**Qué hacer con el veto en vivo queda pendiente de decisión del usuario.** No se retira
-unilateralmente: retirarlo cambia cómo opera la Mesa, y aunque el número apunte claramente en esa
-dirección, esa es una decisión suya y no de quien encuentra el fallo. Mientras tanto el veto sigue
-puesto y DON sigue perdiendo las señales que le tumbe.
+**El veto de tendencia se retira de DON** (decisión del usuario, 17-dic-2026). Las demás familias
+que lo llevaban lo conservan; F2 y el consenso nunca lo tuvieron, porque su propia lógica ya mira la
+tendencia.
+
+Con esto DON vuelve a operar, por fin, la estrategia que se validó: ruptura Donchian + régimen, solo
+compras, trailing ATR, **sin ningún veto encima**. Es el mismo movimiento que ADR-0021 hizo con el
+veto de noticias, y por la misma razón: la carga de la prueba la tiene el filtro añadido, no la
+estrategia de 24 años. La diferencia es que aquí sí hay número — 64,9 R — mientras que el de noticias
+sigue sin poder medirse.
+
+La retirada se implementa igual que la otra, en una función con nombre y cubierta por pruebas
+(`runner.veta_tendencia`), y no en una expresión suelta dentro de `_ciclo`.
 
 ## Evidencia
 
@@ -110,11 +118,18 @@ de [PUNTOS-EN-COMUN](../PUNTOS-EN-COMUN.md), ahora en su quinta aparición y por
   trabajo pendiente y no se ha hecho.
 - **ADR-0019 queda parcialmente desmentido**, y con él la frase «no hay que volver a mirarla». Se
   conserva entero: un ADR que se borra es un ADR que no enseña nada.
-- **La decisión sigue pendiente**, así que hasta que el usuario decida, DON sigue perdiendo ~6 % de
-  sus señales a razón de ~97 señales/año: unas 6 al año, ~5,5 R/año de las ~88 R/año de la cartera.
-- **Retirar el veto tampoco es gratis.** Los 874,0 R «sin veto» son el mismo backtest que validó la
-  familia, así que no es terreno nuevo; pero GOLD empeora 1,8 R al quitarlo, y la caída de cartera
-  sin veto no se ha vuelto a medir con el mismo detalle que en la confirmación del 8-dic.
+- **Retirar el veto no es gratis.** Los 874,0 R «sin veto» son el mismo backtest que validó la
+  familia, así que no es terreno nuevo; pero **GOLD empeora 1,8 R** al quitarlo (era el único
+  instrumento donde el veto aportaba), y la caída de cartera sin veto no se ha vuelto a medir con el
+  detalle de la confirmación del 8-dic. Por eso la retirada es **grado B y no A**: el número está
+  medido y es grande, pero el protocolo completo —percentil por instrumento, walk-forward, Monte
+  Carlo de la caída— no se ha rehecho sobre la variante sin veto.
+- **Más señales es más exposición.** DON pasa de ~91 a ~97 señales al año. Al 0,10 % por operación
+  eso sube el riesgo anual en proporción, y la caída esperada con él.
+- **DON ya no lleva NINGÚN veto.** Entre esto y ADR-0021, la única familia validada opera ahora sin
+  red salvo los filtros duros de riesgo (spread, SL mínimo, cupos, cierres ajenos). Es lo que se
+  midió, pero conviene saberlo dicho: ya no queda un filtro intermedio que atrape un error de la
+  estrategia.
 
 ## Cómo se revierte
 

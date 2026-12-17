@@ -382,7 +382,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             accion_prop = prop.accion          # el lado propuesto: los vetos del Escéptico lo pasan a ESPERAR
             prop = esceptico(prop, spread, cap, s.min_rr,
                              noticia_alto_impacto=veta_noticia(origen, inf_n.alto_impacto),
-                             veto_tendencia=origen not in ("F2", consenso.FAMILIA))
+                             veto_tendencia=veta_tendencia(origen))
             if origen == consenso.FAMILIA:
                 fila["estrategia"] = "CONSENSO EXPERIMENTAL"
                 dep = consenso_despliegue()
@@ -662,6 +662,28 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      entrada + lado * f2.TP_ATR * e2.atr, f2.CONFIANZA, f2.TP_ATR / f2.SL_ATR,
                      [f"F2: {e2.motivo()}", f"stop chandelier {f2.SL_ATR:g} ATR22 D1 ({e2.atr:,.5g}), TP seguridad {f2.TP_ATR:g} ATR"],
                      [], r, g)
+
+
+FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA)
+
+
+def veta_tendencia(origen: str) -> bool:
+    """¿Le aplica a esta familia el veto por ir contra la tendencia H4/D1?
+
+    F2 y el consenso nunca lo llevaron: su lógica ya mira la tendencia, y aplicarlo encima la
+    contaría dos veces.
+
+    DON sale el 17-dic-2026 (decisión del usuario; ADR-0023). Lo llevaba porque el ADR-0019 lo había
+    medido inocuo —1,2 % de señales tumbadas, 0,0 R— y resultó que esa medición replicaba
+    `strategy._tendencia` en vez de llamarla, con el cierre H1 en lugar del cierre de la vela H4/D1.
+    El veto REAL tumba el 6,0 % de las señales y cuesta 64,9 R de cartera sobre 10-25 años: 874,0 R
+    sin él frente a 809,1 R con él. Quitarlo restituye la estrategia de 24 años, que se validó sin
+    ningún veto.
+
+    Se destapó porque el veto mató la segunda señal de DON en vivo —US100Cash, 17-dic, R:R 7,85— y la
+    fórmula de la investigación decía que no la tocaría. `tests/test_veto_tendencia_replica_el_vivo.py`
+    ata ahora las dos implementaciones para que no vuelva a divergir en silencio."""
+    return origen not in FAMILIAS_SIN_VETO_DE_TENDENCIA
 
 
 FAMILIAS_SIN_VETO_DE_NOTICIAS = ("DON",)

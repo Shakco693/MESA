@@ -31,7 +31,7 @@ from mesa.mt5_client import MT5                              # noqa: E402
 from mesa import news, sentiment                             # noqa: E402
 from mesa.news import InformeNoticias                         # noqa: E402
 from mesa.risk import Contexto, lotes, puede_operar           # noqa: E402
-from mesa.runner import limites, veta_noticia                 # noqa: E402
+from mesa.runner import limites, veta_noticia, veta_tendencia  # noqa: E402
 from mesa.sentiment import InformeSentimiento                 # noqa: E402
 from mesa.strategy import VENTANA, Params, Propuesta, esceptico, radar  # noqa: E402
 
@@ -83,14 +83,14 @@ def ensayar(s, mt: MT5, sym: str, inf_n: InformeNoticias, inf_s: InformeSentimie
                      rr=round(abs(tp - entrada) / abs(entrada - stop), 2),
                      radar=r, motivos=["DON: ensayo"])
     cap = s.max_spread_usd
-    # Exactamente lo que pasa `_ciclo`: DON lleva el veto de tendencia PUESTO (`origen not in
-    # ("F2", CONSENSO)`) y el de noticias quitado (ADR-0021). Una versión anterior de este ensayo
-    # pasaba veto_tendencia=False «porque está medido como inocuo» y daba que los cuatro abrirían;
-    # dos horas después el veto de tendencia tumbó la señal real de US100Cash. Un ensayo que apaga
-    # un filtro que en vivo está encendido no ensaya nada.
+    # Los dos vetos se piden a las MISMAS funciones que usa `_ciclo`, nunca a una constante.
+    # Una versión anterior de este ensayo escribía `veto_tendencia=False` «porque está medido como
+    # inocuo» y daba que los cuatro abrirían; dos horas después ese veto tumbó la señal real de
+    # US100Cash. Se cambió a `True` y al retirarlo de DON volvió a mentir, ahora al revés. Un ensayo
+    # que fija a mano un filtro no ensaya el sistema: ensaya lo que creía quien lo escribió.
     prop = esceptico(prop, spread, cap, s.min_rr,
                      noticia_alto_impacto=veta_noticia("DON", inf_n.alto_impacto),
-                     veto_tendencia=True)
+                     veto_tendencia=veta_tendencia("DON"))
     todo &= paso(prop.accion == "COMPRA", "el Escéptico no la veta",
                  "; ".join(prop.vetos) or
                  f"R:R efectivo {prop.rr} · tendencia H4 {r.tend_h4:+d} D1 {r.tend_d1:+d} · "
