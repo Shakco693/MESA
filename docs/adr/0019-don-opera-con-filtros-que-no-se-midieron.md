@@ -1,6 +1,12 @@
 # ADR-0019 · DON opera con tres filtros que nunca se midieron
 
-**Estado:** aceptada (15-dic-2026) · **Grado:** A el veto de tendencia · **S** el veto de noticias
+**Estado:** aceptada (15-dic-2026), **parcialmente desmentida el 17-dic** · **Grado:** A el veto de tendencia — **DESMENTIDO**, ver el aviso · **S** el veto de noticias
+
+> **Aviso (17-dic-2026).** El grado A del veto de tendencia **era falso**: la función de
+> `research/don/vetos.py` que lo midió replicaba `mesa/strategy.py:_tendencia` en vez de llamarla, y
+> la réplica no era fiel. El veto real tumba el 6,0 % de las señales y cuesta 64,9 R, no el 1,2 % y
+> 0,0 R que dice este documento. Ver [ADR-0023](0023-el-veto-de-tendencia-no-era-el-que-se-midio.md).
+> Todo lo que este ADR dice del veto de NOTICIAS sigue en pie.
 
 ## Contexto
 
@@ -84,6 +90,10 @@ filtros son redundantes por construcción**, así que el veto no veta.
 
 La sospecha de que este veto estuviera estrangulando a DON era razonable y **es falsa**. Queda
 cerrada: grado **A**, y no hay que volver a mirarla.
+
+> **Esto es lo que resultó estar mal.** La sospecha era CIERTA y la medición que la descartó estaba
+> rota. «No hay que volver a mirarla» es justo la frase que impidió mirarla durante dos días. Ver
+> [ADR-0023](0023-el-veto-de-tendencia-no-era-el-que-se-midio.md).
 
 Sin fuga de futuro: `tests/test_vetos_sin_fuga.py` recalcula las tendencias con la serie recortada en
 cuatro puntos y exige el mismo valor, y comprueba que un salto de precio en la vela 500 no altera

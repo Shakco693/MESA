@@ -46,3 +46,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0020](0020-la-gestion-no-depende-del-comentario-del-broker.md) | La gestión y las alarmas, sobre datos nuestros y cubriendo lo que opera | aceptada | A |
 | [0021](0021-don-sin-veto-de-noticias.md) | DON deja de pasar por el veto de noticias | aceptada | S |
 | [0022](0022-motor-de-simulacion-en-rust.md) | El simulador de Monte Carlo se reescribe en Rust | aceptada | A |
+| [0023](0023-el-veto-de-tendencia-no-era-el-que-se-midio.md) | El veto de tendencia que se midió no es el que corre | aceptada | A / S |

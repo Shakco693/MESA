@@ -47,18 +47,30 @@ def _ema(s, n):
     return s.ewm(span=n, adjust=False).mean()
 
 
-def tendencias(h1: pd.DataFrame) -> pd.DataFrame:
+def tendencias(h1: pd.DataFrame, cierre_h1: bool = False) -> pd.DataFrame:
     """tend_h4 y tend_d1 en el índice H1, con la misma regla que mesa/strategy.py:_tendencia.
 
     Las EMAs salen de velas H4/D1 YA CERRADAS: se resamplea con la etiqueta en el cierre y se
     propaga hacia delante, así que en la vela H1 de las 09:00 la última H4 disponible es la que
-    cerró a las 08:00, nunca la que cierra a las 12:00."""
+    cerró a las 08:00, nunca la que cierra a las 12:00.
+
+    **`cierre_h1` es el error que esta función tuvo del 15 al 17-dic-2026.** `_tendencia` compara
+    contra el cierre de la vela de SU temporalidad —`df["close"].iloc[-1]` de la H4 o de la D1— y
+    aquí se comparaba contra el cierre H1 del momento. El par de medias era idéntico; lo que cambiaba
+    era qué precio se ponía delante del `<`. Parece un detalle y no lo es: medía un veto que tumbaba
+    el 1,2 % de las señales cuando el que corre tumba el 6,0 %, y de ahí salió el grado A del
+    ADR-0019. Se corrigió el 17-dic al ver que el veto mataba una señal real de US100Cash que la
+    fórmula vieja decía que no tocaría (ADR-0023).
+
+    `cierre_h1=True` reproduce la versión equivocada. Solo sirve para documentar la diferencia; no la
+    uses para decidir nada."""
     out = pd.DataFrame(index=h1.index)
-    cl = h1["close"]
     for tf, fast, slow, col in (("4h", 50, 200, "tend_h4"), ("1D", 20, 50, "tend_d1")):
         c = h1["close"].resample(tf, label="right", closed="right").last().dropna()
         f = _ema(c, fast).reindex(h1.index, method="ffill")
         s = _ema(c, slow).reindex(h1.index, method="ffill")
+        # el cierre de la vela H4/D1 cerrada, que es el que `_tendencia` tiene en `df["close"]`
+        cl = h1["close"] if cierre_h1 else c.reindex(h1.index, method="ffill")
         t = pd.Series(0, index=h1.index, dtype=int)
         t[(cl > f) & (f > s)] = 1
         t[(cl < f) & (f < s)] = -1

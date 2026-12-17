@@ -68,7 +68,7 @@ servidor. `decisiones.csv` ya guarda UTC correcto: **ese** es el reloj bueno.
 
 ---
 
-## 5. Las pruebas que replican la lógica no prueban nada · **4 veces**
+## 5. Las pruebas que replican la lógica no prueban nada · **5 veces**
 
 > La prueba usaba `est.d.get(...)`. El código usaba `est.get(...)`. `Estado` no tenía `get`.
 
@@ -101,6 +101,26 @@ del 14-dic por otra vía ([ADR-0020](adr/0020-la-gestion-no-depende-del-comentar
 **Regla ampliada:** ejecutar el código no basta si todas las pruebas le dan el **mismo valor** al campo
 del que depende la decisión. Si una rama se bifurca por un dato, hay que probar el dato que **no**
 esperas — sobre todo si ese dato no es tuyo.
+
+**Quinta vez, 17-dic-2026, y esta no fue una prueba: fue la INVESTIGACIÓN.** El mismo patrón, en el
+sitio que más caro sale. `research/don/vetos.py:tendencias` decía en su docstring «con la misma regla
+que `mesa/strategy.py:_tendencia`» y era una réplica, no una llamada. El par de medias coincidía; lo
+que no coincidía era el precio que ponía delante del `<`: la investigación usaba el cierre H1 del
+momento y `_tendencia` usa el cierre de la vela de **su** temporalidad. Cuatro líneas, las dos
+razonables, imposible verlo leyendo.
+
+Con la réplica, el veto de tendencia tumbaba el 1,2 % de las señales y costaba 0,0 R. Con el código
+real tumba el **6,0 %** y cuesta **64,9 R** de cartera. Sobre esa réplica, el
+[ADR-0019](adr/0019-don-opera-con-filtros-que-no-se-midieron.md) le había dado **grado A** y escrito
+«no hay que volver a mirarla».
+
+Se destapó por casualidad: el veto mató una señal real de US100Cash el 17-dic y la fórmula de la
+investigación decía que esa señal no se tocaba ([ADR-0023](adr/0023-el-veto-de-tendencia-no-era-el-que-se-midio.md)).
+
+**Regla ampliada otra vez:** una réplica en `research/` es tan peligrosa como una réplica en `tests/`,
+y dura más. Si la investigación no puede importar la función del vivo, lo mínimo es una prueba que
+compare las dos **sobre datos** — número a número, en muchos instantes, con un control negativo que
+demuestre que sabría distinguirlas. Una docstring que dice «misma regla que» no es una comprobación.
 
 ---
 
