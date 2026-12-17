@@ -41,7 +41,14 @@ python scripts/auditoria.py      # auditoría completa
 python -m pytest tests -q        # pruebas
 cd oficina3d && npm run build    # recompilar la sala 3D (/oficina/) tras tocar su src/
 python scripts/compilar_motor.py # recompilar el motor de Rust (motor/) tras tocar su src/
+python scripts/ensayo_don.py     # ¿abriría una señal DON hoy? Recorre la cadena sin abrir nada
+python scripts/vigilante_don.py  # avisa (y a Telegram) si la Mesa abre o si hay ruptura sin orden
 ```
+
+Los tres vigilantes miran cosas distintas y no se sustituyen: `guardian.py` que el proceso **viva**,
+`mesa/vigilancia.py` que la estrategia **gane** (reglas de corte), y `vigilante_don.py` que una
+ruptura **salga como orden**. El tercero nació el 17-dic, el día que dos señales murieron por un veto
+y nadie se enteró hasta horas después.
 
 El [motor de Rust](motor/README.md) solo acelera el Monte Carlo de `research/` y el bloque 8 de la
 auditoría; **la Mesa en vivo no lo usa**. Si no está compilado, `base.py` se cae al motor de Python y
