@@ -160,7 +160,13 @@ def main() -> int:
     try:
         while True:
             if limite and dt.datetime.now(dt.timezone.utc) >= limite:
-                anotar(f"se acabó el tiempo ({a.horas:g} h) sin nada que contar.", tg)
+                # El resumen tiene que coincidir con el código de salida. Con --seguir el vigilante
+                # puede haber avisado de varias aperturas y acabar por tiempo: decir «sin nada que
+                # contar» y salir con 0 (= apertura) es contradecirse en la misma línea.
+                hubo = {APERTURA: "tras avisar de al menos una apertura",
+                        RUPTURA_SIN_ORDEN: "tras avisar de al menos una ruptura sin orden",
+                        SIN_NADA: "sin nada que contar"}[salida]
+                anotar(f"se acabó el tiempo ({a.horas:g} h) {hubo}.", tg)
                 return salida
 
             # --- 1. ¿abrió la Mesa?
