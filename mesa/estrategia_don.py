@@ -49,6 +49,8 @@ class ParamsDON:
     tp_atr: float = 12.0        # TP de seguridad: la Mesa exige SL y TP; la salida real es el trailing
     max_velas: int = 120        # salida por tiempo (5 días en H1)
     solo_compras: bool = True   # las ventas no aportan en ninguno de los dos (PF 0,96 y 1,02)
+    max_chase_atr: float = 0.0
+    max_spread_atr: float = 0.12
 
 
 @dataclass
@@ -130,25 +132,44 @@ def evaluar(h1: pd.DataFrame, p: ParamsDON, usadas: set | None = None,
                           f"≤ EMA{p.regimen_dias}d {ema:,.5g}")
     else:
         ema = float(c.ewm(span=p.ema_regimen, adjust=False).mean().iloc[-1])
-        if cierre <= ema:
+        if p.solo_compras and cierre <= ema:
             return None, f"régimen bajista: cierre {cierre:,.5g} ≤ EMA{p.ema_regimen} {ema:,.5g}"
-    maximo = float(h1["high"].iloc[-(p.donchian_n + 1):-1].max())      # máximo SIN la vela actual
-    if cierre <= maximo:
-        return None, (f"sin ruptura: cierre {cierre:,.5g} ≤ máximo de {p.donchian_n} velas {maximo:,.5g} "
-                      f"(falta {maximo - cierre:,.5g})")
     a = atr(h1, p.atr_n)
     if a <= 0:
         return None, "ATR no disponible"
-    stop = cierre - p.sl_atr * a
-    tp = cierre + p.tp_atr * a
-    return SenalDON(1, t, cierre, stop, tp, a, maximo,
-                    f"ruptura del máximo de {p.donchian_n} velas H1 ({maximo:,.5g}) con régimen alcista"
-                    f"{f' (EMA{p.regimen_dias} diaria)' if p.regimen_dias else ''}; "
-                    f"stop {p.sl_atr:g} ATR, trailing {p.trail_atr:g} ATR"), "señal DON lista"
+    if "spread_px" in h1.columns and p.max_spread_atr > 0:
+        sp = float(h1["spread_px"].iloc[-1])
+        if sp > 0 and (sp / a) > p.max_spread_atr:
+            return None, f"bloqueo Edge407: spread/ATR {sp / a:.2%} > {p.max_spread_atr:.0%}"
+    maximo = float(h1["high"].iloc[-(p.donchian_n + 1):-1].max())      # máximo SIN la vela actual
+    minimo = float(h1["low"].iloc[-(p.donchian_n + 1):-1].min())
+    if cierre > maximo and (p.regimen_dias or cierre > ema):
+        chase = (cierre - maximo) / a
+        if p.max_chase_atr > 0 and chase > p.max_chase_atr:
+            return None, f"entrada tardía bloqueada: exceso {chase:.2f} ATR > {p.max_chase_atr:g} ATR"
+        stop = cierre - p.sl_atr * a
+        tp = cierre + p.tp_atr * a
+        return SenalDON(1, t, cierre, stop, tp, a, maximo,
+                        f"ruptura del máximo de {p.donchian_n} velas H1 ({maximo:,.5g}) con régimen alcista"
+                        f"{f' (EMA{p.regimen_dias} diaria)' if p.regimen_dias else ''}; "
+                        f"stop {p.sl_atr:g} ATR, trailing {p.trail_atr:g} ATR"), "señal DON lista"
+    if not p.solo_compras and cierre < minimo and not p.regimen_dias and cierre < ema:
+        chase = (minimo - cierre) / a
+        if p.max_chase_atr > 0 and chase > p.max_chase_atr:
+            return None, f"entrada bajista tardía bloqueada: exceso {chase:.2f} ATR > {p.max_chase_atr:g} ATR"
+        stop = cierre + p.sl_atr * a
+        tp = cierre - p.tp_atr * a
+        return SenalDON(-1, t, cierre, stop, tp, a, minimo,
+                        f"ruptura bajista Donchian {p.donchian_n} H1 ({minimo:,.5g}); "
+                        f"stop {p.sl_atr:g} ATR, trailing {p.trail_atr:g} ATR"), "señal DON lista"
+    return None, (f"sin ruptura: cierre {cierre:,.5g} ≤ máximo de {p.donchian_n} velas {maximo:,.5g} "
+                  f"(falta {maximo - cierre:,.5g})")
 
 
-def trailing(entrada: float, atr_entrada: float, maximo_desde_entrada: float, p: ParamsDON) -> float:
+def trailing(entrada: float, atr_entrada: float, maximo_desde_entrada: float, p: ParamsDON, lado: int = 1) -> float:
     """Stop que sigue al máximo alcanzado desde la entrada. Nunca por debajo del inicial, nunca baja.
 
     El ATR es el de la ENTRADA, no el actual: si no, una subida de volatilidad alejaría el stop de golpe."""
+    if lado < 0:
+        return min(entrada + p.sl_atr * atr_entrada, maximo_desde_entrada + p.trail_atr * atr_entrada)
     return max(entrada - p.sl_atr * atr_entrada, maximo_desde_entrada - p.trail_atr * atr_entrada)
