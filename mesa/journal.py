@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import threading
 import os
 import time
 from logging.handlers import RotatingFileHandler
@@ -16,6 +17,7 @@ COLUMNAS = [
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia", "pa",
     "senal_edad_min", "senal_mov_atr", "lh", "don", "dia", "f2_cede", "consenso",
     "pa_patron", "pa_t", "pa_confirm", "pa_atr", "pa_precio",
+    "agil", "agil_patron", "agil_t",
 ]
 # Si una familia escribe en `fila` una clave que no está aquí, el DictWriter la tira EN SILENCIO
 # (`extrasaction="ignore"`): el registro parece correcto y falta información. Paso el 13-dic-2026 al
@@ -37,9 +39,17 @@ def configurar_logs(log_dir: Path) -> None:
     root.addHandler(sh)
 
 
+_CSV_LOCK = threading.Lock()
+
+
 def registrar(csv_path: Path, fila: dict, columnas: tuple | list | None = None) -> None:
     """Añade una fila al CSV. `columnas` permite reutilizarlo para otros registros (p. ej. las señales de
     la familia LH en sombra); sin ella, el CSV de decisiones de siempre."""
+    with _CSV_LOCK:
+        _registrar_unlocked(csv_path, fila, columnas)
+
+
+def _registrar_unlocked(csv_path: Path, fila: dict, columnas: tuple | list | None = None) -> None:
     COLS = list(columnas) if columnas else COLUMNAS
     if csv_path.exists():
         with csv_path.open(encoding="utf-8", newline="") as f:
@@ -75,6 +85,7 @@ class Estado:
 
     def __init__(self, path: Path):
         self.path = path
+        self._lock = threading.RLock()
         self.d = {"pausado": False, "tg_offset": 0, "ultimo_ciclo": ""}
         if path.exists():
             try:
@@ -91,14 +102,20 @@ class Estado:
         return self.d.get(k, por_defecto)
 
     def __contains__(self, k):
-        return k in self.d
+        with self._lock:
+            return k in self.d
 
     def __setitem__(self, k, v):
-        self.d[k] = v
+        with self._lock:
+            self.d[k] = v
         self.guardar()
 
     def guardar(self) -> None:
-        tmp = self.path.with_suffix(".tmp")
+        with self._lock:
+            self._guardar_unlocked()
+
+    def _guardar_unlocked(self) -> None:
+        tmp = self.path.with_suffix(f".{threading.get_ident()}.tmp")
         tmp.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
         # En Windows os.replace falla con PermissionError (WinError 5/32) si otro proceso o hilo (panel,
         # miniapp, antivirus) tiene state.json abierto en ese instante. El 8-dic a las 01:33 eso tumbó un

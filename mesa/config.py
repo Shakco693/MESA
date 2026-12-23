@@ -150,6 +150,7 @@ class Settings:
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
     consenso: bool = False            # CONSENSO=1: modo consenso experimental de agentes (solo demo)
+    agil: bool = False                # AGIL=1: motor intradia M15/H1 en los 4 instrumentos
     # VIGILANCIA_CORTA=0: la regla de corte solo avisa en el log; no pasa nada a SOLO_ANALIZA/SOMBRA
     # (pedido del usuario 9-dic-2026: "todo en ambiente real nada en sombra").
     vigilancia_corta: bool = True
@@ -257,6 +258,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         ciclo_min=_i("CICLO_MIN", 60),
         ciclo_seg=_i("CICLO_SEG", 0),
         consenso=_i("CONSENSO", 0) == 1,
+        agil=_i("AGIL", 0) == 1,
         vigilancia_corta=_i("VIGILANCIA_CORTA", 1) == 1,
         cierres_manuales_cuentan=_i("CIERRES_MANUALES_CUENTAN", 1) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),

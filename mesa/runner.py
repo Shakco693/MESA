@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -20,6 +22,7 @@ from . import estrategia_pa as pa
 from . import estrategia_lh as lh
 from . import estrategia_don as don
 from . import estrategia_dia as diaria
+from . import estrategia_agil as agil
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -153,15 +156,19 @@ def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
 
 CACHE_EXTERNO_SEG = 300     # noticias y sentimiento: como mucho 1 consulta a internet cada 5 min
 _CACHE: dict[str, tuple[datetime, object]] = {}
+_CACHE_LOCK = threading.Lock()
+_EXEC_LOCK = threading.Lock()
 
 
 def _cacheado(nombre: str, ahora: datetime, fn):
     """Reutiliza el último resultado real de una fuente externa durante CACHE_EXTERNO_SEG (los fallos no se guardan)."""
-    hit = _CACHE.get(nombre)
-    if hit and 0 <= (ahora - hit[0]).total_seconds() < CACHE_EXTERNO_SEG:
-        return hit[1]
+    with _CACHE_LOCK:
+        hit = _CACHE.get(nombre)
+        if hit and 0 <= (ahora - hit[0]).total_seconds() < CACHE_EXTERNO_SEG:
+            return hit[1]
     val = fn()
-    _CACHE[nombre] = (ahora, val)
+    with _CACHE_LOCK:
+        _CACHE[nombre] = (ahora, val)
     return val
 
 
@@ -336,6 +343,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 prop, origen, gatillo = _lh_en_ciclo(s, mt, est, fila, ahora, sym, prop, origen, gatillo, simulacro)
             except Exception as e:
                 log.warning("LH %s: %s", sym, str(e)[:160])
+            if not simulacro and getattr(s, "agil", False):
+                try:
+                    gestionar_agil(s, mt)
+                except Exception as e:
+                    log.warning("AGIL gestion fallo: %s", e)
+            prop, origen, gatillo = _agil_en_esceptico(s, mt, est, h1, r, prop, origen, gatillo, spread, fila, simulacro)
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -398,6 +411,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 dep = {"estado": d_dia.get("estado", "SOMBRA"), "familia": diaria.FAMILIA,
                        "riesgo_pct": float(d_dia.get("riesgo_pct", 0.0))}
                 fila["estrategia"] = f"DIA {dep['estado']}"
+            if origen == agil.FAMILIA:
+                fila["estrategia"] = "AGIL EXPERIMENTAL"
+                dep = {"estado": "EXPERIMENTAL", "familia": agil.FAMILIA, "riesgo_pct": min(float(s.riesgo_pct), 0.25)}
             if origen == "PA":
                 fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
@@ -442,125 +458,128 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             })
             ejecucion = "—"
             if dec.accion in ("COMPRA", "VENTA"):
-                lado = 1 if dec.accion == "COMPRA" else -1
-                info, cuenta = mt.info(), mt.cuenta()
-                d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
-                riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
-                vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
-                            info.volume_min, info.volume_step, info.volume_max)
-                if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
-                    # si el lote calculado redondea a cero se admite el mínimo, siempre que su riesgo no pase
-                    # del tope del usuario (RIESGO_PCT, máx. 0,25 %). ACTIVA incluida: una familia con MÁS
-                    # evidencia no puede tener MENOS margen que una en incubación.
-                    r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
-                    if r_min <= cuenta.balance * s.riesgo_pct / 100:
-                        vol = info.volume_min
-                riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
-                dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
-                # ¿nos está cerrando posiciones otro sistema? (ver MT5.cierres_ajenos_hoy)
-                ajenos = mt.cierres_ajenos_hoy(loc.date())
-                if len(ajenos) >= 2 and est.d.get("aviso_ajenos") != str(loc.date()):
-                    est["aviso_ajenos"] = str(loc.date())      # __setitem__ ya persiste
-                    quien = ", ".join(sorted({o["cerrada_por"] for o in ajenos}))
-                    tg.enviar(f"⛔ Otro sistema ha cerrado {len(ajenos)} posiciones de la Mesa hoy ({quien}). "
-                              f"Se deja de abrir: con un cierre forzado en ganancia DON pasa de PF 1,76 a 0,04. "
-                              f"Revisa que no esté corriendo BOT_Cierre_Positivo (CLOSED.ex5) en el terminal.")
-                    log.warning("Cierres ajenos hoy: %d (%s) — se bloquea la apertura", len(ajenos), quien)
-                ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
-                               spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
-                               ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
-                               balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
-                               posiciones_globales=len(mt.posiciones_propias_todas()),
-                               ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
-                               perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
-                               cierres_ajenos_hoy=len(ajenos),
-                               riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd,
-                               dist_sl=d_sl)
-                lim = limites(s, cap, sym)
-                if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
-                    lim = limites_pa(lim, s.modo)
-                # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
-                # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
-                sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
-                ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
-                fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
-                ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
-                if ok and dep["estado"] == "SOLO_ANALIZA":
-                    ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
-                if ok and vol <= 0:
-                    ok, motivo = False, "el lote mínimo excede el riesgo permitido"
-                if simulacro:
-                    ok, motivo = False, "simulacro desde el panel (no opera)"
-                ejecucion = f"NO ejecutada ({motivo})"
-                if ok:
-                    try:
-                        res = mt.abrir(lado, vol, d_sl, d_tp,
-                                       comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
-                                                   f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
-                                                   "mesa_don" if dep.get("familia") == "DON" else
-                                                   "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
-                                                   "mesa_lh" if dep.get("familia") == "LH" else "mesa_btc"))
-                        fila.update(ticket=res["ticket"], ejecutada=True)
-                        instancia.registrar(est, res["ticket"])
-                        # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
-                        sn.marcar_ejecutada(est, sen, res["ticket"], anotar=not simulacro)
-                        if dep.get("familia") == "PA":
-                            ab = dict(est.d.get("pa_abiertas", {}))
-                            ab[str(res["ticket"])] = {"patron": fila.get("pa_patron"), "entrada": res["precio"], "sl": res["sl"],
-                                                      "tp": res["tp"], "riesgo_usd": round(riesgo_usd, 2), "lado": lado,
-                                                      "t": ahora.isoformat()}
-                            est["pa_abiertas"] = ab
-                            tg.enviar(f"🟢 PA entrada BTCUSD {fila.get('pa_patron')} {'COMPRA' if lado > 0 else 'VENTA'} "
-                                      f"@ {n(res['precio'])} · SL {n(res['sl'])} · TP {n(res['tp'])} · riesgo {riesgo_usd:.2f} USD "
-                                      f"(1 R) · ticket {res['ticket']}")
-                        if dep.get("familia") == "DON":
-                            ab = dict(est.d.get("don_abiertas", {}))
-                            ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
-                                                      "pico": res["precio"], "t": ahora.isoformat()}
-                            est["don_abiertas"] = ab
-                            tg.enviar(f"🟢 DON {sym}: ruptura Donchian COMPRA @ {n(res['precio'])} · "
-                                      f"SL {n(res['sl'])} · trailing {don.params_desplegados().trail_atr:g} ATR · "
-                                      f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
-                        if dep.get("familia") == diaria.FAMILIA:
-                            ab = dict(est.d.get("dia_abiertas", {}))
-                            ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
-                                                      "extremo": res["precio"], "lado": lado,
-                                                      "t": ahora.isoformat()}
-                            est["dia_abiertas"] = ab
-                            tg.enviar(f"🟢 DIA {sym}: {dec.accion} por cierre diario fuera del canal @ "
-                                      f"{n(res['precio'])} · SL {n(res['sl'])} · "
-                                      f"trailing {diaria.params_desplegados(sym).trail_atr:g} ATR · "
-                                      f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
-                        if dep.get("familia") == consenso.FAMILIA:
-                            cu = dict(est.d.get("consenso_ultima", {}))
-                            cu[sym] = ahora.isoformat()
-                            est["consenso_ultima"] = cu
-                        elif dep.get("familia") == "F2":
-                            ent = dict(est.d.get("f2_entrada", {}))
-                            ent[sym] = str(e2.dia)
-                            est["f2_entrada"] = ent
-                        ejecucion = (f"ORDEN ABIERTA {sym} ticket {res['ticket']} @ {n(res['precio'])} "
-                                     f"SL {n(res['sl'])} TP {n(res['tp'])}")
-                    except MT5Error as e:
-                        motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
-                if ver.ok and not fila.get("ejecutada") and not simulacro:
-                    # cupo lleno, enfriamiento, spread, veto, lote o error al abrir: la señal gastó su turno
-                    sn.quemar(est, sym, motivo)
-                fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
-                if not simulacro:
-                    # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
-                    clave_av = f"{dec.accion}|{h4.index[-1]}"
-                    avisos = dict(est.d.get("avisos", {}))
-                    if fila.get("ejecutada") or avisos.get(sym) != clave_av:
-                        msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
-                                                           inf_n.resumen, inf_s.resumen, digitos=dg))
-                        avisos[sym] = clave_av
-                        est["avisos"] = avisos
-                        fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
-                    else:
-                        fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
-                b["estado_final"] = "alerta"
-                b["tipo_alerta"], b["causa"] = "senal", f"{dec.accion} {sym}: {ejecucion}"
+                with _EXEC_LOCK:
+                    lado = 1 if dec.accion == "COMPRA" else -1
+                    info, cuenta = mt.info(), mt.cuenta()
+                    d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
+                    riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
+                    vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
+                                info.volume_min, info.volume_step, info.volume_max)
+                    if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
+                        # si el lote calculado redondea a cero se admite el mínimo, siempre que su riesgo no pase
+                        # del tope del usuario (RIESGO_PCT, máx. 0,25 %). ACTIVA incluida: una familia con MÁS
+                        # evidencia no puede tener MENOS margen que una en incubación.
+                        r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
+                        if r_min <= cuenta.balance * s.riesgo_pct / 100:
+                            vol = info.volume_min
+                    riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
+                    dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
+                    # ¿nos está cerrando posiciones otro sistema? (ver MT5.cierres_ajenos_hoy)
+                    ajenos = mt.cierres_ajenos_hoy(loc.date())
+                    if len(ajenos) >= 2 and est.d.get("aviso_ajenos") != str(loc.date()):
+                        est["aviso_ajenos"] = str(loc.date())      # __setitem__ ya persiste
+                        quien = ", ".join(sorted({o["cerrada_por"] for o in ajenos}))
+                        tg.enviar(f"⛔ Otro sistema ha cerrado {len(ajenos)} posiciones de la Mesa hoy ({quien}). "
+                                  f"Se deja de abrir: con un cierre forzado en ganancia DON pasa de PF 1,76 a 0,04. "
+                                  f"Revisa que no esté corriendo BOT_Cierre_Positivo (CLOSED.ex5) en el terminal.")
+                        log.warning("Cierres ajenos hoy: %d (%s) — se bloquea la apertura", len(ajenos), quien)
+                    ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
+                                   spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
+                                   ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
+                                   balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
+                                   posiciones_globales=len(mt.posiciones_propias_todas()),
+                                   ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
+                                   perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
+                                   cierres_ajenos_hoy=len(ajenos),
+                                   riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd,
+                                   dist_sl=d_sl)
+                    lim = limites(s, cap, sym)
+                    if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
+                        lim = limites_pa(lim, s.modo)
+                    # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
+                    # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
+                    sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
+                    ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
+                    fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
+                    ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
+                    if ok and dep["estado"] == "SOLO_ANALIZA":
+                        ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
+                    if ok and vol <= 0:
+                        ok, motivo = False, "el lote mínimo excede el riesgo permitido"
+                    if simulacro:
+                        ok, motivo = False, "simulacro desde el panel (no opera)"
+                    ejecucion = f"NO ejecutada ({motivo})"
+                    if ok:
+                        try:
+                            res = mt.abrir(lado, vol, d_sl, d_tp,
+                                           comentario=("mesa_consenso" if dep.get("familia") == consenso.FAMILIA else
+                                                       f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
+                                                       "mesa_don" if dep.get("familia") == "DON" else
+                                                       "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
+                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_btc"))
+                            fila.update(ticket=res["ticket"], ejecutada=True)
+                            instancia.registrar(est, res["ticket"])
+                            # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
+                            sn.marcar_ejecutada(est, sen, res["ticket"], anotar=not simulacro)
+                            if dep.get("familia") == "PA":
+                                ab = dict(est.d.get("pa_abiertas", {}))
+                                ab[str(res["ticket"])] = {"patron": fila.get("pa_patron"), "entrada": res["precio"], "sl": res["sl"],
+                                                          "tp": res["tp"], "riesgo_usd": round(riesgo_usd, 2), "lado": lado,
+                                                          "t": ahora.isoformat()}
+                                est["pa_abiertas"] = ab
+                                tg.enviar(f"🟢 PA entrada BTCUSD {fila.get('pa_patron')} {'COMPRA' if lado > 0 else 'VENTA'} "
+                                          f"@ {n(res['precio'])} · SL {n(res['sl'])} · TP {n(res['tp'])} · riesgo {riesgo_usd:.2f} USD "
+                                          f"(1 R) · ticket {res['ticket']}")
+                            if dep.get("familia") == "DON":
+                                ab = dict(est.d.get("don_abiertas", {}))
+                                ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
+                                                          "pico": res["precio"], "t": ahora.isoformat()}
+                                est["don_abiertas"] = ab
+                                tg.enviar(f"🟢 DON {sym}: ruptura Donchian COMPRA @ {n(res['precio'])} · "
+                                          f"SL {n(res['sl'])} · trailing {don.params_desplegados().trail_atr:g} ATR · "
+                                          f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
+                            if dep.get("familia") == diaria.FAMILIA:
+                                ab = dict(est.d.get("dia_abiertas", {}))
+                                ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
+                                                          "extremo": res["precio"], "lado": lado,
+                                                          "t": ahora.isoformat()}
+                                est["dia_abiertas"] = ab
+                                tg.enviar(f"🟢 DIA {sym}: {dec.accion} por cierre diario fuera del canal @ "
+                                          f"{n(res['precio'])} · SL {n(res['sl'])} · "
+                                          f"trailing {diaria.params_desplegados(sym).trail_atr:g} ATR · "
+                                          f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
+                            if dep.get("familia") == agil.FAMILIA:
+                                tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
+                            if dep.get("familia") == consenso.FAMILIA:
+                                cu = dict(est.d.get("consenso_ultima", {}))
+                                cu[sym] = ahora.isoformat()
+                                est["consenso_ultima"] = cu
+                            elif dep.get("familia") == "F2":
+                                ent = dict(est.d.get("f2_entrada", {}))
+                                ent[sym] = str(e2.dia)
+                                est["f2_entrada"] = ent
+                            ejecucion = (f"ORDEN ABIERTA {sym} ticket {res['ticket']} @ {n(res['precio'])} "
+                                         f"SL {n(res['sl'])} TP {n(res['tp'])}")
+                        except MT5Error as e:
+                            motivo, ejecucion = str(e), f"ERROR al abrir: {e}"
+                    if ver.ok and not fila.get("ejecutada") and not simulacro:
+                        # cupo lleno, enfriamiento, spread, veto, lote o error al abrir: la señal gastó su turno
+                        sn.quemar(est, sym, motivo)
+                    fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
+                    if not simulacro:
+                        # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
+                        clave_av = f"{dec.accion}|{h4.index[-1]}"
+                        avisos = dict(est.d.get("avisos", {}))
+                        if fila.get("ejecutada") or avisos.get(sym) != clave_av:
+                            msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
+                                                               inf_n.resumen, inf_s.resumen, digitos=dg))
+                            avisos[sym] = clave_av
+                            est["avisos"] = avisos
+                            fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
+                        else:
+                            fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
+                    b["estado_final"] = "alerta"
+                    b["tipo_alerta"], b["causa"] = "senal", f"{dec.accion} {sym}: {ejecucion}"
             elif hubo:
                 # hubo señal y algo la tumbó (spread, tendencia, R:R, noticia, LLM, confianza). También gasta
                 # su turno: si no, al levantarse el veto volvería a verse como nueva y entraría tarde.
@@ -637,6 +656,11 @@ def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.S
       PA:       la vela M5 que confirmó (se entra en la siguiente, no más tarde), ATR14 M15;
       F2:       el cierre del día, ATR22 D1;
       consenso: el cierre de la vela H1, ATR H1."""
+    if origen == agil.FAMILIA and fila.get("agil_t"):
+        return sn.Senal(sym, origen, accion, f"{fila.get('agil_patron')}|{fila.get('agil_t')}",
+                        float(fila.get("agil_atr") or r.atr),
+                        nace_en=_utc(datetime.fromisoformat(fila["agil_t"]), timedelta(minutes=15)),
+                        precio_nace=float(fila.get("agil_precio") or r.precio), vela_seg=15 * 60)
     if origen == "PA" and fila.get("pa_confirm"):
         return sn.Senal(sym, origen, accion, f"{fila.get('pa_patron')}|{fila.get('pa_t')}",
                         float(fila.get("pa_atr") or r.atr),
@@ -668,7 +692,7 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      [], r, g)
 
 
-FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA)
+FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA)
 
 
 def veta_tendencia(origen: str) -> bool:
@@ -757,7 +781,7 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
 
 
 # Comentarios con los que la Mesa marca cada familia al abrir (ver la llamada a `abrir`).
-FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_btc")
+FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_btc")
 
 
 def _de_otra_familia(pos, propia: str = "mesa_don") -> bool:
@@ -804,9 +828,9 @@ def gestionar_don(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         nuevo = don.trailing(float(info["entrada"]), float(info["atr"]), pico, p)
         if nuevo > x.sl + 1e-9:
             try:
-                mt.para(getattr(x, "symbol", mt.symbol)).modificar_sl(x, nuevo)
-                log.info("DON: #%s %s trailing %s -> %s (pico %s)", tk, getattr(x, "symbol", "?"),
-                         f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
+                if mt.para(getattr(x, "symbol", mt.symbol)).modificar_sl(x, nuevo) is not False:
+                    log.info("DON: #%s %s trailing %s -> %s (pico %s)", tk, getattr(x, "symbol", "?"),
+                             f"{x.sl:,.5g}", f"{nuevo:,.5g}", f"{pico:,.5g}")
             except MT5Error as e:
                 log.warning("DON: no pude mover el stop de #%s: %s", tk, str(e)[:120])
     # Se olvida SOLO lo que ya no existe en el bróker (stop, TP, cierre manual, otro sistema). Nunca
@@ -887,9 +911,9 @@ def gestionar_dia(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         mejora = (nuevo - x.sl) * lado > 1e-9      # solo si APRIETA, en el sentido que toque
         if mejora:
             try:
-                mt.modificar_sl(x, nuevo)
-                log.info("DIA: #%s trailing %s -> %s (extremo %s)", tk, f"{x.sl:,.5g}",
-                         f"{nuevo:,.5g}", f"{extremo:,.5g}")
+                if mt.modificar_sl(x, nuevo) is not False:
+                    log.info("DIA: #%s trailing %s -> %s (extremo %s)", tk, f"{x.sl:,.5g}",
+                             f"{nuevo:,.5g}", f"{extremo:,.5g}")
             except MT5Error as e:
                 log.warning("DIA: no pude mover el stop de #%s: %s", tk, str(e)[:120])
     for tk in [k for k in abiertas if k not in propias]:   # solo lo que ya no existe en el bróker
@@ -1002,6 +1026,60 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
     return prop, origen, gatillo
 
 
+def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
+    if not getattr(s, "agil", False):
+        return prop, origen, gatillo
+    sym = mt.symbol
+    with est._lock:
+        usadas = set(est.d.get("agil_usadas", []))
+    try:
+        m15 = mt.velas("M15", agil.VELAS_M15)
+        sig, mot = agil.evaluar(m15, h1, r.precio, spread, sym, usadas)
+    except Exception as e:
+        fila["agil"] = f"error: {str(e)[:70]}"
+        log.warning("AGIL %s fallo: %s", sym, str(e)[:160])
+        return prop, origen, gatillo
+    if sig is None:
+        fila["agil"] = f"ESPERAR: {mot}"
+        log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
+        return prop, origen, gatillo
+    clave = f"{sym}|{sig.t}"
+    if not simulacro:
+        with est._lock:
+            lst = list(est.d.get("agil_usadas", []))
+            if clave not in lst:
+                lst.append(clave)
+            est["agil_usadas"] = lst[-400:]
+    if prop.accion != "ESPERAR":
+        fila["agil"] = f"{mot} (otra familia tiene prioridad)"
+        log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
+        return prop, origen, gatillo
+    accion = "COMPRA" if sig.lado > 0 else "VENTA"
+    fila.update(agil=f"EXPERIMENTAL: {accion} | {sig.motivo}", agil_patron=sig.patron, agil_t=str(sig.t),
+                agil_atr=round(sig.atr_m15, 8), agil_precio=round(sig.entrada, 8))
+    log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
+    rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
+    nueva = Propuesta(accion, sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 78),
+                      rr=rr, radar=prop.radar, graficos=prop.graficos, motivos=[f"AGIL ({sig.patron}): {sig.motivo}"])
+    return nueva, agil.FAMILIA, f"AGIL {sig.patron} M15/H1"
+
+
+def gestionar_agil(s, mt: MT5) -> None:
+    for x in mt.posiciones_propias():
+        if not str(getattr(x, "comment", "")).startswith("mesa_agil") or not x.sl:
+            continue
+        lado = 1 if x.type == 0 else -1
+        dist_r = abs(x.price_open - x.sl)
+        if dist_r <= 0 or ((x.sl >= x.price_open) if lado > 0 else (x.sl <= x.price_open)):
+            continue
+        if (x.price_current - x.price_open) * lado / dist_r >= agil.BE_R:
+            try:
+                mt.modificar_sl(x, x.price_open)
+                log.info("AGIL: #%s %s a break-even (+%.2g R)", x.ticket, x.symbol, agil.BE_R)
+            except Exception as e:
+                log.warning("AGIL: no pude mover stop #%s: %s", x.ticket, str(e)[:120])
+
+
 def gestionar_consenso(s, mt: MT5) -> None:
     """Posiciones del CONSENSO: break-even al alcanzar +BE_CONSENSO_R.
 
@@ -1092,7 +1170,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
     """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
     import pandas as pd
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia")):
+        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil")):
             continue                       # consenso, PA y DON tienen su propia gestión
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
@@ -1182,7 +1260,7 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
          "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
          "horario": "24 h" if (s.hora_inicio, s.hora_fin) == (0, 23) else f"{s.hora_inicio}:00–{s.hora_fin}:59",
-         "ciclo_min": minutos_ciclo(s), "ciclo_seg": segundos_ciclo(s), "ciclo_texto": texto_ciclo(s), "mt5_ok": False, "max_ops_dia": s.max_ops_dia,
+         "ciclo_min": minutos_ciclo(s), "ciclo_seg": segundos_ciclo(s), "ciclo_texto": texto_ciclo(s), "mt5_ok": False, "agil": bool(getattr(s, "agil", False)), "max_ops_dia": s.max_ops_dia,
          "min_confianza": s.min_confianza, "magic": s.magic, "simbolo": s.symbol, "simbolos": list(s.simbolos),
          "max_ops_dia_instrumento": s.max_ops_dia,
          # el panel escribe «sin límite» en vez del número cuando el tope está desactivado (demo, 0)
@@ -1272,6 +1350,11 @@ def datos_grafico(mt: MT5, n: int = 120) -> dict:
 
 def _anotar(est: Estado, sym: str, fila: dict | None = None, estado: str | None = None, simulacro: bool = False) -> None:
     """Última decisión por instrumento (para el panel y /estado)."""
+    with est._lock:
+        _anotar_unlocked(est, sym, fila, estado, simulacro)
+
+
+def _anotar_unlocked(est: Estado, sym: str, fila: dict | None = None, estado: str | None = None, simulacro: bool = False) -> None:
     todos = dict(est.d.get("instrumentos", {}))
     ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     if fila is not None:
@@ -1285,6 +1368,11 @@ def _anotar(est: Estado, sym: str, fila: dict | None = None, estado: str | None 
 
 def _anotar_votos(est: Estado, sym: str, cons_info: dict, estrategia_aplica: bool) -> None:
     """Puntuación de cada agente por instrumento (último ciclo con mercado abierto), para el panel."""
+    with est._lock:
+        _anotar_votos_unlocked(est, sym, cons_info, estrategia_aplica)
+
+
+def _anotar_votos_unlocked(est: Estado, sym: str, cons_info: dict, estrategia_aplica: bool) -> None:
     todos = dict(est.d.get("votos", {}))
     todos[sym] = {**cons_info, "t": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                   "estrategia_aplica": bool(estrategia_aplica)}
@@ -1293,22 +1381,38 @@ def _anotar_votos(est: Estado, sym: str, cons_info: dict, estrategia_aplica: boo
 
 def ciclo_mesa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
                pausa_visual: float = 0.0, hechos: set | None = None) -> list[dict]:
-    """Un ciclo por instrumento configurado. Salta los de mercado cerrado y los ya hechos en esta hora (`hechos`).
-    Un MT5Error corta el recorrido (se reintenta después sin repetir los hechos)."""
-    filas = []
-    for sym in s.simbolos:
-        if hechos is not None and sym in hechos:
-            continue
+    pendientes = [sym for sym in s.simbolos if hechos is None or sym not in hechos]
+    if not pendientes:
+        return []
+    hechos_lock = threading.Lock()
+    def _correr(sym: str) -> dict | None:
         m = mt.para(sym)
         if not m.mercado_abierto():
             log.info("%s: mercado cerrado, sin ciclo", sym)
             _anotar(est, sym, estado="mercado cerrado")
+            res = None
         else:
             fila = ciclo(s, m, tg, est, ahora, simulacro=simulacro, pausa_visual=pausa_visual)
             _anotar(est, sym, fila, simulacro=simulacro)
-            filas.append(fila)
+            res = fila
         if hechos is not None:
-            hechos.add(sym)
+            with hechos_lock:
+                hechos.add(sym)
+        return res
+    if len(pendientes) == 1 or pausa_visual >= 1.0:
+        return [f for sym in pendientes if (f := _correr(sym)) is not None]
+    filas, err_mt5 = [], None
+    with ThreadPoolExecutor(max_workers=len(pendientes), thread_name_prefix="mesa-sym") as pool:
+        for sym, fut in [(sym, pool.submit(_correr, sym)) for sym in pendientes]:
+            try:
+                f = fut.result()
+                if f is not None:
+                    filas.append(f)
+            except MT5Error as e:
+                if err_mt5 is None:
+                    err_mt5 = e
+    if err_mt5 is not None:
+        raise err_mt5
     return filas
 
 

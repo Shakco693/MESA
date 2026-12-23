@@ -2,13 +2,24 @@
 from __future__ import annotations
 
 import copy
+import functools
 import logging
+import threading
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 log = logging.getLogger("mesa.mt5")
+_MT5_LOCK = threading.RLock()
+
+
+def _locked(fn):
+    @functools.wraps(fn)
+    def _wrap(*a, **kw):
+        with _MT5_LOCK:
+            return fn(*a, **kw)
+    return _wrap
 TZ_SERVER = ZoneInfo("Europe/Athens")       # XM = EET/EEST
 
 
@@ -31,6 +42,7 @@ class MT5:
         return m
 
     # ------------------------------------------------------------ conexión
+    @_locked
     def conectar(self) -> None:
         kw = {}
         if self.s.mt5_path:
@@ -49,6 +61,7 @@ class MT5:
         a = self.cuenta()
         log.info("MT5 conectado: cuenta %s %s demo=%s balance=%.2f", a.login, a.server, self.es_demo(), a.balance)
 
+    @_locked
     def viva(self) -> bool:
         """True si el terminal responde por IPC."""
         try:
@@ -56,9 +69,11 @@ class MT5:
         except Exception:
             return False
 
+    @_locked
     def cerrar_conexion(self) -> None:
         self.mt5.shutdown()
 
+    @_locked
     def cuenta(self):
         a = self.mt5.account_info()
         if a is None:
@@ -69,6 +84,7 @@ class MT5:
         return self.cuenta().trade_mode == self.mt5.ACCOUNT_TRADE_MODE_DEMO
 
     # --------------------------------------------------------------- datos
+    @_locked
     def velas(self, tf: str, n: int, incluir_actual: bool = False) -> pd.DataFrame:
         """Solo velas CERRADAS (desde la posición 1), índice = hora de servidor naive.
         incluir_actual=True añade la vela EN FORMACIÓN: SOLO para mostrar (puntuación en vivo), nunca para decidir."""
@@ -82,6 +98,7 @@ class MT5:
         df["time"] = pd.to_datetime(df["time"], unit="s")
         return df.set_index("time")[["open", "high", "low", "close"]]
 
+    @_locked
     def tick(self):
         t = self.mt5.symbol_info_tick(self.symbol)
         if t is None:
@@ -92,9 +109,11 @@ class MT5:
         t = self.tick()
         return float(t.ask - t.bid)
 
+    @_locked
     def info(self):
         return self.mt5.symbol_info(self.symbol)
 
+    @_locked
     def mercado_abierto(self, referencia: str = "BTCUSD", max_seg: int = 900) -> bool:
         """Abierto si su último tick no es más viejo que `max_seg` respecto al de BTCUSD (cotiza 24/7).
         Así se salta Nasdaq/Oro/EURUSD en fin de semana, festivos y la pausa diaria, sin tablas de horarios."""
@@ -109,15 +128,18 @@ class MT5:
         return ref.time - t.time <= max_seg
 
     # ---------------------------------------------------------- posiciones
+    @_locked
     def posiciones_propias(self) -> list:
         """Posiciones propias (magic) de ESTE instrumento."""
         ps = self.mt5.positions_get(symbol=self.symbol) or []
         return [p for p in ps if p.magic == self.s.magic]
 
+    @_locked
     def posiciones_propias_todas(self) -> list:
         """Posiciones propias (magic) de todos los instrumentos. Las de otros EAs/bots nunca aparecen aquí."""
         return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]
 
+    @_locked
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
@@ -246,6 +268,7 @@ class MT5:
             return self.mt5.ORDER_FILLING_IOC
         return self.mt5.ORDER_FILLING_RETURN
 
+    @_locked
     def abrir(self, lado: int, volumen: float, d_sl: float, d_tp: float, comentario: str = "mesa_btc") -> dict:
         """Orden a mercado con SL y TP SIEMPRE. d_sl/d_tp = distancias en precio desde el precio de ejecución."""
         if d_sl <= 0 or d_tp <= 0 or volumen <= 0:
@@ -266,6 +289,7 @@ class MT5:
             raise MT5Error(f"order_send: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
         return {"ticket": r.order, "deal": r.deal, "precio": r.price, "volumen": r.volume, "sl": sl, "tp": tp}
 
+    @_locked
     def dia_servidor(self, referencia: str = "BTCUSD"):
         """Fecha de hoy según el reloj del servidor: el tick más reciente entre este símbolo y BTCUSD (24/7).
         Con el mercado cerrado, el último tick del símbolo es viejo y daría la fecha del viernes."""
@@ -275,16 +299,29 @@ class MT5:
             raise MT5Error(f"dia_servidor: sin ticks ({self.mt5.last_error()})")
         return _dt.datetime.fromtimestamp(max(ts), tz=_dt.timezone.utc).date()   # epoch MT5 = hora servidor
 
-    def modificar_sl(self, pos, sl: float) -> None:
+    @_locked
+    def modificar_sl(self, pos, sl: float) -> bool:
         """Mueve el SL de una posición PROPIA (mantiene el TP)."""
         if pos.magic != self.s.magic:
             raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
-        dig = self.mt5.symbol_info(pos.symbol).digits
+        info = self.mt5.symbol_info(pos.symbol)
+        dig = info.digits
+        sl_r = round(sl, dig)
+        cur_sl = round(float(getattr(pos, 'sl', 0.0) or 0.0), dig)
+        point = float(getattr(info, 'point', 0.0) or 0.0)
+        min_delta = max(point * 10, 1e-6)
+        if sl_r == cur_sl or abs(sl_r - cur_sl) < min_delta:
+            return False
         r = self.mt5.order_send({"action": self.mt5.TRADE_ACTION_SLTP, "symbol": pos.symbol, "position": pos.ticket,
-                                 "sl": round(sl, dig), "tp": pos.tp, "magic": self.s.magic})
+                                 "sl": sl_r, "tp": pos.tp, "magic": self.s.magic})
+        no_changes = getattr(self.mt5, 'TRADE_RETCODE_NO_CHANGES', 10025)
+        if r is not None and r.retcode == no_changes:
+            return False
         if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
             raise MT5Error(f"modificar SL {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+        return True
 
+    @_locked
     def cerrar(self, pos) -> dict:
         if pos.magic != self.s.magic:
             raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
@@ -304,6 +341,7 @@ class MT5:
             raise MT5Error(f"cierre {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
         return {"ticket": pos.ticket, "symbol": pos.symbol, "precio": r.price}
 
+    @_locked
     def cerrar_todo(self) -> list[dict]:
         out = []
         for p in self.posiciones_propias_todas():

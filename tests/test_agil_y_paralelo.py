@@ -1,0 +1,147 @@
+"""Tests del motor cuantitativo intradia AGIL, operacion 24/7 y monitoreo simultaneo."""
+from __future__ import annotations
+import threading, time
+from datetime import datetime, timezone
+from types import SimpleNamespace
+import numpy as np, pandas as pd
+from mesa import estrategia_agil as agil
+from mesa.config import Settings
+from mesa.journal import Estado
+from mesa.runner import ciclo_mesa, en_horario
+
+def _velas(n=80, inicio=100.0, paso=0.4, freq="15min", ruptura=0.0):
+    idx = pd.date_range("2026-12-20 00:00", periods=n, freq=freq)
+    closes = np.array([inicio + i * paso for i in range(n)], dtype=float)
+    opens = closes - paso * 0.6
+    highs = np.maximum(opens, closes) + abs(paso) * 0.5 + 0.2
+    lows = np.minimum(opens, closes) - abs(paso) * 0.5 - 0.2
+    if ruptura != 0.0:
+        opens[-1] = closes[-2]
+        closes[-1] = closes[-2] + ruptura
+        highs[-1] = max(opens[-1], closes[-1]) + 0.2
+        lows[-1] = min(opens[-1], closes[-1]) - 0.2
+    return pd.DataFrame({"open": opens, "high": highs, "low": lows, "close": closes}, index=idx)
+
+def test_agil_ruptura_alcista_y_dedup():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "GOLD", set())
+    assert sig is not None, mot
+    assert sig.lado == 1 and sig.patron == "RUPTURA_M15"
+    assert abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop) >= 1.5
+    sig2, mot2 = agil.evaluar(m15, h1, c, 0.1, "GOLD", {f"GOLD|{sig.t}"})
+    assert sig2 is None and "ya evaluada" in mot2
+
+def test_agil_anti_tarde():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c + 5.0, 0.1, "BTCUSD", set())
+    assert sig is None and "tarde" in mot
+
+def test_agil_ruptura_bajista():
+    h1 = _velas(80, 200.0, -0.5, "1h")
+    m15 = _velas(80, 160.0, -0.05, "15min", ruptura=-3.5)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "ETHUSD", set())
+    assert sig is not None and sig.lado == -1 and sig.patron == "RUPTURA_M15"
+
+def test_horario_24_7():
+    s = Settings(hora_inicio=0, hora_fin=23)
+    assert all(en_horario(s, datetime(2026, 12, 22, h, 30, tzinfo=timezone.utc)) for h in range(24))
+
+def test_ciclo_mesa_paralelo(tmp_path, monkeypatch):
+    s = Settings(simbolos=["BTCUSD", "US100Cash", "GOLD", "ETHUSD"], data_dir=tmp_path)
+    est = Estado(tmp_path / "state.json")
+    activos, max_act, lock = 0, 0, threading.Lock()
+    class FakeMT:
+        def __init__(self, sym="BTCUSD"): self.symbol = sym
+        def para(self, sym): return FakeMT(sym)
+        def mercado_abierto(self): return True
+    def fake_ciclo(s_, m_, tg_, est_, ahora_=None, simulacro=False, pausa_visual=0.0):
+        nonlocal activos, max_act
+        with lock:
+            activos += 1; max_act = max(max_act, activos)
+        time.sleep(0.08)
+        with lock:
+            activos -= 1
+        return {"simbolo": m_.symbol, "accion": "ESPERAR", "confianza": 0, "precio": 100.0, "motivo_ejecucion": "ESPERAR"}
+    monkeypatch.setattr("mesa.runner.ciclo", fake_ciclo)
+    hechos = set()
+    filas = ciclo_mesa(s, FakeMT(), SimpleNamespace(), est, hechos=hechos)
+    assert len(filas) == 4 and hechos == {"BTCUSD", "US100Cash", "GOLD", "ETHUSD"} and max_act >= 2
+
+
+def test_agil_pullback_alcista():
+    h1 = _velas(80, 100.0, 0.8, "1h")
+    m15 = _velas(80, 150.0, 0.08, "15min")
+    ema20 = m15["close"].ewm(span=20, adjust=False).mean().iloc[-2]
+    m15.iloc[-3, m15.columns.get_loc("high")] = m15["high"].iloc[-3] + 5.0
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20 - 0.05
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    assert sig is not None and sig.lado == 1 and sig.patron == "PULLBACK_M15", mot
+
+def test_gestionar_agil_mueve_be():
+    from mesa.runner import gestionar_agil
+    mov = []
+    pos = SimpleNamespace(ticket=99, symbol="BTCUSD", comment="mesa_agil", type=0, price_open=100.0, sl=95.0, price_current=105.5)
+    class F:
+        def posiciones_propias(self): return [pos]
+        def modificar_sl(self, p, sl): mov.append((p.ticket, sl))
+    gestionar_agil(Settings(agil=True), F())
+    assert mov == [(99, 100.0)]
+
+def test_ciclo_mesa_salta_mercado_cerrado(tmp_path, monkeypatch):
+    s = Settings(simbolos=["BTCUSD", "GOLD", "ETHUSD", "US100Cash"], data_dir=tmp_path)
+    est = Estado(tmp_path / "state.json")
+    class F:
+        def __init__(self, sym="BTCUSD"): self.symbol = sym
+        def para(self, sym): return F(sym)
+        def mercado_abierto(self): return self.symbol in ("BTCUSD", "ETHUSD")
+    monkeypatch.setattr("mesa.runner.ciclo", lambda s_, m_, *a, **k: {"simbolo": m_.symbol, "accion": "ESPERAR", "confianza": 0})
+    filas = ciclo_mesa(s, F(), SimpleNamespace(), est, hechos=set())
+    assert {f["simbolo"] for f in filas} == {"BTCUSD", "ETHUSD"}
+    assert est.d["instrumentos"]["GOLD"]["estado"] == "mercado cerrado"
+
+def test_config_carga_agil(monkeypatch, tmp_path):
+    from mesa.config import load_settings
+    ef = tmp_path / ".env"
+    ef.write_text("AGIL=1\nCONSENSO=0\nHORA_INICIO=0\nHORA_FIN=23\n", encoding="utf-8")
+    monkeypatch.delenv("AGIL", raising=False); monkeypatch.delenv("CONSENSO", raising=False)
+    s = load_settings(ef)
+    assert s.agil is True and s.consenso is False
+
+def test_modificar_sl_evita_10025_sin_cambio():
+    from mesa.mt5_client import MT5
+    enviados = []
+    class FakeMT5:
+        TRADE_ACTION_SLTP = 6
+        TRADE_RETCODE_DONE = 10009
+        TRADE_RETCODE_NO_CHANGES = 10025
+        def symbol_info(self, sym):
+            return SimpleNamespace(digits=2, point=0.01)
+        def order_send(self, req):
+            enviados.append(req)
+            return SimpleNamespace(retcode=self.retcode, comment="ok")
+    fake = FakeMT5()
+    fake.retcode = 10009
+    mt = MT5.__new__(MT5)
+    mt.s = Settings(magic=123)
+    mt.mt5 = fake
+    pos = SimpleNamespace(ticket=655130806, symbol="BTCUSD", sl=47829.02, tp=56310.11, magic=123)
+    # Same rounded SL -> skipped, no order_send
+    assert mt.modificar_sl(pos, 47829.024) is False
+    assert enviados == []
+    # Delta smaller than 10*point (0.10) -> skipped
+    assert mt.modificar_sl(pos, 47829.08) is False
+    assert enviados == []
+    # Real move (>= 0.10) -> sent
+    assert mt.modificar_sl(pos, 47830.00) is True
+    assert len(enviados) == 1 and enviados[0]["sl"] == 47830.0
+    # Broker 10025 -> returns False without raising
+    fake.retcode = 10025
+    assert mt.modificar_sl(pos, 47831.00) is False
