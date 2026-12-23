@@ -26,6 +26,8 @@ TRAIL_SWING_ATR = 0.15      # colchon ATR bajo/sobre swing de ultimas 3 velas M1
 TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructural
 TIMESTOP_VELAS = 8          # 8 velas M15 (2 h) sin despegar -> cierre por estancamiento
 TIMESTOP_MIN_R = 0.40       # progreso minimo esperado en R para no cortar por tiempo
+GOLD_ROLLOVER_HORAS_UTC = (21, 22)  # 21:00-22:59 UTC (15:00-16:59 UTC-6): cierre diario y reapertura iliquida de oro en XM
+GOLD_MAX_SPREAD_ATR_M15 = 0.30      # no abrir GOLD si el spread consume > 30% del ATR M15 (sesion muerta o pico de spread)
 
 REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
 REGIMEN_TRANSICION = "TRANSICION"
@@ -133,6 +135,15 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
 
     if f"{sym}|{t}" in usadas:
         return None, f"vela M15 {t} ya evaluada (1 senal = 1 trade)"
+
+    if sym == "GOLD":
+        ts_utc = pd.Timestamp(t)
+        if ts_utc.tzinfo is not None:
+            ts_utc = ts_utc.tz_convert("UTC")
+        if int(ts_utc.hour) in GOLD_ROLLOVER_HORAS_UTC:
+            return None, f"rollover GOLD: hora {int(ts_utc.hour):02d} UTC bloqueada (cierre/reapertura iliquida)"
+        if float(spread) > 0 and (float(spread) / atr_m15) > GOLD_MAX_SPREAD_ATR_M15:
+            return None, f"spread/ATR GOLD alto: {float(spread):.2f}/{atr_m15:.2f} = {float(spread)/atr_m15:.2f} > {GOLD_MAX_SPREAD_ATR_M15:.2f}"
 
     bias_m15 = 1 if (ema8_m15 > ema20_m15 and c > ema20_m15) else (-1 if (ema8_m15 < ema20_m15 and c < ema20_m15) else 0)
     tend_m15_alc = bias_m15 > 0 and (ema8_m15 - ema20_m15) >= 0.12 * atr_m15

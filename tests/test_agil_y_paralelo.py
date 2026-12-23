@@ -289,3 +289,25 @@ def test_anti_cobertura_bloquea_direccion_contraria_mismo_y_otro_magic():
     mt_vacio = FakeMT([], [])
     assert runner._conflicto_posicion_abierta(mt_vacio, 1) is None
     assert runner._conflicto_posicion_abierta(mt_vacio, -1) is None
+
+def test_agil_gold_rollover_utc_bloqueado():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.02, "15min", ruptura=0.55)
+    # Mover el indice para que la ultima vela caiga a las 21:45 UTC (ventana rollover GOLD 21-22 UTC)
+    m15.index = pd.date_range("2026-12-20 02:00", periods=len(m15), freq="15min", tz="UTC")
+    assert m15.index[-1].hour == 21
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "GOLD", set())
+    assert sig is None and "rollover GOLD" in mot
+    # BTCUSD no debe bloquearse en esa hora
+    sig_btc, _ = agil.evaluar(m15, h1, c, 0.1, "BTCUSD", set())
+    assert sig_btc is not None
+
+
+def test_agil_gold_spread_atr_alto_bloqueado():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.02, "15min", ruptura=0.55)
+    c = float(m15["close"].iloc[-1])
+    # Spread exagerado (> 30% del ATR M15) bloquea GOLD
+    sig, mot = agil.evaluar(m15, h1, c, 0.25, "GOLD", set())
+    assert sig is None and "spread/ATR GOLD" in mot
