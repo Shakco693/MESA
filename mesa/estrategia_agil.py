@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 import pandas as pd
-from .indicators import atr as calc_atr, ema as calc_ema
+from .indicators import adx as calc_adx, atr as calc_atr, ema as calc_ema
 
 FAMILIA = "AGIL"
 VELAS_M15 = 80
@@ -27,6 +27,20 @@ TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructu
 TIMESTOP_VELAS = 8          # 8 velas M15 (2 h) sin despegar -> cierre por estancamiento
 TIMESTOP_MIN_R = 0.40       # progreso minimo esperado en R para no cortar por tiempo
 
+REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
+REGIMEN_TRANSICION = "TRANSICION"
+REGIMEN_RANGO = "RANGO"
+CALIDAD_APLUS = "A+"
+CALIDAD_ESTANDAR = "ESTANDAR"
+
+
+@dataclass(frozen=True)
+class RegimenH1:
+    regimen: str
+    adx_h1: float
+    atr_ratio: float
+    pendiente_ema: float
+
 
 @dataclass(frozen=True)
 class SenalAgil:
@@ -38,6 +52,47 @@ class SenalAgil:
     tp: float
     atr_m15: float
     motivo: str
+    regimen: str = REGIMEN_TRANSICION
+    calidad: str = CALIDAD_ESTANDAR
+
+
+def clasificar_regimen_h1(h1: pd.DataFrame | None) -> RegimenH1:
+    """Clasifica el regimen de mercado en H1 cerrado usando ADX(14), expansion ATR y pendiente EMA20/50."""
+    if h1 is None or len(h1) < 55:
+        return RegimenH1(REGIMEN_TRANSICION, 0.0, 1.0, 0.0)
+    ema20 = float(calc_ema(h1["close"], 20).iloc[-1])
+    ema50 = float(calc_ema(h1["close"], 50).iloc[-1])
+    atr_s = calc_atr(h1, 14)
+    atr_14 = float(atr_s.iloc[-1])
+    atr_media20 = float(atr_s.rolling(20, min_periods=5).mean().iloc[-1])
+    adx_s = calc_adx(h1, 14)
+    adx_val = float(adx_s.iloc[-1]) if pd.notna(adx_s.iloc[-1]) else 0.0
+    if pd.isna(ema20) or pd.isna(ema50) or pd.isna(atr_14) or atr_14 <= 0:
+        return RegimenH1(REGIMEN_TRANSICION, round(adx_val, 2), 1.0, 0.0)
+    atr_ratio = (atr_14 / atr_media20) if (pd.notna(atr_media20) and atr_media20 > 0) else 1.0
+    pendiente_ema = abs(ema20 - ema50) / atr_14
+    if adx_val >= 25.0 and pendiente_ema >= 0.35 and atr_ratio >= 0.90:
+        regimen = REGIMEN_TENDENCIA
+    elif (adx_val < 18.0 and pendiente_ema < 0.25) or (atr_ratio < 0.70 and adx_val < 20.0):
+        regimen = REGIMEN_RANGO
+    else:
+        regimen = REGIMEN_TRANSICION
+    return RegimenH1(
+        regimen=regimen,
+        adx_h1=round(adx_val, 2),
+        atr_ratio=round(atr_ratio, 3),
+        pendiente_ema=round(pendiente_ema, 3),
+    )
+
+
+def riesgo_pct_agil(s, calidad: str) -> float:
+    """Devuelve el % de riesgo para una entrada AGIL segun calidad de setup y configuracion dinamica."""
+    base = float(getattr(s, "riesgo_pct", 0.25))
+    if not getattr(s, "agil_riesgo_dinamico", True):
+        return base
+    if calidad == CALIDAD_APLUS:
+        return min(float(getattr(s, "agil_riesgo_aplus_pct", 0.25)), base)
+    return min(float(getattr(s, "agil_riesgo_estandar_pct", 0.15)), base)
 
 
 def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: float, sym: str, usadas: set[str]) -> tuple[SenalAgil | None, str]:
@@ -51,6 +106,8 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     atr_h1 = float(calc_atr(h1, 14).iloc[-1])
     if pd.isna(ema20_h1) or pd.isna(ema50_h1) or pd.isna(atr_h1) or atr_h1 <= 0:
         return None, "ATR H1 nulo"
+
+    reg = clasificar_regimen_h1(h1)
 
     diff_h1 = ema20_h1 - ema50_h1
     bias_h1 = 1 if diff_h1 > 0 else (-1 if diff_h1 < 0 else 0)
@@ -113,7 +170,10 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     if lado == 0:
         stxt = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
         mtxt = {1: "alcista", -1: "bajista", 0: "neutro"}[bias_m15]
-        return None, f"sin patron M15 (H1 {stxt}, M15 {mtxt}, canal {prev_low:,.5g}-{prev_high:,.5g})"
+        return None, f"sin patron M15 (H1 {stxt}, M15 {mtxt}, regimen {reg.regimen}, canal {prev_low:,.5g}-{prev_high:,.5g})"
+
+    if patron == "RUPTURA_M15" and reg.regimen == REGIMEN_RANGO:
+        return None, f"espera: ruptura pausada en regimen {REGIMEN_RANGO} (ADX={reg.adx_h1:.1f}, ATR_ratio={reg.atr_ratio:.2f})"
 
     rango_atr = rango / atr_m15
     if rango_atr > MAX_RANGO_VELA_ATR:
@@ -133,12 +193,27 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     if ext_actual_atr > MAX_EXT_ACTUAL_ATR:
         return None, f"extendido: {patron} precio actual a {ext_actual_atr:.2f} ATR M15 de EMA20 (max {MAX_EXT_ACTUAL_ATR:.2f})"
 
+    calidad = (
+        CALIDAD_APLUS
+        if (reg.regimen == REGIMEN_TENDENCIA and bias_h1 == lado and bias_m15 == lado and reg.atr_ratio >= 1.0)
+        else CALIDAD_ESTANDAR
+    )
+
     dist_sl = max(SL_ATR * atr_m15, MIN_SL_SPREADS * max(float(spread), 0.0))
     dist_tp = RR_OBJETIVO * dist_sl
     entrada = float(precio_actual)
-    return SenalAgil(t=t, lado=lado, patron=patron, entrada=entrada,
-                     stop=entrada - lado * dist_sl, tp=entrada + lado * dist_tp,
-                     atr_m15=atr_m15, motivo=motivo), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'}"
+    return SenalAgil(
+        t=t,
+        lado=lado,
+        patron=patron,
+        entrada=entrada,
+        stop=entrada - lado * dist_sl,
+        tp=entrada + lado * dist_tp,
+        atr_m15=atr_m15,
+        motivo=motivo,
+        regimen=reg.regimen,
+        calidad=calidad,
+    ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
 
 
 def calcular_trailing_estructural(

@@ -185,6 +185,10 @@ class Settings:
     agil_runner_tp_r: float = 4.5
     agil_timestop_velas: int = 8
     agil_timestop_min_r: float = 0.40
+    # Riesgo dinamico AGIL por calidad de setup (A+ vs ESTANDAR)
+    agil_riesgo_dinamico: bool = True
+    agil_riesgo_estandar_pct: float = 0.15
+    agil_riesgo_aplus_pct: float = 0.25
     # VIGILANCIA_CORTA=0: la regla de corte solo avisa en el log; no pasa nada a SOLO_ANALIZA/SOMBRA
     # (pedido del usuario 9-dic-2026: "todo en ambiente real nada en sombra").
     vigilancia_corta: bool = True
@@ -304,6 +308,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
         agil_runner_tp_r=max(0.0, _f("AGIL_RUNNER_TP_R", 4.5)),
         agil_timestop_velas=max(0, _i("AGIL_TIMESTOP_VELAS", 8)),
         agil_timestop_min_r=_f("AGIL_TIMESTOP_MIN_R", 0.40),
+        agil_riesgo_dinamico=_b("AGIL_RIESGO_DINAMICO", True),
+        agil_riesgo_estandar_pct=max(0.01, min(0.25, _f("AGIL_RIESGO_ESTANDAR_PCT", 0.15))),
+        agil_riesgo_aplus_pct=max(0.01, min(0.25, _f("AGIL_RIESGO_APLUS_PCT", 0.25))),
         vigilancia_corta=_i("VIGILANCIA_CORTA", 1) == 1,
         cierres_manuales_cuentan=_i("CIERRES_MANUALES_CUENTAN", 1) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),
@@ -322,6 +329,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
     )
     # Topes de seguridad: el .env no puede aflojar los límites por encima del encargo.
     s.riesgo_pct = min(s.riesgo_pct, 0.25)
+    s.agil_riesgo_estandar_pct = min(s.agil_riesgo_estandar_pct, s.riesgo_pct)
+    s.agil_riesgo_aplus_pct = min(s.agil_riesgo_aplus_pct, s.riesgo_pct)
     if demo:
         # DEMO: sin topes de CANTIDAD. 0 = sin límite (y es el valor por defecto); un número del .env se respeta
         # tal cual, no se recorta. Lo que NO cambia en demo: riesgo por operación (0,25 %), SL/TP, spread,

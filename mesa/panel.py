@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from .atribucion import cargar_atribucion_desde_datos
 from .bitacora import ROLES, escribir_json
 
 log = logging.getLogger("mesa.panel")
@@ -144,6 +145,8 @@ def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port:
                     self._json(200, _leer_json(data_dir / "grafico.json", None))
             elif self.path.startswith("/api/estado"):
                 self._json(200, estado_panel(data_dir, log_dir))
+            elif self.path.startswith("/api/atribucion"):
+                self._json(200, cargar_atribucion_desde_datos(data_dir))
             else:
                 self._json(404, {"error": "no encontrado"})
 

@@ -505,6 +505,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     info, cuenta = mt.info(), mt.cuenta()
                     d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
                     riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
+                    if dep.get("familia") == agil.FAMILIA and getattr(s, "agil_riesgo_dinamico", True):
+                        riesgo_pct = min(riesgo_pct, agil.riesgo_pct_agil(s, str(fila.get("agil_calidad", agil.CALIDAD_ESTANDAR))))
                     vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                                 info.volume_min, info.volume_step, info.volume_max)
                     if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
@@ -614,6 +616,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                     ab = dict(est.d.get("agil_abiertas", {}))
                                     ab[str(res["ticket"])] = {
                                         "simbolo": sym, "patron": fila.get("agil_patron", ""),
+                                        "regimen": fila.get("agil_regimen", ""), "calidad": fila.get("agil_calidad", ""),
+                                        "riesgo_pct": round(riesgo_pct, 4),
                                         "entrada": float(res["precio"]), "sl_inicial": float(res["sl"]),
                                         "tp_inicial": float(res["tp"]), "volumen_inicial": float(res.get("volumen", vol)),
                                         "lado": int(lado), "t": ahora.isoformat(), "parcial_tomado": False,
@@ -1125,7 +1129,8 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
         log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
         return prop, origen, gatillo
     accion = "COMPRA" if sig.lado > 0 else "VENTA"
-    fila.update(agil=f"EXPERIMENTAL: {accion} | {sig.motivo}", agil_patron=sig.patron, agil_t=str(sig.t),
+    fila.update(agil=f"EXPERIMENTAL: {accion} [{sig.calidad} | {sig.regimen}] | {sig.motivo}",
+                agil_patron=sig.patron, agil_t=str(sig.t), agil_regimen=sig.regimen, agil_calidad=sig.calidad,
                 agil_atr=round(sig.atr_m15, 8), agil_precio=round(sig.entrada, 8))
     log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
     rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)

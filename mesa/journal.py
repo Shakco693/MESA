@@ -17,7 +17,7 @@ COLUMNAS = [
     "ejecutada", "motivo_ejecucion", "ticket", "volumen", "riesgo_usd", "motivo", "estrategia", "pa",
     "senal_edad_min", "senal_mov_atr", "lh", "don", "dia", "f2_cede", "consenso",
     "pa_patron", "pa_t", "pa_confirm", "pa_atr", "pa_precio",
-    "agil", "agil_patron", "agil_t",
+    "agil", "agil_patron", "agil_t", "agil_regimen", "agil_calidad",
 ]
 # Si una familia escribe en `fila` una clave que no está aquí, el DictWriter la tira EN SILENCIO
 # (`extrasaction="ignore"`): el registro parece correcto y falta información. Paso el 13-dic-2026 al
