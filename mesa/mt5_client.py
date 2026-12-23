@@ -5,6 +5,7 @@ import copy
 import functools
 import logging
 import threading
+import math
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -363,26 +364,85 @@ class MT5:
         return _dt.datetime.fromtimestamp(max(ts), tz=_dt.timezone.utc).date()   # epoch MT5 = hora servidor
 
     @_locked
-    def modificar_sl(self, pos, sl: float) -> bool:
-        """Mueve el SL de una posición PROPIA (mantiene el TP)."""
+    def modificar_sl_tp(self, pos, sl: float | None = None, tp: float | None = None) -> bool:
+        """Actualiza SL y/o TP de una posición PROPIA, evitando errores 10025 por cambios despreciables."""
         if pos.magic != self.s.magic:
             raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
+        if sl is None and tp is None:
+            return False
         info = self.mt5.symbol_info(pos.symbol)
         dig = info.digits
-        sl_r = round(sl, dig)
-        cur_sl = round(float(getattr(pos, 'sl', 0.0) or 0.0), dig)
         point = float(getattr(info, 'point', 0.0) or 0.0)
         min_delta = max(point * 10, 1e-6)
-        if sl_r == cur_sl or abs(sl_r - cur_sl) < min_delta:
+        cur_sl = round(float(getattr(pos, 'sl', 0.0) or 0.0), dig)
+        cur_tp = round(float(getattr(pos, 'tp', 0.0) or 0.0), dig)
+        sl_r = cur_sl if sl is None else round(float(sl), dig)
+        tp_r = cur_tp if tp is None else round(float(tp), dig)
+        cambio_sl = sl is not None and sl_r != cur_sl and abs(sl_r - cur_sl) >= min_delta
+        cambio_tp = tp is not None and tp_r != cur_tp and abs(tp_r - cur_tp) >= min_delta
+        if not cambio_sl and not cambio_tp:
             return False
+        sl_send = sl_r if cambio_sl else cur_sl
+        tp_send = tp_r if cambio_tp else cur_tp
         r = self.mt5.order_send({"action": self.mt5.TRADE_ACTION_SLTP, "symbol": pos.symbol, "position": pos.ticket,
-                                 "sl": sl_r, "tp": pos.tp, "magic": self.s.magic})
+                                 "sl": sl_send, "tp": tp_send, "magic": self.s.magic})
         no_changes = getattr(self.mt5, 'TRADE_RETCODE_NO_CHANGES', 10025)
         if r is not None and r.retcode == no_changes:
             return False
         if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
-            raise MT5Error(f"modificar SL {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+            raise MT5Error(f"modificar SL/TP {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
         return True
+
+    @_locked
+    def modificar_sl(self, pos, sl: float) -> bool:
+        """Mueve el SL de una posición PROPIA (mantiene el TP)."""
+        return self.modificar_sl_tp(pos, sl=sl)
+
+    @_locked
+    def modificar_tp(self, pos, tp: float) -> bool:
+        """Mueve el TP de una posición PROPIA (mantiene el SL)."""
+        return self.modificar_sl_tp(pos, tp=tp)
+
+    @_locked
+    def cerrar_parcial(self, pos, volumen: float) -> dict | bool:
+        """Cierra parcialmente una posición PROPIA respetando volume_min/volume_step/volume_max.
+        Si el volumen no se puede dividir dejando ambos trozos >= volume_min, devuelve False sin tocar la posición."""
+        if pos.magic != self.s.magic:
+            raise MT5Error(f"posición {pos.ticket} no es nuestra (magic {pos.magic}): no se toca")
+        vol_pos = float(getattr(pos, "volume", 0.0) or 0.0)
+        if volumen <= 0 or vol_pos <= 0:
+            return False
+        info = self.mt5.symbol_info(pos.symbol)
+        if info is None:
+            return False
+        v_min = float(getattr(info, "volume_min", 0.01) or 0.01)
+        v_step = float(getattr(info, "volume_step", 0.01) or 0.01)
+        v_max = float(getattr(info, "volume_max", 100.0) or 100.0)
+        if v_step <= 0:
+            return False
+        step_str = f"{v_step:.10f}".rstrip("0")
+        dec = len(step_str.split(".")[1]) if "." in step_str else 0
+        objetivo = min(float(volumen), v_max)
+        vol_parcial = round(math.floor((objetivo + 1e-12) / v_step) * v_step, dec)
+        vol_restante = round(vol_pos - vol_parcial, dec)
+        if vol_parcial < v_min - 1e-12 or vol_restante < v_min - 1e-12 or vol_parcial >= vol_pos - 1e-12:
+            return False
+        t = self.mt5.symbol_info_tick(pos.symbol)
+        if t is None:
+            raise MT5Error(f"cierre parcial {pos.ticket}: sin precio de {pos.symbol}")
+        es_buy = pos.type == self.mt5.POSITION_TYPE_BUY
+        req = {
+            "action": self.mt5.TRADE_ACTION_DEAL, "symbol": pos.symbol, "volume": float(vol_parcial),
+            "type": self.mt5.ORDER_TYPE_SELL if es_buy else self.mt5.ORDER_TYPE_BUY,
+            "position": pos.ticket, "price": t.bid if es_buy else t.ask, "deviation": 300,
+            "magic": self.s.magic, "comment": "mesa_btc parcial", "type_time": self.mt5.ORDER_TIME_GTC,
+            "type_filling": self._filling(pos.symbol),
+        }
+        r = self.mt5.order_send(req)
+        if r is None or r.retcode != self.mt5.TRADE_RETCODE_DONE:
+            raise MT5Error(f"cierre parcial {pos.ticket}: {getattr(r, 'retcode', None)} {getattr(r, 'comment', self.mt5.last_error())}")
+        return {"ticket": pos.ticket, "symbol": pos.symbol, "volumen": vol_parcial,
+                "restante": vol_restante, "precio": r.price}
 
     @_locked
     def cerrar(self, pos) -> dict:

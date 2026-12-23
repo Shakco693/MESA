@@ -16,7 +16,16 @@ MAX_EXT_PREV_ATR = 2.60     # anti-agotamiento: no perseguir si la vela previa y
 MAX_RANGO_VELA_ATR = 2.20   # anti-climax: no perseguir velas senal con rango excesivo (>2.20 ATR M15)
 MAX_EXT_ACTUAL_ATR = 2.10   # anti-persecucion: no entrar si el precio actual ya esta >2.10 ATR M15 de EMA20 M15
 MAX_MECHA_CONTRA = 0.35     # calidad de cierre: mecha de rechazo en contra <= 35% del rango
-BE_R = 0.75                 # proteccion rapida a break-even en +0.75R
+BE_R = 1.0                  # proteccion a break-even en +1.0R (alineado con toma parcial)
+BE_BUFFER_R = 0.10          # colchon positivo (+0.10R) al mover a BE para cubrir spread/deslizamiento
+PARCIAL_R = 1.0             # toma parcial en +1.0R del riesgo inicial
+PARCIAL_FRACCION = 0.45     # cerrar 45% del volumen en +1.0R y dejar 55% runner
+RUNNER_TP_R = 4.5           # expandir TP del runner a 4.5R al tomar parcial
+TRAIL_EMA_ATR = 0.30        # colchon ATR bajo/sobre EMA20 M15 para trailing estructural
+TRAIL_SWING_ATR = 0.15      # colchon ATR bajo/sobre swing de ultimas 3 velas M15 cerradas
+TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructural
+TIMESTOP_VELAS = 8          # 8 velas M15 (2 h) sin despegar -> cierre por estancamiento
+TIMESTOP_MIN_R = 0.40       # progreso minimo esperado en R para no cortar por tiempo
 
 
 @dataclass(frozen=True)
@@ -130,3 +139,42 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     return SenalAgil(t=t, lado=lado, patron=patron, entrada=entrada,
                      stop=entrada - lado * dist_sl, tp=entrada + lado * dist_tp,
                      atr_m15=atr_m15, motivo=motivo), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'}"
+
+
+def calcular_trailing_estructural(
+    m15: pd.DataFrame | None,
+    lado: int,
+    entrada: float,
+    sl_actual: float,
+    precio_actual: float,
+    dist_min: float = 0.0,
+) -> float | None:
+    """Calcula un nuevo SL estructural en M15 (EMA20 + swing de ultimas 3 velas cerradas).
+    Solo devuelve un valor si mejora estrictamente el SL actual, nunca queda por debajo de BE
+    y respeta la distancia minima respecto al precio actual."""
+    if m15 is None or len(m15) < max(25, TRAIL_SWING_VELAS + 14) or lado not in (1, -1):
+        return None
+    ema20_m15 = float(calc_ema(m15["close"], 20).iloc[-1])
+    atr_m15 = float(calc_atr(m15, 14).iloc[-1])
+    if pd.isna(ema20_m15) or pd.isna(atr_m15) or atr_m15 <= 0:
+        return None
+    dist = max(float(dist_min or 0.0), 0.0)
+    if lado > 0:
+        min_low = float(m15["low"].iloc[-TRAIL_SWING_VELAS:].min())
+        cand = min(ema20_m15 - TRAIL_EMA_ATR * atr_m15, min_low - TRAIL_SWING_ATR * atr_m15)
+        if cand < entrada:
+            return None
+        if sl_actual > 0 and cand <= sl_actual:
+            return None
+        if cand >= precio_actual - dist:
+            return None
+        return float(cand)
+    max_high = float(m15["high"].iloc[-TRAIL_SWING_VELAS:].max())
+    cand = max(ema20_m15 + TRAIL_EMA_ATR * atr_m15, max_high + TRAIL_SWING_ATR * atr_m15)
+    if cand > entrada:
+        return None
+    if sl_actual > 0 and cand >= sl_actual:
+        return None
+    if cand <= precio_actual + dist:
+        return None
+    return float(cand)

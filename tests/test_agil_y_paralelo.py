@@ -93,7 +93,7 @@ def test_gestionar_agil_mueve_be():
         def posiciones_propias(self): return [pos]
         def modificar_sl(self, p, sl): mov.append((p.ticket, sl))
     gestionar_agil(Settings(agil=True), F())
-    assert mov == [(99, 100.0)]
+    assert mov == [(99, 100.5)]
 
 def test_ciclo_mesa_salta_mercado_cerrado(tmp_path, monkeypatch):
     s = Settings(simbolos=["BTCUSD", "GOLD", "ETHUSD", "US100Cash"], data_dir=tmp_path)

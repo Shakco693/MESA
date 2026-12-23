@@ -177,6 +177,14 @@ class Settings:
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
     consenso: bool = False            # CONSENSO=1: modo consenso experimental de agentes (solo demo)
     agil: bool = False                # AGIL=1: motor intradia M15/H1 en los 4 instrumentos
+    # Salidas asimetricas del motor AGIL (toma parcial + runner + time-stop por estancamiento)
+    agil_be_r: float = 1.0
+    agil_be_buffer_r: float = 0.10
+    agil_parcial_r: float = 1.0
+    agil_parcial_fraccion: float = 0.45
+    agil_runner_tp_r: float = 4.5
+    agil_timestop_velas: int = 8
+    agil_timestop_min_r: float = 0.40
     # VIGILANCIA_CORTA=0: la regla de corte solo avisa en el log; no pasa nada a SOLO_ANALIZA/SOMBRA
     # (pedido del usuario 9-dic-2026: "todo en ambiente real nada en sombra").
     vigilancia_corta: bool = True
@@ -289,6 +297,13 @@ def load_settings(env_file: Path | None = None) -> Settings:
         ciclo_seg=_i("CICLO_SEG", 0),
         consenso=_i("CONSENSO", 0) == 1,
         agil=_i("AGIL", 0) == 1,
+        agil_be_r=max(0.0, _f("AGIL_BE_R", 1.0)),
+        agil_be_buffer_r=max(0.0, _f("AGIL_BE_BUFFER_R", 0.10)),
+        agil_parcial_r=max(0.0, _f("AGIL_PARCIAL_R", 1.0)),
+        agil_parcial_fraccion=min(0.95, max(0.0, _f("AGIL_PARCIAL_FRACCION", 0.45))),
+        agil_runner_tp_r=max(0.0, _f("AGIL_RUNNER_TP_R", 4.5)),
+        agil_timestop_velas=max(0, _i("AGIL_TIMESTOP_VELAS", 8)),
+        agil_timestop_min_r=_f("AGIL_TIMESTOP_MIN_R", 0.40),
         vigilancia_corta=_i("VIGILANCIA_CORTA", 1) == 1,
         cierres_manuales_cuentan=_i("CIERRES_MANUALES_CUENTAN", 1) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),

@@ -387,7 +387,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 log.warning("LH %s: %s", sym, str(e)[:160])
             if not simulacro and getattr(s, "agil", False):
                 try:
-                    gestionar_agil(s, mt)
+                    gestionar_agil(s, mt, est, ahora)
                 except Exception as e:
                     log.warning("AGIL gestion fallo: %s", e)
             prop, origen, gatillo = _agil_en_esceptico(s, mt, est, h1, r, prop, origen, gatillo, spread, fila, simulacro)
@@ -610,6 +610,15 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                           f"trailing {diaria.params_desplegados(sym).trail_atr:g} ATR · "
                                           f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
                             if dep.get("familia") == agil.FAMILIA:
+                                with est._lock:
+                                    ab = dict(est.d.get("agil_abiertas", {}))
+                                    ab[str(res["ticket"])] = {
+                                        "simbolo": sym, "patron": fila.get("agil_patron", ""),
+                                        "entrada": float(res["precio"]), "sl_inicial": float(res["sl"]),
+                                        "tp_inicial": float(res["tp"]), "volumen_inicial": float(res.get("volumen", vol)),
+                                        "lado": int(lado), "t": ahora.isoformat(), "parcial_tomado": False,
+                                    }
+                                    est["agil_abiertas"] = ab
                                 tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
                             if dep.get("familia") == consenso.FAMILIA:
                                 cu = dict(est.d.get("consenso_ultima", {}))
@@ -1125,20 +1134,187 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
     return nueva, agil.FAMILIA, f"AGIL {sig.patron} M15/H1"
 
 
-def gestionar_agil(s, mt: MT5) -> None:
-    for x in mt.posiciones_propias():
-        if not str(getattr(x, "comment", "")).startswith("mesa_agil") or not x.sl:
-            continue
-        lado = 1 if x.type == 0 else -1
-        dist_r = abs(x.price_open - x.sl)
-        if dist_r <= 0 or ((x.sl >= x.price_open) if lado > 0 else (x.sl <= x.price_open)):
-            continue
-        if (x.price_current - x.price_open) * lado / dist_r >= agil.BE_R:
+def _edad_posicion_min(meta: dict, pos, ahora: datetime | None) -> float | None:
+    """Edad en minutos de una posición abierta usando est['agil_abiertas'][tk]['t'] o pos.time."""
+    t_ab = None
+    t_str = meta.get("t") if isinstance(meta, dict) else None
+    if t_str:
+        try:
+            t_ab = datetime.fromisoformat(str(t_str))
+        except Exception:
+            t_ab = None
+    if t_ab is None:
+        raw_t = getattr(pos, "time", None)
+        if raw_t:
             try:
-                mt.modificar_sl(x, x.price_open)
-                log.info("AGIL: #%s %s a break-even (+%.2g R)", x.ticket, x.symbol, agil.BE_R)
+                t_ab = datetime.fromtimestamp(int(raw_t), tz=timezone.utc)
+            except Exception:
+                t_ab = None
+    if t_ab is None:
+        return None
+    ref = ahora if ahora is not None else datetime.now(timezone.utc)
+    if t_ab.tzinfo is None and ref.tzinfo is not None:
+        t_ab = t_ab.replace(tzinfo=ref.tzinfo)
+    elif t_ab.tzinfo is not None and ref.tzinfo is None:
+        ref = ref.replace(tzinfo=t_ab.tzinfo)
+    return (ref - t_ab).total_seconds() / 60.0
+
+
+def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None = None) -> None:
+    """Salidas asimétricas para posiciones AGIL (solo comentario mesa_agil y magic propio):
+    1) Time-stop por estancamiento (>= AGIL_TIMESTOP_VELAS velas M15 con < AGIL_TIMESTOP_MIN_R sin parcial).
+    2) Toma parcial en +AGIL_PARCIAL_R (cierra AGIL_PARCIAL_FRACCION, asegura SL >= BE y expande TP a AGIL_RUNNER_TP_R).
+    3) Break-even con colchón (+BE_BUFFER_R = +0.10R) al alcanzar +BE_R (1.0R).
+    4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner, estrictamente a favor."""
+    be_r = float(getattr(s, "agil_be_r", agil.BE_R))
+    be_buffer_r = float(getattr(s, "agil_be_buffer_r", agil.BE_BUFFER_R))
+    parcial_r = float(getattr(s, "agil_parcial_r", agil.PARCIAL_R))
+    parcial_frac = float(getattr(s, "agil_parcial_fraccion", agil.PARCIAL_FRACCION))
+    runner_tp_r = float(getattr(s, "agil_runner_tp_r", agil.RUNNER_TP_R))
+    timestop_velas = int(getattr(s, "agil_timestop_velas", agil.TIMESTOP_VELAS))
+    timestop_min_r = float(getattr(s, "agil_timestop_min_r", agil.TIMESTOP_MIN_R))
+
+    posiciones = [x for x in mt.posiciones_propias()
+                  if str(getattr(x, "comment", "")).startswith("mesa_agil")]
+    sym_actual = getattr(mt, "symbol", None)
+    if est is not None:
+        with est._lock:
+            abiertas = dict(est.d.get("agil_abiertas", {}))
+    else:
+        abiertas = {}
+    estado_modificado = False
+    vivas_tks = {str(x.ticket) for x in posiciones}
+    m15_cache = None
+    m15_cargado = False
+
+    for x in posiciones:
+        tk = str(x.ticket)
+        lado = 1 if x.type == 0 else -1
+        meta = dict(abiertas.get(tk) or {})
+        sl_actual = float(getattr(x, "sl", 0.0) or 0.0)
+        tp_actual = float(getattr(x, "tp", 0.0) or 0.0)
+        if "sl_inicial" not in meta:
+            if sl_actual > 0 and (x.price_open - sl_actual) * lado > 0:
+                meta["sl_inicial"] = sl_actual
+            elif tp_actual > 0 and (tp_actual - x.price_open) * lado > 0:
+                meta["sl_inicial"] = x.price_open - lado * (abs(tp_actual - x.price_open) / agil.RR_OBJETIVO)
+        meta.setdefault("simbolo", x.symbol)
+        meta.setdefault("entrada", float(x.price_open))
+        meta.setdefault("parcial_tomado", False)
+        if tk not in abiertas or abiertas[tk] != meta:
+            abiertas[tk] = meta
+            estado_modificado = True
+
+        sl_ini = float(meta.get("sl_inicial") or 0.0)
+        dist_r = abs(x.price_open - sl_ini) if sl_ini > 0 else abs(x.price_open - sl_actual)
+        if dist_r <= 0:
+            continue
+
+        r_actual = (x.price_current - x.price_open) * lado / dist_r
+        be_sl = float(x.price_open) + lado * be_buffer_r * dist_r
+        ya_en_be = (sl_actual >= be_sl - 1e-9) if lado > 0 else (sl_actual > 0 and sl_actual <= be_sl + 1e-9)
+        parcial_tomado = bool(meta.get("parcial_tomado", False))
+
+        # 1) Time-stop por estancamiento (solo sin parcial y sin progreso suficiente)
+        if timestop_velas > 0 and not parcial_tomado and r_actual < timestop_min_r and r_actual < be_r:
+            edad_min = _edad_posicion_min(meta, x, ahora)
+            if edad_min is not None and edad_min >= timestop_velas * 15.0 and hasattr(mt, "cerrar"):
+                try:
+                    mt.cerrar(x)
+                    log.info("AGIL: #%s %s cerrada por TIMESTOP_ESTANCAMIENTO (%.0f min >= %d velas M15, %.2f R < %.2f R)",
+                             x.ticket, x.symbol, edad_min, timestop_velas, r_actual, timestop_min_r)
+                    abiertas.pop(tk, None)
+                    vivas_tks.discard(tk)
+                    estado_modificado = True
+                    continue
+                except Exception as e:
+                    log.warning("AGIL: no pude cerrar #%s por time-stop: %s", x.ticket, str(e)[:120])
+
+        # 2) Toma parcial en +1.0R + asegurar BE + expandir TP del runner a 4.5R
+        vol_actual = float(getattr(x, "volume", 0.0) or 0.0)
+        if (parcial_r > 0 and parcial_frac > 0 and not parcial_tomado and r_actual >= parcial_r
+                and vol_actual > 0 and hasattr(mt, "cerrar_parcial")):
+            try:
+                res_p = mt.cerrar_parcial(x, vol_actual * parcial_frac)
+                if res_p:
+                    meta["parcial_tomado"] = True
+                    if isinstance(res_p, dict) and "volumen" in res_p:
+                        meta["parcial_vol"] = res_p["volumen"]
+                    abiertas[tk] = meta
+                    estado_modificado = True
+                    log.info("AGIL: #%s %s toma parcial (+%.2f R, cerrado %.4g)",
+                             x.ticket, x.symbol, r_actual, meta.get("parcial_vol", vol_actual * parcial_frac))
+                    nuevo_sl = be_sl if not ya_en_be else None
+                    nuevo_tp = (x.price_open + lado * runner_tp_r * dist_r) if runner_tp_r > 0 else None
+                    if nuevo_tp is not None and tp_actual > 0:
+                        if (lado > 0 and nuevo_tp <= tp_actual) or (lado < 0 and nuevo_tp >= tp_actual):
+                            nuevo_tp = None
+                    if nuevo_sl is not None or nuevo_tp is not None:
+                        if hasattr(mt, "modificar_sl_tp"):
+                            mt.modificar_sl_tp(x, sl=nuevo_sl, tp=nuevo_tp)
+                            log.info("AGIL: #%s %s runner actualizado (SL=%s, TP=%s)",
+                                     x.ticket, x.symbol, nuevo_sl, nuevo_tp)
+                        elif nuevo_sl is not None:
+                            mt.modificar_sl(x, nuevo_sl)
+                    continue
+            except Exception as e:
+                log.warning("AGIL: fallo toma parcial #%s: %s", x.ticket, str(e)[:120])
+
+        # 3) Break-even con colchón (+0.10R) al alcanzar +1.0R
+        if not ya_en_be and r_actual >= be_r:
+            try:
+                mt.modificar_sl(x, be_sl)
+                sl_actual = be_sl
+                ya_en_be = True
+                log.info("AGIL: #%s %s a break-even protegido (+%.2g R -> SL %.5g)", x.ticket, x.symbol, be_r, be_sl)
             except Exception as e:
                 log.warning("AGIL: no pude mover stop #%s: %s", x.ticket, str(e)[:120])
+
+        # 4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner
+        if (parcial_tomado or (parcial_r > 0 and r_actual >= parcial_r)) and hasattr(mt, "velas"):
+            if not m15_cargado:
+                m15_cargado = True
+                try:
+                    m15_cache = mt.velas("M15", agil.VELAS_M15)
+                except Exception as e:
+                    log.warning("AGIL: sin velas M15 para trailing %s: %s", x.symbol, str(e)[:120])
+                    m15_cache = None
+            if m15_cache is not None:
+                info = mt.info() if hasattr(mt, "info") else None
+                point = float(getattr(info, "point", 0.0) or 0.0)
+                stops_lvl = float(getattr(info, "trade_stops_level", 0) or 0.0)
+                dist_min = max(stops_lvl * point, point * 10, 1e-6)
+                cand_sl = agil.calcular_trailing_estructural(
+                    m15_cache, lado, float(x.price_open), sl_actual, float(x.price_current), dist_min=dist_min
+                )
+                if cand_sl is not None:
+                    try:
+                        if mt.modificar_sl(x, cand_sl):
+                            log.info("AGIL: #%s %s trailing estructural SL %.5g -> %.5g",
+                                     x.ticket, x.symbol, sl_actual, cand_sl)
+                    except Exception as e:
+                        log.warning("AGIL: no pude aplicar trailing #%s: %s", x.ticket, str(e)[:120])
+
+    # Limpieza de tickets cerrados SOLO para el símbolo de este ciclo (seguro en paralelo)
+    if est is not None:
+        for tk in list(abiertas.keys()):
+            if tk in vivas_tks:
+                continue
+            sym_tk = abiertas[tk].get("simbolo")
+            if sym_actual is None or sym_tk == sym_actual:
+                del abiertas[tk]
+                estado_modificado = True
+        if estado_modificado:
+            with est._lock:
+                # Re-merge para no pisar tickets de otros símbolos escritos en paralelo
+                actual = dict(est.d.get("agil_abiertas", {}))
+                for tk in list(actual.keys()):
+                    if (sym_actual is None or actual[tk].get("simbolo") == sym_actual) and tk not in vivas_tks:
+                        del actual[tk]
+                for tk in vivas_tks:
+                    if tk in abiertas:
+                        actual[tk] = abiertas[tk]
+                est["agil_abiertas"] = actual
 
 
 def gestionar_consenso(s, mt: MT5) -> None:
