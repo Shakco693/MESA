@@ -6,12 +6,14 @@ from .indicators import atr as calc_atr, ema as calc_ema
 
 FAMILIA = "AGIL"
 VELAS_M15 = 80
-DONCHIAN_M15 = 12
-SL_ATR = 1.8
+DONCHIAN_M15 = 10
+SL_ATR = 1.6
 RR_OBJETIVO = 1.85
 MIN_SL_SPREADS = 5.0
-MAX_MOV_ATR = 0.25
-BE_R = 1.0
+MAX_MOV_ATR = 1.25          # maximo avance en la direccion de la senal tras cierre M15 (anti-tarde)
+MAX_RETROCESO_ATR = 0.90    # retroceso maximo en contra antes de invalidar la senal
+MAX_EXT_PREV_ATR = 2.60     # anti-agotamiento: no perseguir si la vela previa ya estaba muy extendida sobre EMA20 M15
+BE_R = 0.75                 # proteccion rapida a break-even en +0.75R
 
 
 @dataclass(frozen=True)
@@ -41,44 +43,71 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     diff_h1 = ema20_h1 - ema50_h1
     bias_h1 = 1 if diff_h1 > 0 else (-1 if diff_h1 < 0 else 0)
     tend_clara = abs(diff_h1) >= 0.20 * atr_h1
-    h1_plano = abs(diff_h1) <= 0.15 * atr_h1
+    h1_plano = abs(diff_h1) <= 0.20 * atr_h1
 
     atr_m15 = float(calc_atr(m15, 14).iloc[-1])
-    ema20_m15 = float(calc_ema(m15["close"], 20).iloc[-1])
-    if pd.isna(ema20_m15) or pd.isna(atr_m15) or atr_m15 <= 0:
+    ema8_s = calc_ema(m15["close"], 8)
+    ema20_s = calc_ema(m15["close"], 20)
+    ema8_m15, ema8_prev = float(ema8_s.iloc[-1]), float(ema8_s.iloc[-2])
+    ema20_m15, ema20_prev = float(ema20_s.iloc[-1]), float(ema20_s.iloc[-2])
+    if pd.isna(ema8_m15) or pd.isna(ema20_m15) or pd.isna(atr_m15) or atr_m15 <= 0:
         return None, "ATR M15 nulo"
 
     prev_high = float(m15["high"].iloc[-(DONCHIAN_M15 + 1):-1].max())
     prev_low = float(m15["low"].iloc[-(DONCHIAN_M15 + 1):-1].min())
     vela = m15.iloc[-1]
+    prev_c = float(m15["close"].iloc[-2])
     t = m15.index[-1]
     o, h, l, c = float(vela["open"]), float(vela["high"]), float(vela["low"]), float(vela["close"])
     cuerpo = abs(c - o)
+    rango = max(h - l, 1e-9)
 
     if f"{sym}|{t}" in usadas:
         return None, f"vela M15 {t} ya evaluada (1 senal = 1 trade)"
 
+    bias_m15 = 1 if (ema8_m15 > ema20_m15 and c > ema20_m15) else (-1 if (ema8_m15 < ema20_m15 and c < ema20_m15) else 0)
+    tend_m15_alc = bias_m15 > 0 and (ema8_m15 - ema20_m15) >= 0.12 * atr_m15
+    tend_m15_baj = bias_m15 < 0 and (ema20_m15 - ema8_m15) >= 0.12 * atr_m15
+
     lado, patron, motivo = 0, "", ""
-    if c > prev_high and c > o and cuerpo >= 0.35 * atr_m15 and (bias_h1 >= 0 or h1_plano):
+    # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada)
+    if c > prev_high and c > o and cuerpo >= 0.30 * atr_m15 and (bias_h1 >= 0 or h1_plano or bias_m15 > 0):
         lado, patron = 1, "RUPTURA_M15"
-        motivo = f"ruptura alcista canal {DONCHIAN_M15} M15 ({prev_high:,.5g}) sesgo H1 {'alcista' if bias_h1 > 0 else 'plano'}"
-    elif c < prev_low and c < o and cuerpo >= 0.35 * atr_m15 and (bias_h1 <= 0 or h1_plano):
+        motivo = f"ruptura alcista canal {DONCHIAN_M15} M15 ({prev_high:,.5g}) sesgo {'H1 alcista' if bias_h1 > 0 else 'M15 alcista'}"
+    elif c < prev_low and c < o and cuerpo >= 0.30 * atr_m15 and (bias_h1 <= 0 or h1_plano or bias_m15 < 0):
         lado, patron = -1, "RUPTURA_M15"
-        motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo H1 {'bajista' if bias_h1 < 0 else 'plano'}"
-    elif tend_clara and bias_h1 > 0 and l <= ema20_m15 + 0.30 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.25 * atr_m15:
+        motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo {'H1 bajista' if bias_h1 < 0 else 'M15 bajista'}"
+    # 2. Pullback a EMA20 M15 (con tendencia H1 o impulso M15 activo)
+    elif ((tend_clara and bias_h1 > 0) or tend_m15_alc) and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.20 * atr_m15:
         lado, patron = 1, "PULLBACK_M15"
-        motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}) tendencia H1 alcista"
-    elif tend_clara and bias_h1 < 0 and h >= ema20_m15 - 0.30 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.25 * atr_m15:
+        motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g})"
+    elif ((tend_clara and bias_h1 < 0) or tend_m15_baj) and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.20 * atr_m15:
         lado, patron = -1, "PULLBACK_M15"
-        motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}) tendencia H1 bajista"
+        motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g})"
+    # 3. Giro / cambio de impulso M15 (cruce EMA8/20 o quiebre limpio de EMA20 con cuerpo fuerte)
+    elif (c > o and cuerpo >= 0.35 * atr_m15 and (h - c) <= 0.35 * rango and c > ema8_m15 and c > ema20_m15
+          and ((ema8_prev <= ema20_prev and ema8_m15 > ema20_m15) or (prev_c <= ema20_prev and c > ema20_m15))):
+        lado, patron = 1, "GIRO_M15"
+        motivo = f"giro alcista M15 sobre EMA20 ({ema20_m15:,.5g})"
+    elif (c < o and cuerpo >= 0.35 * atr_m15 and (c - l) <= 0.35 * rango and c < ema8_m15 and c < ema20_m15
+          and ((ema8_prev >= ema20_prev and ema8_m15 < ema20_m15) or (prev_c >= ema20_prev and c < ema20_m15))):
+        lado, patron = -1, "GIRO_M15"
+        motivo = f"giro bajista M15 bajo EMA20 ({ema20_m15:,.5g})"
 
     if lado == 0:
         stxt = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
-        return None, f"sin patron M15 (sesgo H1 {stxt}, canal {prev_low:,.5g}-{prev_high:,.5g})"
+        mtxt = {1: "alcista", -1: "bajista", 0: "neutro"}[bias_m15]
+        return None, f"sin patron M15 (H1 {stxt}, M15 {mtxt}, canal {prev_low:,.5g}-{prev_high:,.5g})"
 
-    mov_atr = abs(precio_actual - c) / atr_m15
-    if mov_atr > MAX_MOV_ATR:
-        return None, f"tarde: {patron} ya movio {mov_atr:.2f} ATR M15 (max {MAX_MOV_ATR:.2f})"
+    ext_prev_atr = lado * (prev_c - ema20_prev) / atr_m15
+    if ext_prev_atr > MAX_EXT_PREV_ATR:
+        return None, f"agotamiento: {patron} ya extendido {ext_prev_atr:.2f} ATR M15 sobre EMA20 (max {MAX_EXT_PREV_ATR:.2f})"
+
+    avance_atr = lado * (precio_actual - c) / atr_m15
+    if avance_atr > MAX_MOV_ATR:
+        return None, f"tarde: {patron} ya movio {avance_atr:.2f} ATR M15 (max {MAX_MOV_ATR:.2f})"
+    if avance_atr < -MAX_RETROCESO_ATR:
+        return None, f"invalidada: {patron} retrocedio {-avance_atr:.2f} ATR M15 en contra (max {MAX_RETROCESO_ATR:.2f})"
 
     dist_sl = max(SL_ATR * atr_m15, MIN_SL_SPREADS * max(float(spread), 0.0))
     dist_tp = RR_OBJETIVO * dist_sl

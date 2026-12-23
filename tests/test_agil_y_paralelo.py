@@ -145,3 +145,57 @@ def test_modificar_sl_evita_10025_sin_cambio():
     # Broker 10025 -> returns False without raising
     fake.retcode = 10025
     assert mt.modificar_sl(pos, 47831.00) is False
+
+
+def test_agil_giro_bajista_con_h1_alcista_rezagado():
+    h1 = _velas(80, 100.0, 0.8, "1h")
+    m15 = _velas(80, 160.0, 0.08, "15min")
+    ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20 + 0.10
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.15
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20 - 0.85
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.90
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set())
+    assert sig is not None and sig.lado == -1 and sig.patron in ("GIRO_M15", "RUPTURA_M15"), mot
+
+
+def test_agil_acepta_movimiento_intradia_calibrado_y_retroceso_mejor_precio():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    c = float(m15["close"].iloc[-1])
+    atr_m15 = float(agil.calc_atr(m15, 14).iloc[-1])
+    sig_ok, mot_ok = agil.evaluar(m15, h1, c + 0.90 * atr_m15, 0.1, "GOLD", set())
+    assert sig_ok is not None, mot_ok
+    sig_ret, mot_ret = agil.evaluar(m15, h1, c - 0.40 * atr_m15, 0.1, "GOLD", set())
+    assert sig_ret is not None, mot_ret
+    sig_late, mot_late = agil.evaluar(m15, h1, c + 1.60 * atr_m15, 0.1, "GOLD", set())
+    assert sig_late is None and "tarde" in mot_late
+
+
+def test_news_cache_compartida_y_backoff_429(monkeypatch):
+    from mesa import news
+    news.limpiar_cache_rss()
+    calls = {"n": 0}
+    rss_xml = "<rss><channel><item><title>Bitcoin rises</title><pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate><link>https://x</link></item></channel></rss>"
+    ahora = datetime(2026, 12, 22, 23, 30, tzinfo=timezone.utc)
+    def fake_get(url, timeout=12, headers=None):
+        calls["n"] += 1
+        return SimpleNamespace(text=rss_xml, raise_for_status=lambda: None)
+    monkeypatch.setattr(news.requests, "get", fake_get)
+    news.descargar(6.0, ahora, "BTCUSD")
+    n_btc = calls["n"]
+    news.descargar(6.0, ahora, "ETHUSD")
+    assert calls["n"] == n_btc
+    news.limpiar_cache_rss()
+    calls_429 = {"n": 0}
+    class Err429(Exception):
+        response = SimpleNamespace(status_code=429)
+    def fake_429(url, timeout=12, headers=None):
+        calls_429["n"] += 1
+        raise Err429("429 Too Many Requests")
+    monkeypatch.setattr(news.requests, "get", fake_429)
+    news.descargar(6.0, ahora, "BTCUSD")
+    n1 = calls_429["n"]
+    news.descargar(6.0, ahora + pd.Timedelta(minutes=2), "ETHUSD")
+    assert calls_429["n"] == n1

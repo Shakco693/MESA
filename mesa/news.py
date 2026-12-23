@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -121,25 +122,83 @@ def parse_rss(xml_text: str, fuente: str) -> list[Titular]:
     return out
 
 
+RSS_CACHE_MIN = 15.0
+RSS_STALE_MAX_H = 4.0
+RSS_COOLDOWN_429_MIN = 15.0
+RSS_COOLDOWN_ERR_MIN = 5.0
+_RSS_LOCK = threading.Lock()
+_URL_LOCKS: dict[str, threading.Lock] = {}
+_RSS_CACHE: dict[tuple[str, int], tuple[datetime, list[Titular]]] = {}
+_RSS_COOLDOWN: dict[tuple[str, int], tuple[datetime, int, str]] = {}
+
+
+def limpiar_cache_rss() -> None:
+    with _RSS_LOCK:
+        _RSS_CACHE.clear()
+        _RSS_COOLDOWN.clear()
+
+
+def _lock_url(url: str) -> threading.Lock:
+    with _RSS_LOCK:
+        lk = _URL_LOCKS.get(url)
+        if lk is None:
+            lk = threading.Lock()
+            _URL_LOCKS[url] = lk
+        return lk
+
+
+def _es_429(exc: Exception) -> bool:
+    resp = getattr(exc, "response", None)
+    return getattr(resp, "status_code", None) == 429 or "429" in str(exc)
+
+
+def _obtener_rss_url(nombre: str, url: str, ahora: datetime, simbolo: str) -> tuple[list[Titular] | None, bool]:
+    key = (url, id(requests.get))
+    with _lock_url(url):
+        with _RSS_LOCK:
+            cached = _RSS_CACHE.get(key)
+            cd = _RSS_COOLDOWN.get(key)
+        if cached and (ahora - cached[0]).total_seconds() < RSS_CACHE_MIN * 60:
+            return list(cached[1]), True
+        if cd and ahora < cd[0]:
+            if cached and (ahora - cached[0]).total_seconds() < RSS_STALE_MAX_H * 3600:
+                return list(cached[1]), True
+            return None, False
+        try:
+            r = requests.get(url, timeout=12, headers=UA)
+            r.raise_for_status()
+            ts = parse_rss(r.text, nombre)
+            with _RSS_LOCK:
+                _RSS_CACHE[key] = (ahora, ts)
+                _RSS_COOLDOWN.pop(key, None)
+            return list(ts), True
+        except Exception as e:
+            n = (cd[1] if cd else 0) + 1
+            base = RSS_COOLDOWN_429_MIN if _es_429(e) else RSS_COOLDOWN_ERR_MIN
+            espera_min = min(60.0 if _es_429(e) else 30.0, base * (2 ** min(n - 1, 2)))
+            with _RSS_LOCK:
+                _RSS_COOLDOWN[key] = (ahora + timedelta(minutes=espera_min), n, str(e)[:120])
+            log.warning("RSS %s (%s) falló (pausa %.0fm): %s", nombre, simbolo, espera_min, str(e)[:120])
+            if cached and (ahora - cached[0]).total_seconds() < RSS_STALE_MAX_H * 3600:
+                return list(cached[1]), True
+            return None, False
+
+
 def descargar(horas: float = 6.0, ahora: datetime | None = None, simbolo: str = "BTCUSD",
               estado: dict | None = None) -> list[Titular]:
     ahora = ahora or datetime.now(timezone.utc)
     todos: list[Titular] = []
     for nombre, url in FUENTES_POR_SIMBOLO.get(simbolo, FUENTES).items():
-        try:
-            r = requests.get(url, timeout=12, headers=UA)
-            r.raise_for_status()
-            ts = parse_rss(r.text, nombre)
+        ts, ok = _obtener_rss_url(nombre, url, ahora, simbolo)
+        if ok and ts is not None:
             filtro = FILTRO_FUENTE.get((simbolo, nombre))
             if filtro:
                 ts = [x for x in ts if re.search(filtro, x.titulo.lower())]
             todos += ts
             if estado is not None:
                 estado.setdefault("ok", []).append(nombre)
-        except Exception as e:
-            log.warning("RSS %s (%s) falló: %s", nombre, simbolo, str(e)[:120])
-            if estado is not None:
-                estado.setdefault("mal", []).append(nombre)
+        elif estado is not None:
+            estado.setdefault("mal", []).append(nombre)
     lim = ahora - timedelta(hours=horas)
     vistos, out = set(), []
     for t in sorted(todos, key=lambda x: x.fecha, reverse=True):
@@ -165,47 +224,50 @@ def calendario() -> list[dict]:
     return out
 
 
-CALENDARIO_CACHE_H = 1.0
-CALENDARIO_ESPERA_FALLO_MIN = 30          # tras un fallo (p. ej. 429) no se reintenta antes: la fuente limita las consultas
+CALENDARIO_CACHE_H = 1.5
+CALENDARIO_ESPERA_FALLO_MIN = 30
 _ULTIMO_FALLO: dict = {}
+_CAL_LOCK = threading.Lock()
 
 
 def calendario_cacheado(ruta, ahora: datetime | None = None) -> tuple[list[dict] | None, str]:
-    """Calendario con copia en disco (la fuente limita las consultas). Devuelve (eventos, origen) o (None, motivo).
-    Si la descarga falla usa la última copia REAL guardada si tiene < 3 días, indicando su hora."""
     import json
     from pathlib import Path
     ahora = ahora or datetime.now(timezone.utc)
     ruta = Path(ruta)
-    previo = None
-    try:
-        previo = json.loads(ruta.read_text(encoding="utf-8"))
-        t_prev = datetime.fromisoformat(previo["t"])
-    except Exception:
-        previo, t_prev = None, None
-    def desde(d):
-        return [{**e, "fecha": datetime.fromisoformat(e["fecha"])} for e in d["eventos"]]
-    if previo and (ahora - t_prev).total_seconds() < CALENDARIO_CACHE_H * 3600:
-        return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC)"
-    f = _ULTIMO_FALLO.get("t")
-    if f and (ahora - f).total_seconds() < CALENDARIO_ESPERA_FALLO_MIN * 60:
-        if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
+    with _CAL_LOCK:
+        previo = None
+        try:
+            previo = json.loads(ruta.read_text(encoding="utf-8"))
+            t_prev = datetime.fromisoformat(previo["t"])
+        except Exception:
+            previo, t_prev = None, None
+        def desde(d):
+            return [{**e, "fecha": datetime.fromisoformat(e["fecha"])} for e in d["eventos"]]
+        if previo and (ahora - t_prev).total_seconds() < CALENDARIO_CACHE_H * 3600:
             return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC)"
-        return None, f"calendario no disponible ({_ULTIMO_FALLO.get('motivo', '')}); reintento a las {f + timedelta(minutes=CALENDARIO_ESPERA_FALLO_MIN):%H:%M} UTC"
-    try:
-        ev = calendario()
-        _ULTIMO_FALLO.clear()
-        ruta.write_text(json.dumps({"t": ahora.isoformat(timespec="seconds"),
-                                    "eventos": [{**e, "fecha": e["fecha"].isoformat()} for e in ev]}, ensure_ascii=False),
-                        encoding="utf-8")
-        return ev, f"ForexFactory ({ahora:%H:%M} UTC)"
-    except Exception as e:
-        log.warning("Calendario falló: %s", str(e)[:120])
-        _ULTIMO_FALLO.update(t=ahora, motivo=("la fuente limita las consultas (429)" if "429" in str(e) else str(e)[:60]))
-        if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
-            return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC; la descarga falló)"
-        return None, f"calendario no disponible ({str(e)[:60]})"
-
+        f = _ULTIMO_FALLO.get("t")
+        espera_min = float(_ULTIMO_FALLO.get("espera_min", CALENDARIO_ESPERA_FALLO_MIN))
+        if f and (ahora - f).total_seconds() < espera_min * 60:
+            if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
+                return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC)"
+            return None, f"calendario no disponible ({_ULTIMO_FALLO.get('motivo', '')}); reintento a las {f + timedelta(minutes=espera_min):%H:%M} UTC"
+        try:
+            ev = calendario()
+            _ULTIMO_FALLO.clear()
+            ruta.write_text(json.dumps({"t": ahora.isoformat(timespec="seconds"),
+                                        "eventos": [{**e, "fecha": e["fecha"].isoformat()} for e in ev]}, ensure_ascii=False),
+                            encoding="utf-8")
+            return ev, f"ForexFactory ({ahora:%H:%M} UTC)"
+        except Exception as e:
+            n = int(_ULTIMO_FALLO.get("n", 0)) + 1
+            esp = min(120.0, CALENDARIO_ESPERA_FALLO_MIN * (2 ** min(n - 1, 2))) if _es_429(e) else float(CALENDARIO_ESPERA_FALLO_MIN)
+            log.warning("Calendario falló (pausa %.0fm): %s", esp, str(e)[:120])
+            _ULTIMO_FALLO.update(t=ahora, n=n, espera_min=esp,
+                                 motivo=("la fuente limita las consultas (429)" if _es_429(e) else str(e)[:60]))
+            if previo and (ahora - t_prev).total_seconds() < 3 * 86400:
+                return desde(previo), f"ForexFactory (copia de {t_prev:%d-%b %H:%M} UTC; la descarga falló)"
+            return None, f"calendario no disponible ({str(e)[:60]})"
 
 def impacto_calendario(eventos: list[dict], simbolo: str, ahora: datetime) -> tuple[bool, str, list[dict]]:
     """(veto, motivo, próximos de alto impacto en 24 h) para las divisas del instrumento."""
