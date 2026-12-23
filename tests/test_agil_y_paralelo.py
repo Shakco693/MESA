@@ -199,3 +199,44 @@ def test_news_cache_compartida_y_backoff_429(monkeypatch):
     n1 = calls_429["n"]
     news.descargar(6.0, ahora + pd.Timedelta(minutes=2), "ETHUSD")
     assert calls_429["n"] == n1
+
+
+def test_rr_objetivo_agil_es_2():
+    assert agil.RR_OBJETIVO == 2.0
+
+
+def test_anti_cobertura_bloquea_direccion_contraria_mismo_y_otro_magic():
+    from types import SimpleNamespace
+    from mesa import runner
+
+    class FakeMT:
+        def __init__(self, sym_pos, own_pos):
+            self._sym = sym_pos
+            self._own = own_pos
+
+        def posiciones_simbolo(self):
+            return list(self._sym)
+
+        def posiciones_propias(self):
+            return list(self._own)
+
+    # BUY abierta por MESA -> SELL bloqueada por anti-cobertura
+    pos_buy = SimpleNamespace(ticket=101, type=0, magic=777, symbol="BTCUSD")
+    mt_buy = FakeMT([pos_buy], [pos_buy])
+    mot = runner._conflicto_posicion_abierta(mt_buy, -1)
+    assert mot is not None and "anti-cobertura" in mot
+
+    # SELL abierta por otro EA/magic -> BUY bloqueada por anti-cobertura
+    pos_sell_otro = SimpleNamespace(ticket=202, type=1, magic=999, symbol="ETHUSD")
+    mt_sell_otro = FakeMT([pos_sell_otro], [])
+    mot2 = runner._conflicto_posicion_abierta(mt_sell_otro, 1)
+    assert mot2 is not None and "anti-cobertura" in mot2
+
+    # Misma direccion con posicion abierta -> bloqueada (max 1 posicion activa por simbolo)
+    mot3 = runner._conflicto_posicion_abierta(mt_buy, 1)
+    assert mot3 is not None and "máx 1 posición activa" in mot3
+
+    # Sin posiciones abiertas en el simbolo -> permitido
+    mt_vacio = FakeMT([], [])
+    assert runner._conflicto_posicion_abierta(mt_vacio, 1) is None
+    assert runner._conflicto_posicion_abierta(mt_vacio, -1) is None

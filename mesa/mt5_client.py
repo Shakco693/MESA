@@ -135,6 +135,11 @@ class MT5:
         return [p for p in ps if p.magic == self.s.magic]
 
     @_locked
+    def posiciones_simbolo(self) -> list:
+        """Todas las posiciones abiertas en ESTE instrumento (cualquier magic/EA o manual)."""
+        return list(self.mt5.positions_get(symbol=self.symbol) or [])
+
+    @_locked
     def posiciones_propias_todas(self) -> list:
         """Posiciones propias (magic) de todos los instrumentos. Las de otros EAs/bots nunca aparecen aquí."""
         return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]

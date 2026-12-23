@@ -172,6 +172,35 @@ def _cacheado(nombre: str, ahora: datetime, fn):
     return val
 
 
+def _lado_posicion(pos) -> int:
+    t = getattr(pos, "type", None)
+    if t == 0:
+        return 1
+    if t == 1:
+        return -1
+    return 0
+
+
+def _conflicto_posicion_abierta(mt, lado: int) -> str | None:
+    """Bloquea apertura si ya existe cualquier posición abierta en el símbolo (especialmente dirección contraria)."""
+    vistas: list = []
+    tickets: set = set()
+    for fn_name in ("posiciones_simbolo", "posiciones_propias"):
+        fn = getattr(mt, fn_name, None)
+        if callable(fn):
+            for p in (fn() or []):
+                tk = getattr(p, "ticket", id(p))
+                if tk not in tickets:
+                    tickets.add(tk)
+                    vistas.append(p)
+    if not vistas:
+        return None
+    for p in vistas:
+        if _lado_posicion(p) == -lado:
+            return "anti-cobertura: ya hay posición contraria abierta en este símbolo (no se abre compra y venta simultáneas)"
+    return f"ya hay {len(vistas)} posición abierta en este símbolo (máx 1 posición activa por símbolo)"
+
+
 def _tend(t: int) -> str:
     return {1: "alcista ▲", -1: "bajista ▼", 0: "lateral ◆"}[t]
 
@@ -502,6 +531,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
                     fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
                     ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
+                    if ok:
+                        conflicto = _conflicto_posicion_abierta(mt, lado)
+                        if conflicto:
+                            ok, motivo = False, conflicto
                     if ok and dep["estado"] == "SOLO_ANALIZA":
                         ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                     if ok and vol <= 0:
