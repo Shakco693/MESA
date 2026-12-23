@@ -203,3 +203,110 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
          "ok": not riesgo_abierto_excedido(c, lim),
          "detalle": f"{c.riesgo_abierto_usd + c.riesgo_nuevo_usd:.2f} USD"},
     ]
+
+
+# -------------------------------------------------- cartera / cuenta completa
+GRUPOS_CORRELACION_DEFAULT: dict[str, tuple[str, ...]] = {
+    "CRYPTO": ("BTCUSD", "ETHUSD"),
+}
+
+
+def _lado_posicion(pos) -> int:
+    t = getattr(pos, "type", None)
+    if t == 0:
+        return 1
+    if t == 1:
+        return -1
+    return 0
+
+
+def grupo_correlacion_de(simbolo: str, grupos: dict[str, tuple[str, ...]] | None = None) -> str | None:
+    """Devuelve el nombre del grupo de correlación al que pertenece simbolo (o None si no pertenece a ninguno)."""
+    sym_u = (simbolo or "").strip().upper()
+    if not sym_u:
+        return None
+    mapa = GRUPOS_CORRELACION_DEFAULT if grupos is None else grupos
+    for nombre, miembros in mapa.items():
+        if any((m or "").strip().upper() == sym_u for m in miembros):
+            return nombre
+    return None
+
+
+def verificar_conflicto_cuenta(
+    simbolo: str,
+    lado: int,
+    posiciones_cuenta: list,
+    *,
+    grupos_correlacion: dict[str, tuple[str, ...]] | None = None,
+    max_posiciones_por_grupo: int = 1,
+    bloquear_apilamiento_cuenta: bool = True,
+    magic_propio: int | None = None,
+) -> tuple[bool, str]:
+    """Verifica conflictos a nivel CUENTA completa (todos los magics/EAs y manual):
+    1. Anti-cobertura: jamás permite compra y venta simultáneas en el mismo símbolo.
+    2. Anti-apilamiento: bloquea abrir misma dirección si ya existe posición abierta en el símbolo (propia o ajena).
+    3. Correlación por grupo: limita el máximo de posiciones simultáneas en activos correlacionados (p. ej. CRYPTO).
+    """
+    vistas: list = []
+    tickets: set = set()
+    for p in (posiciones_cuenta or []):
+        tk = getattr(p, "ticket", id(p))
+        if tk not in tickets:
+            tickets.add(tk)
+            vistas.append(p)
+    if not vistas:
+        return True, "ok"
+
+    sym_u = (simbolo or "").strip().upper()
+    mismo_simbolo = [p for p in vistas if (getattr(p, "symbol", "") or "").strip().upper() == sym_u] if sym_u else list(vistas)
+
+    for p in mismo_simbolo:
+        if _lado_posicion(p) == -lado:
+            return False, "anti-cobertura: ya hay posición contraria abierta en este símbolo (no se abre compra y venta simultáneas)"
+
+    if bloquear_apilamiento_cuenta and mismo_simbolo:
+        ajena = next((p for p in mismo_simbolo if magic_propio is not None and getattr(p, "magic", None) != magic_propio), None)
+        if ajena is not None:
+            mg = getattr(ajena, "magic", 0)
+            return False, (
+                f"BLOQUEADO_APILAMIENTO_SIMBOLO: ya hay posición abierta en {simbolo} en la misma dirección "
+                f"por otro bot/manual (magic {mg}; máx 1 posición activa por símbolo)"
+            )
+        return False, (
+            f"BLOQUEADO_APILAMIENTO_SIMBOLO: ya hay {len(mismo_simbolo)} posición abierta en {simbolo or 'este símbolo'} "
+            f"(máx 1 posición activa por símbolo)"
+        )
+
+    if max_posiciones_por_grupo > 0 and sym_u:
+        mapa = GRUPOS_CORRELACION_DEFAULT if grupos_correlacion is None else grupos_correlacion
+        grupo = grupo_correlacion_de(sym_u, mapa)
+        if grupo is not None:
+            miembros = {(m or "").strip().upper() for m in mapa[grupo]}
+            en_grupo = [p for p in vistas if (getattr(p, "symbol", "") or "").strip().upper() in miembros]
+            if len(en_grupo) >= max_posiciones_por_grupo:
+                activos = sorted({str(getattr(p, "symbol", "") or "") for p in en_grupo})
+                return False, (
+                    f"correlacion_grupo:{grupo} — ya hay {len(en_grupo)} posición activa en el grupo {grupo} "
+                    f"({', '.join(activos)}; máx {max_posiciones_por_grupo})"
+                )
+
+    return True, "ok"
+
+
+def verificar_riesgo_abierto_cuenta(
+    riesgo_abierto_cuenta_usd: float,
+    riesgo_nuevo_usd: float,
+    base_cuenta_usd: float,
+    max_riesgo_abierto_cuenta_pct: float,
+) -> tuple[bool, str]:
+    """Tope duro de riesgo abierto a nivel CUENTA completa (todos los bots + manual)."""
+    if max_riesgo_abierto_cuenta_pct <= 0 or base_cuenta_usd <= 0:
+        return True, "ok"
+    total_usd = float(riesgo_abierto_cuenta_usd) + float(riesgo_nuevo_usd)
+    total_pct = (total_usd / float(base_cuenta_usd)) * 100.0
+    if total_pct > float(max_riesgo_abierto_cuenta_pct) + 1e-9:
+        return False, (
+            f"riesgo_abierto_cuenta: {total_pct:.2f}% ({total_usd:.2f} USD) "
+            f"> tope {max_riesgo_abierto_cuenta_pct:g}% de la cuenta"
+        )
+    return True, "ok"

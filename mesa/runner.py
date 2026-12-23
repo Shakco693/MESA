@@ -15,7 +15,7 @@ from .boss import Decision, decidir
 from .config import NOMBRE
 from .journal import Estado, registrar
 from .mt5_client import MT5, MT5Error, TZ_SERVER
-from .risk import Contexto, Limites, lotes, puede_operar, sin_tope, texto_tope
+from .risk import (GRUPOS_CORRELACION_DEFAULT, Contexto, Limites, lotes, puede_operar, sin_tope, texto_tope, verificar_conflicto_cuenta, verificar_riesgo_abierto_cuenta)
 from . import estrategia_f2 as f2
 from . import consenso
 from . import estrategia_pa as pa
@@ -181,11 +181,11 @@ def _lado_posicion(pos) -> int:
     return 0
 
 
-def _conflicto_posicion_abierta(mt, lado: int) -> str | None:
-    """Bloquea apertura si ya existe cualquier posición abierta en el símbolo (especialmente dirección contraria)."""
+def _conflicto_posicion_abierta(mt, lado: int, s=None, simbolo: str | None = None) -> str | None:
+    """Bloquea apertura por anti-cobertura, anti-apilamiento en cuenta y correlación por grupo (p. ej. CRYPTO)."""
     vistas: list = []
     tickets: set = set()
-    for fn_name in ("posiciones_simbolo", "posiciones_propias"):
+    for fn_name in ("posiciones_cuenta", "posiciones_simbolo", "posiciones_propias_todas", "posiciones_propias"):
         fn = getattr(mt, fn_name, None)
         if callable(fn):
             for p in (fn() or []):
@@ -195,10 +195,23 @@ def _conflicto_posicion_abierta(mt, lado: int) -> str | None:
                     vistas.append(p)
     if not vistas:
         return None
-    for p in vistas:
-        if _lado_posicion(p) == -lado:
-            return "anti-cobertura: ya hay posición contraria abierta en este símbolo (no se abre compra y venta simultáneas)"
-    return f"ya hay {len(vistas)} posición abierta en este símbolo (máx 1 posición activa por símbolo)"
+    sym = simbolo or getattr(mt, "symbol", None) or (getattr(s, "symbol", None) if s is not None else None) or ""
+    if not sym:
+        sym = str(getattr(vistas[0], "symbol", "") or "")
+    grupos = getattr(s, "grupos_correlacion", GRUPOS_CORRELACION_DEFAULT) if s is not None else GRUPOS_CORRELACION_DEFAULT
+    max_grupo = int(getattr(s, "max_posiciones_por_grupo", 1)) if s is not None else 1
+    bloq_apil = bool(getattr(s, "bloquear_apilamiento_cuenta", True)) if s is not None else True
+    magic_propio = getattr(s, "magic", None) if s is not None else getattr(getattr(mt, "s", None), "magic", None)
+    ok, mot = verificar_conflicto_cuenta(
+        sym,
+        lado,
+        vistas,
+        grupos_correlacion=grupos,
+        max_posiciones_por_grupo=max_grupo,
+        bloquear_apilamiento_cuenta=bloq_apil,
+        magic_propio=magic_propio,
+    )
+    return None if ok else mot
 
 
 def _tend(t: int) -> str:
@@ -502,7 +515,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         if r_min <= cuenta.balance * s.riesgo_pct / 100:
                             vol = info.volume_min
                     riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
-                    dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL global
+                    dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL propio
+                    fn_dia_cta = getattr(mt, "resumen_dia_cuenta", None)
+                    dia_cta = fn_dia_cta(loc.date()) if callable(fn_dia_cta) else dia
                     # ¿nos está cerrando posiciones otro sistema? (ver MT5.cierres_ajenos_hoy)
                     ajenos = mt.cierres_ajenos_hoy(loc.date())
                     if len(ajenos) >= 2 and est.d.get("aviso_ajenos") != str(loc.date()):
@@ -514,8 +529,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         log.warning("Cierres ajenos hoy: %d (%s) — se bloquea la apertura", len(ajenos), quien)
                     ctx = Contexto(modo=s.modo, cuenta_demo=demo, pausado=bool(est["pausado"]), confianza=dec.confianza,
                                    spread_usd=spread, posiciones_propias=len(mt.posiciones_propias()),
-                                   ops_hoy=dia["ops_hoy"], pnl_hoy=dia["pnl_hoy"],
-                                   balance_inicio_dia=dia["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
+                                   ops_hoy=dia["ops_hoy"], pnl_hoy=dia_cta["pnl_hoy"],
+                                   balance_inicio_dia=dia_cta["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
                                    posiciones_globales=len(mt.posiciones_propias_todas()),
                                    ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
                                    perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
@@ -532,9 +547,22 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
                     ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
                     if ok:
-                        conflicto = _conflicto_posicion_abierta(mt, lado)
+                        conflicto = _conflicto_posicion_abierta(mt, lado, s, simbolo=sym)
                         if conflicto:
                             ok, motivo = False, conflicto
+                    if ok:
+                        fn_riesgo_cta = getattr(mt, "riesgo_abierto_cuenta_usd", None)
+                        riesgo_cta_usd = (fn_riesgo_cta(getattr(s, "riesgo_pct", 0.25))
+                                          if callable(fn_riesgo_cta) else ctx.riesgo_abierto_usd)
+                        base_cta = float(getattr(cuenta, "equity", 0.0) or getattr(cuenta, "balance", 0.0) or 0.0)
+                        ok_rcta, mot_rcta = verificar_riesgo_abierto_cuenta(
+                            riesgo_cta_usd,
+                            riesgo_usd,
+                            base_cta,
+                            float(getattr(s, "max_riesgo_abierto_cuenta_pct", 0.75)),
+                        )
+                        if not ok_rcta:
+                            ok, motivo = False, mot_rcta
                     if ok and dep["estado"] == "SOLO_ANALIZA":
                         ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                     if ok and vol <= 0:

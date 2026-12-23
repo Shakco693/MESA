@@ -145,6 +145,17 @@ class MT5:
         return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]
 
     @_locked
+    def posiciones_cuenta(self) -> list:
+        """Todas las posiciones abiertas en la cuenta (todos los símbolos y cualquier magic/EA o manual)."""
+        return list(self.mt5.positions_get() or [])
+
+    @_locked
+    def _deals_cuenta(self, dias: int = 3) -> list:
+        hasta = datetime.now(timezone.utc) + timedelta(days=1)
+        desde = hasta - timedelta(days=dias + 1)
+        return list(self.mt5.history_deals_get(desde, hasta) or [])
+
+    @_locked
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
@@ -187,6 +198,28 @@ class MT5:
         return {"ops_hoy": ops, "realizado": realizado, "flotante": flotante, "pnl_hoy": realizado + flotante,
                 "balance_inicio_dia": bal - realizado,
                 "operaciones": self.operaciones_dia(hoy_local, simbolo) if simbolo is None else []}
+
+    def resumen_dia_cuenta(self, hoy_local) -> dict:
+        """PnL diario de TODA la cuenta (todos los magics/EAs + manual): realizado hoy + flotante actual."""
+        deals = [d for d in self._deals_cuenta() if self._dia_local(d.time) == hoy_local]
+        realizado = sum(
+            d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
+            for d in deals
+            if getattr(d, "type", 0) in (0, 1)
+            and d.entry in (self.mt5.DEAL_ENTRY_OUT, self.mt5.DEAL_ENTRY_INOUT, self.mt5.DEAL_ENTRY_OUT_BY)
+        )
+        abiertas = self.posiciones_cuenta()
+        flotante = sum(float(getattr(p, "profit", 0.0) or 0.0) + float(getattr(p, "swap", 0.0) or 0.0) for p in abiertas)
+        cta = self.cuenta()
+        bal = float(getattr(cta, "balance", 0.0) or 0.0)
+        eq = float(getattr(cta, "equity", bal + flotante) or (bal + flotante))
+        return {
+            "realizado": realizado,
+            "flotante": flotante,
+            "pnl_hoy": realizado + flotante,
+            "balance_inicio_dia": bal - realizado,
+            "equity": eq,
+        }
 
     def operaciones_dia(self, hoy_local, simbolo: str | None = None) -> list[dict]:
         """Posiciones de la Mesa ABIERTAS hoy (hora local), con su resultado neto y quién las cerró.
@@ -248,6 +281,31 @@ class MT5:
             lado = 1 if p.type == self.mt5.POSITION_TYPE_BUY else -1
             dist = max(0.0, (p.price_open - p.sl) * lado)
             total += dist * p.volume / info.trade_tick_size * info.trade_tick_value
+        return total
+
+    def riesgo_abierto_cuenta_usd(self, riesgo_fallback_pct: float = 0.25) -> float:
+        """Pérdida (USD) si saltan los SL de TODAS las posiciones abiertas en la cuenta (todos los bots/manual).
+        Si una posición no tiene SL (o falta symbol_info), usa un fallback conservador de riesgo_fallback_pct% del equity."""
+        abiertas = self.posiciones_cuenta()
+        if not abiertas:
+            return 0.0
+        cta = self.cuenta()
+        base = float(getattr(cta, "equity", 0.0) or getattr(cta, "balance", 0.0) or 0.0)
+        fallback_usd = max(0.0, base * float(riesgo_fallback_pct) / 100.0)
+        total = 0.0
+        for p in abiertas:
+            sl = float(getattr(p, "sl", 0.0) or 0.0)
+            if sl <= 0:
+                total += fallback_usd
+                continue
+            info = self.mt5.symbol_info(p.symbol)
+            if info is None or not getattr(info, "trade_tick_size", 0) or not getattr(info, "trade_tick_value", 0):
+                total += fallback_usd
+                continue
+            lado = 1 if p.type == self.mt5.POSITION_TYPE_BUY else -1
+            ref = float(getattr(p, "price_open", 0.0) or 0.0)
+            dist = max(0.0, (ref - sl) * lado)
+            total += dist * float(p.volume) / float(info.trade_tick_size) * float(info.trade_tick_value)
         return total
 
     def perdidas_seguidas_hoy(self, hoy_local) -> int:

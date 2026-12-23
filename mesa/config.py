@@ -7,7 +7,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .risk import SIN_LIMITE
+from .risk import GRUPOS_CORRELACION_DEFAULT, SIN_LIMITE
 
 ROOT = Path(__file__).resolve().parent.parent
 MODOS = ("solo_senales", "demo", "real")
@@ -54,6 +54,27 @@ def _i(name: str, default: int) -> int:
 def _b(name: str, default: bool) -> bool:
     v = os.getenv(name, "").strip().lower()
     return default if not v else v in ("1", "true", "si", "sí", "yes", "on")
+
+
+def _grupos_correlacion() -> dict[str, tuple[str, ...]]:
+    """Grupos de activos correlacionados desde GRUPOS_CORRELACION (p. ej. CRYPTO:BTCUSD,ETHUSD;METALS:GOLD).
+    Por defecto agrupa CRYPTO=(BTCUSD, ETHUSD). GRUPOS_CORRELACION=NONE o 0 desactiva los grupos."""
+    raw = os.getenv("GRUPOS_CORRELACION", "").strip()
+    if not raw:
+        return dict(GRUPOS_CORRELACION_DEFAULT)
+    if raw.upper() in ("NONE", "0", "OFF", "FALSE"):
+        return {}
+    out: dict[str, tuple[str, ...]] = {}
+    for bloque in raw.split(";"):
+        bloque = bloque.strip()
+        if not bloque or ":" not in bloque:
+            continue
+        nombre, syms = bloque.split(":", 1)
+        nombre = nombre.strip().upper()
+        lista = tuple(x.strip() for x in syms.split(",") if x.strip())
+        if nombre and lista:
+            out[nombre] = lista
+    return out
 
 
 def _consenso_apagado() -> set:
@@ -128,6 +149,11 @@ class Settings:
     max_ops_dia_global: int = 12      # operaciones abiertas hoy en toda la cartera
     max_perdidas_seguidas: int = 3    # cierres seguidos en pérdida hoy que cierran el grifo
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
+    # Presupuesto y coordinación a nivel CUENTA completa (todos los bots/magics + manual)
+    grupos_correlacion: dict = field(default_factory=lambda: dict(GRUPOS_CORRELACION_DEFAULT))
+    max_posiciones_por_grupo: int = 1
+    bloquear_apilamiento_cuenta: bool = True
+    max_riesgo_abierto_cuenta_pct: float = 0.75
     min_sl_spreads: float = 4.0           # distancia mínima entrada→SL, en spreads: un SL pegado al spread se lo come el deslizamiento
     # Break-even del CONSENSO: al alcanzar +N R el stop se mueve a la entrada. 0 = apagado.
     # Pedido por el usuario el 10-dic al ver 8 posiciones pasar de +183,90 a -241,46 USD.
@@ -243,6 +269,10 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_ops_dia_global=_i("MAX_OPS_DIA_GLOBAL", SIN_LIMITE if demo else 12),
         max_perdidas_seguidas=_i("MAX_PERDIDAS_SEGUIDAS", SIN_LIMITE if demo else 3),
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
+        grupos_correlacion=_grupos_correlacion(),
+        max_posiciones_por_grupo=max(0, _i("MAX_POSICIONES_POR_GRUPO", 1)),
+        bloquear_apilamiento_cuenta=_b("BLOQUEAR_APILAMIENTO_CUENTA", True),
+        max_riesgo_abierto_cuenta_pct=max(0.0, _f("MAX_RIESGO_ABIERTO_CUENTA_PCT", 0.75)),
         min_sl_spreads=_f("MIN_SL_SPREADS", 4.0),
         be_consenso_r=_f("BE_CONSENSO_R", 1.5),
         max_cierres_ajenos=_i("MAX_CIERRES_AJENOS", 2),
