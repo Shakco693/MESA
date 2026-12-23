@@ -56,6 +56,21 @@ def _b(name: str, default: bool) -> bool:
     return default if not v else v in ("1", "true", "si", "sí", "yes", "on")
 
 
+def _horas_utc(clave: str, default: tuple[int, ...]) -> tuple[int, ...]:
+    raw = os.getenv(clave)
+    if raw is None:
+        return default
+    raw = raw.strip().lower()
+    if raw in ("", "off", "none", "0", "false"):
+        return ()
+    out = []
+    for p in raw.split(","):
+        p = p.strip()
+        if p.isdigit() and 0 <= int(p) <= 23:
+            out.append(int(p))
+    return tuple(sorted(set(out)))
+
+
 def _grupos_correlacion() -> dict[str, tuple[str, ...]]:
     """Grupos de activos correlacionados desde GRUPOS_CORRELACION (p. ej. CRYPTO:BTCUSD,ETHUSD;METALS:GOLD).
     Por defecto agrupa CRYPTO=(BTCUSD, ETHUSD). GRUPOS_CORRELACION=NONE o 0 desactiva los grupos."""
@@ -189,6 +204,8 @@ class Settings:
     agil_riesgo_dinamico: bool = True
     agil_riesgo_estandar_pct: float = 0.15
     agil_riesgo_aplus_pct: float = 0.25
+    # Filtro de sesion asiatica iliquida para US100Cash (03:00-07:59 UTC = 21:00-01:59 UTC-6)
+    us100_bloqueo_horas_utc: tuple[int, ...] = (3, 4, 5, 6, 7)
     # VIGILANCIA_CORTA=0: la regla de corte solo avisa en el log; no pasa nada a SOLO_ANALIZA/SOMBRA
     # (pedido del usuario 9-dic-2026: "todo en ambiente real nada en sombra").
     vigilancia_corta: bool = True
@@ -311,6 +328,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         agil_riesgo_dinamico=_b("AGIL_RIESGO_DINAMICO", True),
         agil_riesgo_estandar_pct=max(0.01, min(0.25, _f("AGIL_RIESGO_ESTANDAR_PCT", 0.15))),
         agil_riesgo_aplus_pct=max(0.01, min(0.25, _f("AGIL_RIESGO_APLUS_PCT", 0.25))),
+        us100_bloqueo_horas_utc=_horas_utc("US100_BLOQUEO_HORAS_UTC", (3, 4, 5, 6, 7)),
         vigilancia_corta=_i("VIGILANCIA_CORTA", 1) == 1,
         cierres_manuales_cuentan=_i("CIERRES_MANUALES_CUENTAN", 1) == 1,
         mt5_path=os.getenv("MT5_PATH", ""),

@@ -28,6 +28,7 @@ TIMESTOP_VELAS = 8          # 8 velas M15 (2 h) sin despegar -> cierre por estan
 TIMESTOP_MIN_R = 0.40       # progreso minimo esperado en R para no cortar por tiempo
 GOLD_ROLLOVER_HORAS_UTC = (21, 22)  # 21:00-22:59 UTC (15:00-16:59 UTC-6): cierre diario y reapertura iliquida de oro en XM
 GOLD_MAX_SPREAD_ATR_M15 = 0.30      # no abrir GOLD si el spread consume > 30% del ATR M15 (sesion muerta o pico de spread)
+US100_BLOQUEO_HORAS_UTC = (3, 4, 5, 6, 7)  # 03:00-07:59 UTC (21:00-01:59 UTC-6): sesion asiatica iliquida para US100Cash
 
 REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
 REGIMEN_TRANSICION = "TRANSICION"
@@ -56,6 +57,7 @@ class SenalAgil:
     motivo: str
     regimen: str = REGIMEN_TRANSICION
     calidad: str = CALIDAD_ESTANDAR
+    h1_alineado: bool = False
 
 
 def clasificar_regimen_h1(h1: pd.DataFrame | None) -> RegimenH1:
@@ -97,7 +99,7 @@ def riesgo_pct_agil(s, calidad: str) -> float:
     return min(float(getattr(s, "agil_riesgo_estandar_pct", 0.15)), base)
 
 
-def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: float, sym: str, usadas: set[str]) -> tuple[SenalAgil | None, str]:
+def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: float, sym: str, usadas: set[str], us100_bloqueo_horas_utc: tuple[int, ...] | None = None) -> tuple[SenalAgil | None, str]:
     if m15 is None or len(m15) < max(35, DONCHIAN_M15 + 15):
         return None, "pocas velas M15"
     if h1 is None or len(h1) < 55:
@@ -145,6 +147,15 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
         if float(spread) > 0 and (float(spread) / atr_m15) > GOLD_MAX_SPREAD_ATR_M15:
             return None, f"spread/ATR GOLD alto: {float(spread):.2f}/{atr_m15:.2f} = {float(spread)/atr_m15:.2f} > {GOLD_MAX_SPREAD_ATR_M15:.2f}"
 
+    if sym == "US100Cash":
+        horas_bloqueo = US100_BLOQUEO_HORAS_UTC if us100_bloqueo_horas_utc is None else tuple(us100_bloqueo_horas_utc)
+        if horas_bloqueo:
+            ts_utc = pd.Timestamp(t)
+            if ts_utc.tzinfo is not None:
+                ts_utc = ts_utc.tz_convert("UTC")
+            if int(ts_utc.hour) in horas_bloqueo:
+                return None, f"sesion asiatica US100Cash: hora {int(ts_utc.hour):02d} UTC bloqueada (21:00-02:00 UTC-6 iliquida)"
+
     bias_m15 = 1 if (ema8_m15 > ema20_m15 and c > ema20_m15) else (-1 if (ema8_m15 < ema20_m15 and c < ema20_m15) else 0)
     tend_m15_alc = bias_m15 > 0 and (ema8_m15 - ema20_m15) >= 0.12 * atr_m15
     tend_m15_baj = bias_m15 < 0 and (ema20_m15 - ema8_m15) >= 0.12 * atr_m15
@@ -159,15 +170,18 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     elif c < prev_low and c < o and cuerpo >= 0.30 * atr_m15 and cierre_fuerte_baj and (bias_h1 <= 0 or h1_plano or bias_m15 < 0):
         lado, patron = -1, "RUPTURA_M15"
         motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo {'H1 bajista' if bias_h1 < 0 else 'M15 bajista'}"
-    # 2. Pullback a EMA20 M15 (nunca contra tendencia H1 clara; exige cierre fuerte)
-    elif (((tend_clara and bias_h1 > 0) or tend_m15_alc) and not (tend_clara and bias_h1 < 0)
+    # 2. Pullback a EMA20 M15: permite giro intradia M15 con H1 rezagado (riesgo ESTANDAR 0.15%)
+    #    y reserva riesgo A+ (0.25%) para cuando H1 acompaña en TENDENCIA_FUERTE; exige cierre fuerte.
+    elif (((tend_clara and bias_h1 > 0) or tend_m15_alc)
           and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_alc):
         lado, patron = 1, "PULLBACK_M15"
-        motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g})"
-    elif (((tend_clara and bias_h1 < 0) or tend_m15_baj) and not (tend_clara and bias_h1 > 0)
+        h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+        motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+    elif (((tend_clara and bias_h1 < 0) or tend_m15_baj)
           and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_baj):
         lado, patron = -1, "PULLBACK_M15"
-        motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g})"
+        h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+        motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
     # 3. Giro / cambio de impulso M15 (cruce EMA8/20 o quiebre limpio de EMA20 con cuerpo fuerte)
     elif (c > o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_alc and c > ema8_m15 and c > ema20_m15
           and ((ema8_prev <= ema20_prev and ema8_m15 > ema20_m15) or (prev_c <= ema20_prev and c > ema20_m15))):
@@ -224,6 +238,7 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
         motivo=motivo,
         regimen=reg.regimen,
         calidad=calidad,
+        h1_alineado=(bias_h1 == lado),
     ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
 
 

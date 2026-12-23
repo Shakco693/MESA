@@ -173,7 +173,8 @@ def test_agil_acepta_movimiento_intradia_calibrado_y_retroceso_mejor_precio():
     assert sig_late is None and "tarde" in mot_late, mot_late
 
 
-def test_agil_bloquea_pullback_contra_tendencia_h1_clara():
+def test_agil_permite_pullback_m15_con_h1_rezagado_en_riesgo_estandar():
+    # Patron ganador US100Cash (#656009855): M15 gira alcista con pullback limpio a EMA20 mientras H1 sigue bajista
     h1 = _velas(80, 200.0, -0.8, "1h")
     m15 = _velas(80, 150.0, 0.08, "15min")
     ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
@@ -183,7 +184,59 @@ def test_agil_bloquea_pullback_contra_tendencia_h1_clara():
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
     m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
     sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
-    assert sig is None and "sin patron" in mot, mot
+    assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == 1, mot
+    assert sig.calidad == agil.CALIDAD_ESTANDAR and sig.h1_alineado is False
+    assert "H1 rezagado" in sig.motivo
+    assert agil.riesgo_pct_agil(Settings(), sig.calidad) == 0.15
+
+
+def test_agil_pullback_m15_con_h1_alineado_en_riesgo_aplus():
+    h1 = _velas(80, 100.0, 0.8, "1h")
+    m15 = _velas(80, 150.0, 0.08, "15min")
+    ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    m15.iloc[-3, m15.columns.get_loc("high")] = m15["high"].iloc[-3] + 5.0
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20 - 0.05
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == 1, mot
+    assert sig.calidad == agil.CALIDAD_APLUS and sig.h1_alineado is True
+    assert "H1 alineado" in sig.motivo
+    assert agil.riesgo_pct_agil(Settings(), sig.calidad) == 0.25
+
+
+def test_agil_us100_bloquea_sesion_asiatica_y_permite_londres_ny():
+    h1 = _velas(80, 100.0, 0.8, "1h")
+
+    def _pb_en_hora(hora_utc: int) -> pd.DataFrame:
+        m15 = _velas(80, 150.0, 0.08, "15min")
+        fin = pd.Timestamp(f"2026-12-23 {hora_utc:02d}:30:00", tz="UTC")
+        m15.index = pd.date_range(end=fin, periods=len(m15), freq="15min")
+        ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+        m15.iloc[-3, m15.columns.get_loc("high")] = m15["high"].iloc[-3] + 5.0
+        m15.iloc[-1, m15.columns.get_loc("open")] = ema20 - 0.05
+        m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
+        m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
+        m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
+        return m15
+
+    # Horas asiaticas bloqueadas: 03..07 UTC (21:00..01:59 UTC-6)
+    for hr in (3, 4, 5, 6, 7):
+        m15_asia = _pb_en_hora(hr)
+        sig, mot = agil.evaluar(m15_asia, h1, float(m15_asia["close"].iloc[-1]), 0.05, "US100Cash", set())
+        assert sig is None and "sesion asiatica" in mot, (hr, mot)
+
+    # Londres (10:30 UTC = 04:30 UTC-6) y Nueva York (15:30 UTC = 09:30 UTC-6) permitidas
+    for hr in (10, 15):
+        m15_ok = _pb_en_hora(hr)
+        sig, mot = agil.evaluar(m15_ok, h1, float(m15_ok["close"].iloc[-1]), 0.05, "US100Cash", set())
+        assert sig is not None and sig.patron == "PULLBACK_M15", (hr, mot)
+
+    # Otros instrumentos (ej. BTCUSD) no son bloqueados en hora asiatica
+    m15_btc = _pb_en_hora(5)
+    sig_btc, mot_btc = agil.evaluar(m15_btc, h1, float(m15_btc["close"].iloc[-1]), 0.05, "BTCUSD", set())
+    assert sig_btc is not None, mot_btc
 
 
 def test_agil_bloquea_vela_climax():
