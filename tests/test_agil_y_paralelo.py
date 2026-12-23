@@ -18,13 +18,13 @@ def _velas(n=80, inicio=100.0, paso=0.4, freq="15min", ruptura=0.0):
     if ruptura != 0.0:
         opens[-1] = closes[-2]
         closes[-1] = closes[-2] + ruptura
-        highs[-1] = max(opens[-1], closes[-1]) + 0.2
-        lows[-1] = min(opens[-1], closes[-1]) - 0.2
+        highs[-1] = max(opens[-1], closes[-1]) + 0.05
+        lows[-1] = min(opens[-1], closes[-1]) - 0.05
     return pd.DataFrame({"open": opens, "high": highs, "low": lows, "close": closes}, index=idx)
 
 def test_agil_ruptura_alcista_y_dedup():
     h1 = _velas(80, 100.0, 0.5, "1h")
-    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    m15 = _velas(80, 130.0, 0.02, "15min", ruptura=0.55)
     c = float(m15["close"].iloc[-1])
     sig, mot = agil.evaluar(m15, h1, c, 0.1, "GOLD", set())
     assert sig is not None, mot
@@ -35,17 +35,17 @@ def test_agil_ruptura_alcista_y_dedup():
 
 def test_agil_anti_tarde():
     h1 = _velas(80, 100.0, 0.5, "1h")
-    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    m15 = _velas(80, 130.0, 0.02, "15min", ruptura=0.55)
     c = float(m15["close"].iloc[-1])
     sig, mot = agil.evaluar(m15, h1, c + 5.0, 0.1, "BTCUSD", set())
     assert sig is None and "tarde" in mot
 
 def test_agil_ruptura_bajista():
     h1 = _velas(80, 200.0, -0.5, "1h")
-    m15 = _velas(80, 160.0, -0.05, "15min", ruptura=-3.5)
+    m15 = _velas(80, 160.0, -0.02, "15min", ruptura=-0.55)
     c = float(m15["close"].iloc[-1])
     sig, mot = agil.evaluar(m15, h1, c, 0.1, "ETHUSD", set())
-    assert sig is not None and sig.lado == -1 and sig.patron == "RUPTURA_M15"
+    assert sig is not None and sig.lado == -1 and sig.patron == "RUPTURA_M15", mot
 
 def test_horario_24_7():
     s = Settings(hora_inicio=0, hora_fin=23)
@@ -162,15 +162,64 @@ def test_agil_giro_bajista_con_h1_alcista_rezagado():
 
 def test_agil_acepta_movimiento_intradia_calibrado_y_retroceso_mejor_precio():
     h1 = _velas(80, 100.0, 0.5, "1h")
-    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    m15 = _velas(80, 130.0, 0.0, "15min", ruptura=0.50)
     c = float(m15["close"].iloc[-1])
     atr_m15 = float(agil.calc_atr(m15, 14).iloc[-1])
-    sig_ok, mot_ok = agil.evaluar(m15, h1, c + 0.90 * atr_m15, 0.1, "GOLD", set())
+    sig_ok, mot_ok = agil.evaluar(m15, h1, c + 0.50 * atr_m15, 0.1, "GOLD", set())
     assert sig_ok is not None, mot_ok
     sig_ret, mot_ret = agil.evaluar(m15, h1, c - 0.40 * atr_m15, 0.1, "GOLD", set())
     assert sig_ret is not None, mot_ret
-    sig_late, mot_late = agil.evaluar(m15, h1, c + 1.60 * atr_m15, 0.1, "GOLD", set())
-    assert sig_late is None and "tarde" in mot_late
+    sig_late, mot_late = agil.evaluar(m15, h1, c + 0.90 * atr_m15, 0.1, "GOLD", set())
+    assert sig_late is None and "tarde" in mot_late, mot_late
+
+
+def test_agil_bloquea_pullback_contra_tendencia_h1_clara():
+    h1 = _velas(80, 200.0, -0.8, "1h")
+    m15 = _velas(80, 150.0, 0.08, "15min")
+    ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    m15.iloc[-3, m15.columns.get_loc("high")] = m15["high"].iloc[-3] + 5.0
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20 - 0.05
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    assert sig is None and "sin patron" in mot, mot
+
+
+def test_agil_bloquea_vela_climax():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.05, "15min", ruptura=3.5)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "GOLD", set())
+    assert sig is None and "climax" in mot, mot
+
+
+def test_agil_bloquea_extension_actual_sobre_ema20():
+    h1 = _velas(80, 100.0, 0.5, "1h")
+    m15 = _velas(80, 130.0, 0.12, "15min", ruptura=0.55)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "GOLD", set())
+    assert sig is None and "extendido" in mot, mot
+
+
+def test_agil_bloquea_mecha_rechazo_en_pullback_y_ruptura():
+    # Pullback alcista con mecha superior > 35% del rango
+    h1 = _velas(80, 100.0, 0.8, "1h")
+    m15_pb = _velas(80, 150.0, 0.08, "15min")
+    ema20 = float(m15_pb["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    m15_pb.iloc[-3, m15_pb.columns.get_loc("high")] = m15_pb["high"].iloc[-3] + 5.0
+    m15_pb.iloc[-1, m15_pb.columns.get_loc("open")] = ema20 - 0.05
+    m15_pb.iloc[-1, m15_pb.columns.get_loc("low")] = ema20 - 0.20
+    m15_pb.iloc[-1, m15_pb.columns.get_loc("close")] = ema20 + 0.50
+    m15_pb.iloc[-1, m15_pb.columns.get_loc("high")] = ema20 + 1.80
+    sig_pb, mot_pb = agil.evaluar(m15_pb, h1, float(m15_pb["close"].iloc[-1]), 0.05, "US100Cash", set())
+    assert sig_pb is None and "sin patron" in mot_pb, mot_pb
+
+    # Ruptura alcista con mecha superior > 35% del rango
+    m15_rup = _velas(80, 130.0, 0.02, "15min", ruptura=0.55)
+    m15_rup.iloc[-1, m15_rup.columns.get_loc("high")] = float(m15_rup["close"].iloc[-1]) + 0.60
+    sig_rup, mot_rup = agil.evaluar(m15_rup, h1, float(m15_rup["close"].iloc[-1]), 0.1, "GOLD", set())
+    assert sig_rup is None and "sin patron" in mot_rup, mot_rup
 
 
 def test_news_cache_compartida_y_backoff_429(monkeypatch):

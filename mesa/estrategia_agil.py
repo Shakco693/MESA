@@ -10,9 +10,12 @@ DONCHIAN_M15 = 10
 SL_ATR = 1.6
 RR_OBJETIVO = 2.0
 MIN_SL_SPREADS = 5.0
-MAX_MOV_ATR = 1.25          # maximo avance en la direccion de la senal tras cierre M15 (anti-tarde)
+MAX_MOV_ATR = 0.75          # maximo avance en la direccion de la senal tras cierre M15 (anti-tarde)
 MAX_RETROCESO_ATR = 0.90    # retroceso maximo en contra antes de invalidar la senal
 MAX_EXT_PREV_ATR = 2.60     # anti-agotamiento: no perseguir si la vela previa ya estaba muy extendida sobre EMA20 M15
+MAX_RANGO_VELA_ATR = 2.20   # anti-climax: no perseguir velas senal con rango excesivo (>2.20 ATR M15)
+MAX_EXT_ACTUAL_ATR = 2.10   # anti-persecucion: no entrar si el precio actual ya esta >2.10 ATR M15 de EMA20 M15
+MAX_MECHA_CONTRA = 0.35     # calidad de cierre: mecha de rechazo en contra <= 35% del rango
 BE_R = 0.75                 # proteccion rapida a break-even en +0.75R
 
 
@@ -68,28 +71,32 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
     bias_m15 = 1 if (ema8_m15 > ema20_m15 and c > ema20_m15) else (-1 if (ema8_m15 < ema20_m15 and c < ema20_m15) else 0)
     tend_m15_alc = bias_m15 > 0 and (ema8_m15 - ema20_m15) >= 0.12 * atr_m15
     tend_m15_baj = bias_m15 < 0 and (ema20_m15 - ema8_m15) >= 0.12 * atr_m15
+    cierre_fuerte_alc = (h - c) <= MAX_MECHA_CONTRA * rango
+    cierre_fuerte_baj = (c - l) <= MAX_MECHA_CONTRA * rango
 
     lado, patron, motivo = 0, "", ""
-    # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada)
-    if c > prev_high and c > o and cuerpo >= 0.30 * atr_m15 and (bias_h1 >= 0 or h1_plano or bias_m15 > 0):
+    # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada; exige cierre fuerte)
+    if c > prev_high and c > o and cuerpo >= 0.30 * atr_m15 and cierre_fuerte_alc and (bias_h1 >= 0 or h1_plano or bias_m15 > 0):
         lado, patron = 1, "RUPTURA_M15"
         motivo = f"ruptura alcista canal {DONCHIAN_M15} M15 ({prev_high:,.5g}) sesgo {'H1 alcista' if bias_h1 > 0 else 'M15 alcista'}"
-    elif c < prev_low and c < o and cuerpo >= 0.30 * atr_m15 and (bias_h1 <= 0 or h1_plano or bias_m15 < 0):
+    elif c < prev_low and c < o and cuerpo >= 0.30 * atr_m15 and cierre_fuerte_baj and (bias_h1 <= 0 or h1_plano or bias_m15 < 0):
         lado, patron = -1, "RUPTURA_M15"
         motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo {'H1 bajista' if bias_h1 < 0 else 'M15 bajista'}"
-    # 2. Pullback a EMA20 M15 (con tendencia H1 o impulso M15 activo)
-    elif ((tend_clara and bias_h1 > 0) or tend_m15_alc) and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.20 * atr_m15:
+    # 2. Pullback a EMA20 M15 (nunca contra tendencia H1 clara; exige cierre fuerte)
+    elif (((tend_clara and bias_h1 > 0) or tend_m15_alc) and not (tend_clara and bias_h1 < 0)
+          and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_alc):
         lado, patron = 1, "PULLBACK_M15"
         motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g})"
-    elif ((tend_clara and bias_h1 < 0) or tend_m15_baj) and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.20 * atr_m15:
+    elif (((tend_clara and bias_h1 < 0) or tend_m15_baj) and not (tend_clara and bias_h1 > 0)
+          and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_baj):
         lado, patron = -1, "PULLBACK_M15"
         motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g})"
     # 3. Giro / cambio de impulso M15 (cruce EMA8/20 o quiebre limpio de EMA20 con cuerpo fuerte)
-    elif (c > o and cuerpo >= 0.35 * atr_m15 and (h - c) <= 0.35 * rango and c > ema8_m15 and c > ema20_m15
+    elif (c > o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_alc and c > ema8_m15 and c > ema20_m15
           and ((ema8_prev <= ema20_prev and ema8_m15 > ema20_m15) or (prev_c <= ema20_prev and c > ema20_m15))):
         lado, patron = 1, "GIRO_M15"
         motivo = f"giro alcista M15 sobre EMA20 ({ema20_m15:,.5g})"
-    elif (c < o and cuerpo >= 0.35 * atr_m15 and (c - l) <= 0.35 * rango and c < ema8_m15 and c < ema20_m15
+    elif (c < o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_baj and c < ema8_m15 and c < ema20_m15
           and ((ema8_prev >= ema20_prev and ema8_m15 < ema20_m15) or (prev_c >= ema20_prev and c < ema20_m15))):
         lado, patron = -1, "GIRO_M15"
         motivo = f"giro bajista M15 bajo EMA20 ({ema20_m15:,.5g})"
@@ -98,6 +105,10 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
         stxt = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
         mtxt = {1: "alcista", -1: "bajista", 0: "neutro"}[bias_m15]
         return None, f"sin patron M15 (H1 {stxt}, M15 {mtxt}, canal {prev_low:,.5g}-{prev_high:,.5g})"
+
+    rango_atr = rango / atr_m15
+    if rango_atr > MAX_RANGO_VELA_ATR:
+        return None, f"climax: {patron} vela de rango {rango_atr:.2f} ATR M15 (max {MAX_RANGO_VELA_ATR:.2f})"
 
     ext_prev_atr = lado * (prev_c - ema20_prev) / atr_m15
     if ext_prev_atr > MAX_EXT_PREV_ATR:
@@ -108,6 +119,10 @@ def evaluar(m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: f
         return None, f"tarde: {patron} ya movio {avance_atr:.2f} ATR M15 (max {MAX_MOV_ATR:.2f})"
     if avance_atr < -MAX_RETROCESO_ATR:
         return None, f"invalidada: {patron} retrocedio {-avance_atr:.2f} ATR M15 en contra (max {MAX_RETROCESO_ATR:.2f})"
+
+    ext_actual_atr = lado * (precio_actual - ema20_m15) / atr_m15
+    if ext_actual_atr > MAX_EXT_ACTUAL_ATR:
+        return None, f"extendido: {patron} precio actual a {ext_actual_atr:.2f} ATR M15 de EMA20 (max {MAX_EXT_ACTUAL_ATR:.2f})"
 
     dist_sl = max(SL_ATR * atr_m15, MIN_SL_SPREADS * max(float(spread), 0.0))
     dist_tp = RR_OBJETIVO * dist_sl
