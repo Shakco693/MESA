@@ -131,7 +131,7 @@ def test_gestionar_agil_toma_parcial_1r_be_expande_tp_y_no_repite(tmp_path):
     }
     pos = SimpleNamespace(
         ticket=101, symbol="BTCUSD", comment="mesa_agil", type=0,
-        price_open=100.0, sl=95.0, tp=110.0, price_current=105.2, volume=0.10, magic=s.magic,
+        price_open=100.0, sl=95.0, tp=110.0, price_current=107.2, volume=0.10, magic=s.magic,
     )
     parciales, sltps = [], []
 
@@ -150,14 +150,14 @@ def test_gestionar_agil_toma_parcial_1r_be_expande_tp_y_no_repite(tmp_path):
 
     mt = FakeMT()
     gestionar_agil(s, mt, est, t0 + timedelta(minutes=30))
-    assert parciales == [(101, 0.045)]
-    # SL a BE+colchon (100 + 0.10 * 5 = 100.5) y TP expandido a 100 + 4.5 * 5 = 122.5
-    assert sltps == [(101, 100.5, 122.5)]
+    assert parciales == [(101, 0.04)]
+    # SL a BE+colchon (100 + 0.15 * 5 = 100.75) y TP expandido a 100 + 4.5 * 5 = 122.5
+    assert sltps == [(101, 100.75, 122.5)]
     assert est.d["agil_abiertas"]["101"]["parcial_tomado"] is True
 
     # Recarga desde disco (simula reinicio) y siguiente ciclo: NO repite toma parcial
     est2 = Estado(tmp_path / "state.json")
-    pos.sl = 100.0
+    pos.sl = 100.75
     pos.tp = 122.5
     pos.volume = 0.06
     gestionar_agil(s, mt, est2, t0 + timedelta(minutes=45))
@@ -174,7 +174,7 @@ def test_gestionar_agil_parcial_sell_expande_tp_hacia_abajo(tmp_path):
     }
     pos = SimpleNamespace(
         ticket=202, symbol="ETHUSD", comment="mesa_agil", type=1,
-        price_open=200.0, sl=210.0, tp=180.0, price_current=189.0, volume=0.20, magic=s.magic,
+        price_open=200.0, sl=210.0, tp=180.0, price_current=185.5, volume=0.20, magic=s.magic,
     )
     parciales, sltps = [], []
 
@@ -183,15 +183,15 @@ def test_gestionar_agil_parcial_sell_expande_tp_hacia_abajo(tmp_path):
         def posiciones_propias(self): return [pos]
         def cerrar_parcial(self, p, vol):
             parciales.append((p.ticket, round(vol, 4)))
-            return {"ticket": p.ticket, "volumen": 0.09, "restante": 0.11, "precio": p.price_current}
+            return {"ticket": p.ticket, "volumen": 0.08, "restante": 0.12, "precio": p.price_current}
         def modificar_sl_tp(self, p, sl=None, tp=None):
             sltps.append((p.ticket, sl, tp))
             return True
 
     gestionar_agil(s, FakeMT(), est, t0 + timedelta(minutes=20))
-    assert parciales == [(202, 0.09)]
-    # SL a BE+colchon (200 - 0.10 * 10 = 199.0) y TP expandido a 200 - 4.5 * 10 = 155.0
-    assert sltps == [(202, 199.0, 155.0)]
+    assert parciales == [(202, 0.08)]
+    # SL a BE+colchon (200 - 0.15 * 10 = 198.5) y TP expandido a 200 - 4.5 * 10 = 155.0
+    assert sltps == [(202, 198.5, 155.0)]
     assert est.d["agil_abiertas"]["202"]["parcial_tomado"] is True
 
 
@@ -227,7 +227,7 @@ def test_gestionar_agil_aplica_trailing_en_runner(tmp_path):
     precio = float(m15_up["close"].iloc[-1]) + 1.0
     pos = SimpleNamespace(
         ticket=303, symbol="GOLD", comment="mesa_agil", type=0,
-        price_open=100.0, sl=100.5, tp=122.5, price_current=precio, volume=0.06, magic=s.magic,
+        price_open=100.0, sl=100.75, tp=122.5, price_current=precio, volume=0.06, magic=s.magic,
     )
     movs = []
 
@@ -291,11 +291,13 @@ def test_gestionar_agil_timestop_cierra_estancada_y_respeta_excepciones(tmp_path
     assert "402" in est.d["agil_abiertas"] and "403" in est.d["agil_abiertas"]
 
 
-def test_be_no_se_activa_antes_de_1r_y_aplica_colchon_010r(tmp_path):
-    assert agil.BE_R == 1.0 and agil.BE_BUFFER_R == 0.10
+def test_be_no_se_activa_antes_de_14r_y_aplica_derisk_en_1r(tmp_path):
+    assert agil.DERISK_R == 1.0 and agil.DERISK_SL_R == -0.35
+    assert agil.BE_R == 1.40 and agil.BE_BUFFER_R == 0.15
+    assert agil.PARCIAL_R == 1.40 and agil.PARCIAL_FRACCION == 0.40
     s = Settings(agil=True)
     est = Estado(tmp_path / "state.json")
-    # +0.80R (antes de +1.0R): NO debe mover SL a BE (evita barridos prematuros por retroceso normal)
+    # +0.80R (antes de +1.0R): NO debe mover SL
     pos_buy = SimpleNamespace(ticket=501, symbol="BTCUSD", comment="mesa_agil", type=0,
                               price_open=100.0, sl=95.0, tp=110.0, price_current=104.0, volume=0.01, magic=s.magic)
     movs = []
@@ -304,14 +306,28 @@ def test_be_no_se_activa_antes_de_1r_y_aplica_colchon_010r(tmp_path):
         def posiciones_propias(self): return [pos_buy]
         def modificar_sl(self, p, sl):
             movs.append((p.ticket, sl))
+            p.sl = sl
             return True
-    gestionar_agil(s, FakeMT(), est)
+    mt = FakeMT()
+    gestionar_agil(s, mt, est)
     assert movs == []
 
-    # Al alcanzar +1.0R exacto (105.0): mueve SL a 100.0 + 0.10 * 5.0 = 100.5
+    # En +1.0R exacto (105.0): aplica de-risk a -0.35R (98.25), sin parcial ni BE pegado al spread
     pos_buy.price_current = 105.0
-    gestionar_agil(s, FakeMT(), est)
-    assert movs == [(501, 100.5)]
+    gestionar_agil(s, mt, est)
+    assert movs == [(501, 98.25)]
+    assert est.d["agil_abiertas"]["501"]["derisk_aplicado"] is True
+    assert est.d["agil_abiertas"]["501"]["parcial_tomado"] is False
+
+    # En +1.20R (106.0): no repite de-risk ni mueve a BE aun
+    pos_buy.price_current = 106.0
+    gestionar_agil(s, mt, est)
+    assert movs == [(501, 98.25)]
+
+    # Al alcanzar +1.40R exacto (107.0): mueve SL a BE protegido 100.0 + 0.15 * 5.0 = 100.75
+    pos_buy.price_current = 107.0
+    gestionar_agil(s, mt, est)
+    assert movs == [(501, 98.25), (501, 100.75)]
 
 
 def test_config_carga_parametros_salidas_asimetricas(monkeypatch, tmp_path):
@@ -366,18 +382,18 @@ def test_gestionar_agil_pre_rollover_miercoles_gold_buy_y_runner_sin_comentario(
 
     mt = FakeMT()
     gestionar_agil(s, mt, est, t_wed)
-    assert parciales == [(601, 0.09)]
-    assert sltps == [(601, 3601.0, 3645.0)]
+    assert parciales == [(601, 0.08)]
+    assert sltps == [(601, 3601.5, 3645.0)]
     assert est.d["agil_abiertas"]["601"]["parcial_tomado"] is True
     assert est.d["agil_abiertas"]["601"]["parcial_motivo"] == "pre_rollover_miercoles"
 
     pos.comment = ""
-    pos.volume = 0.11
+    pos.volume = 0.12
     pos.sl = 3590.0
     gestionar_agil(s, mt, est, datetime(2026, 12, 23, 21, 55, tzinfo=timezone.utc))
     assert len(parciales) == 1
     assert "601" in est.d["agil_abiertas"]
-    assert any(sl == 3601.0 for _, sl in movs)
+    assert any(sl == 3601.5 for _, sl in movs)
 
 
 def test_gestionar_agil_pre_rollover_no_dispara_otros_dias_bajo_r_o_sell(tmp_path):
@@ -417,9 +433,9 @@ def test_gestionar_agil_pre_rollover_no_dispara_otros_dias_bajo_r_o_sell(tmp_pat
         gestionar_agil(s, FakeMT(), est, t_eval)
         assert eventos == [], f"Caso {i} no debia disparar pre-rollover: {eventos}"
 
-def test_runner_profit_lock_caso_656437496_ethusd_sube_a_050r(tmp_path):
-    """Caso real #656437496 (ETHUSD COMPRA): tras parcial a +1.20R y retroceso,
-    el runner sube SL a +0.50R automaticamente (no se queda pegado en +0.10R)."""
+def test_runner_profit_lock_caso_656437496_ethusd_sube_a_080r(tmp_path):
+    """Caso #656437496 (ETHUSD COMPRA): tras parcial y avance a +1.80R y retroceso,
+    el runner sube SL a +0.80R automaticamente (aunque XM borre el comentario)."""
     s = Settings(agil=True)
     est = Estado(tmp_path / "state.json")
     t0 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
@@ -428,13 +444,13 @@ def test_runner_profit_lock_caso_656437496_ethusd_sube_a_050r(tmp_path):
         "656437496": {
             "simbolo": "ETHUSD", "entrada": entrada, "sl_inicial": sl_ini,
             "tp_inicial": 1560.62, "lado": 1, "t": t0.isoformat(),
-            "parcial_tomado": True, "max_r": 1.20,
+            "parcial_tomado": True, "max_r": 1.82,
         }
     }
-    # Comentario borrado por XM tras parcial; SL aun en +0.10R (1536.87), precio retrocede a 1545.00 (+0.75R)
+    # Comentario borrado por XM tras parcial; SL en +0.15R (1537.50), precio retrocede a 1550.00 (+1.15R)
     pos = SimpleNamespace(
         ticket=656437496, symbol="ETHUSD", comment="", type=0,
-        price_open=entrada, sl=1536.87, tp=1591.87, price_current=1545.00, volume=5.47, magic=s.magic,
+        price_open=entrada, sl=1537.50, tp=1591.87, price_current=1550.00, volume=5.47, magic=s.magic,
     )
     movs = []
 
@@ -448,14 +464,14 @@ def test_runner_profit_lock_caso_656437496_ethusd_sube_a_050r(tmp_path):
             return True
 
     gestionar_agil(s, FakeMT(), est, t0 + timedelta(minutes=25))
-    esperado_050r = entrada + 0.50 * (entrada - sl_ini)  # 1541.87
+    esperado_080r = entrada + 0.80 * (entrada - sl_ini)  # 1545.62
     assert len(movs) == 1
-    assert movs[0] == pytest.approx(esperado_050r, abs=1e-6)
-    assert est.d["agil_abiertas"]["656437496"]["max_r"] == pytest.approx(1.20, abs=1e-6)
+    assert movs[0] == pytest.approx(esperado_080r, abs=1e-6)
+    assert est.d["agil_abiertas"]["656437496"]["max_r"] == pytest.approx(1.82, abs=1e-6)
 
 
 def test_runner_profit_lock_escalones_buy_y_sell_no_retrocede(tmp_path):
-    """Escalones +1.20R->+0.50R, +1.80R->+1.00R y +2.60R->+1.70R en COMPRA y VENTA,
+    """Escalones +1.80R->+0.80R, +2.60R->+1.60R y +3.50R->+2.40R en COMPRA y VENTA,
     y el SL nunca retrocede si el precio vuelve a bajar."""
     s = Settings(agil=True)
     t0 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
@@ -464,11 +480,11 @@ def test_runner_profit_lock_escalones_buy_y_sell_no_retrocede(tmp_path):
     est_b = Estado(tmp_path / "state_b.json")
     est_b["agil_abiertas"] = {
         "801": {"simbolo": "GOLD", "entrada": 100.0, "sl_inicial": 90.0, "lado": 1,
-                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.05}
+                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.45}
     }
     pos_b = SimpleNamespace(
         ticket=801, symbol="GOLD", comment="mesa_agil", type=0,
-        price_open=100.0, sl=101.0, tp=145.0, price_current=118.5, volume=0.10, magic=s.magic,
+        price_open=100.0, sl=101.5, tp=145.0, price_current=118.5, volume=0.10, magic=s.magic,
     )
     movs_b = []
 
@@ -482,29 +498,33 @@ def test_runner_profit_lock_escalones_buy_y_sell_no_retrocede(tmp_path):
             return True
 
     mt_b = FakeMTB()
-    # +1.85R -> piso +1.00R (110.0)
+    # +1.85R -> piso +0.80R (108.0)
     gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=15))
-    assert movs_b == [pytest.approx(110.0)]
-    # +2.65R -> piso +1.70R (117.0)
+    assert movs_b == [pytest.approx(108.0)]
+    # +2.65R -> piso +1.60R (116.0)
     pos_b.price_current = 126.5
     gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=30))
-    assert movs_b[-1] == pytest.approx(117.0)
-    # Precio retrocede a 119.0 (+1.90R): max_r sigue en 2.65R y SL NO retrocede de 117.0
-    pos_b.price_current = 119.0
+    assert movs_b[-1] == pytest.approx(116.0)
+    # +3.55R -> piso +2.40R (124.0)
+    pos_b.price_current = 135.5
+    gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=40))
+    assert movs_b[-1] == pytest.approx(124.0)
+    # Precio retrocede a 126.0 (+2.60R): max_r sigue en 3.55R y SL NO retrocede de 124.0
+    pos_b.price_current = 126.0
     gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=45))
-    assert len(movs_b) == 2
-    assert pos_b.sl == pytest.approx(117.0)
-    assert est_b.d["agil_abiertas"]["801"]["max_r"] == pytest.approx(2.65)
+    assert len(movs_b) == 3
+    assert pos_b.sl == pytest.approx(124.0)
+    assert est_b.d["agil_abiertas"]["801"]["max_r"] == pytest.approx(3.55)
 
     # VENTA: entrada=200, dist_r=10
     est_s = Estado(tmp_path / "state_s.json")
     est_s["agil_abiertas"] = {
         "802": {"simbolo": "GOLD", "entrada": 200.0, "sl_inicial": 210.0, "lado": -1,
-                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.05}
+                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.45}
     }
     pos_s = SimpleNamespace(
         ticket=802, symbol="GOLD", comment="mesa_agil", type=1,
-        price_open=200.0, sl=199.0, tp=155.0, price_current=181.5, volume=0.10, magic=s.magic,
+        price_open=200.0, sl=198.5, tp=155.0, price_current=181.5, volume=0.10, magic=s.magic,
     )
     movs_s = []
 
@@ -518,18 +538,18 @@ def test_runner_profit_lock_escalones_buy_y_sell_no_retrocede(tmp_path):
             return True
 
     mt_s = FakeMTS()
-    # +1.85R -> piso +1.00R (190.0)
+    # +1.85R -> piso +0.80R (192.0)
     gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=15))
-    assert movs_s == [pytest.approx(190.0)]
-    # +2.65R -> piso +1.70R (183.0)
+    assert movs_s == [pytest.approx(192.0)]
+    # +2.65R -> piso +1.60R (184.0)
     pos_s.price_current = 173.5
     gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=30))
-    assert movs_s[-1] == pytest.approx(183.0)
+    assert movs_s[-1] == pytest.approx(184.0)
     # Rebote en contra a 181.0: SL no retrocede
     pos_s.price_current = 181.0
     gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=45))
     assert len(movs_s) == 2
-    assert pos_s.sl == pytest.approx(183.0)
+    assert pos_s.sl == pytest.approx(184.0)
 
 
 def test_runner_perdida_ema8_m15_aprieta_sl_y_respeta_precio_vivo(tmp_path):
@@ -582,3 +602,57 @@ def test_runner_perdida_ema8_m15_aprieta_sl_y_respeta_precio_vivo(tmp_path):
     gestionar_agil(s, FakeMT(), est, t0 + timedelta(minutes=30))
     assert len(movs) == 1
     assert movs[0] == pytest.approx(sl_ema8, abs=1e-6)
+
+
+def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango():
+    """Caso #656744439 (US100Cash GIRO_M15 SELL contra H1+H4 alcistas): bloqueado;
+    pero si H1+H4 NO estan alineados en contra (rango/transicion), GIRO_M15 sigue operando."""
+    h1_up = _velas_tendencia(80, inicio=27000.0, paso=10.0)
+    # Construir M15 que sube levemente y en la ultima vela quiebra EMA20 hacia abajo (GIRO_M15 SELL)
+    m15 = _velas_tendencia(80, inicio=27900.0, paso=0.5)
+    # Asegurar que no sea ruptura Donchian (prev_low mas abajo) ni pullback bajista
+    m15.iloc[-4, m15.columns.get_loc("low")] = float(m15["close"].iloc[-2]) - 40.0
+    from mesa.indicators import ema as calc_ema
+    ema20_prev = float(calc_ema(m15["close"], 20).iloc[-2])
+    m15.iloc[-2, m15.columns.get_loc("close")] = ema20_prev + 0.8
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20_prev + 0.5
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20_prev + 0.7
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20_prev - 2.0
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20_prev - 2.2
+    precio = float(m15["close"].iloc[-1])
+
+    # Contra H1=+1 y H4=+1 -> bloqueado por contratendencia fuerte
+    sig_blk, mot_blk = agil.evaluar(
+        m15, h1_up, precio, 1.0, "US100Cash", set(),
+        us100_bloqueo_horas_utc=(), tend_h1=1, tend_h4=1,
+    )
+    assert sig_blk is None and "contratendencia fuerte" in mot_blk and "GIRO_M15" in mot_blk, mot_blk
+
+    # Sin H4 en contra (tend_h4=0, rango/transicion) -> permitido
+    sig_ok, mot_ok = agil.evaluar(
+        m15, h1_up, precio, 1.0, "US100Cash", set(),
+        us100_bloqueo_horas_utc=(), tend_h1=0, tend_h4=0,
+    )
+    assert sig_ok is not None and sig_ok.lado == -1 and sig_ok.patron == "GIRO_M15", mot_ok
+
+
+def test_anti_salto_ejecucion_bloquea_656851263_y_permite_fills_normales():
+    """Caso #656851263 (ETHUSD COMPRA): senal 1566.56 vs Ask 1572.95 con dist_sl 12.50 -> 51% > 40% (bloqueado).
+    Fills normales <= 40% dist_sl se permiten sin bloquear."""
+    ok_blk, mot_blk = agil.verificar_anti_salto_ejecucion(
+        lado=1, precio_senal=1566.56, precio_ejec=1572.95, dist_sl=12.50
+    )
+    assert ok_blk is False
+    assert "anti-salto ejecucion" in mot_blk and "51%" in mot_blk
+
+    # Fill normal dentro de 40% (salto 3.44 / 12.50 = 27.5%) -> permitido
+    ok_norm, mot_norm = agil.verificar_anti_salto_ejecucion(
+        lado=1, precio_senal=1566.56, precio_ejec=1570.00, dist_sl=12.50
+    )
+    assert ok_norm is True and mot_norm == ""
+
+    # Frontera exacta 40% (salto 5.0 / 12.50 = 40%) -> permitido
+    ok_lim, _ = agil.verificar_anti_salto_ejecucion(
+        lado=-1, precio_senal=1566.56, precio_ejec=1561.56, dist_sl=12.50
+    )
+    assert ok_lim is True

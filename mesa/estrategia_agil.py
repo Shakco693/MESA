@@ -16,18 +16,21 @@ MAX_EXT_PREV_ATR = 2.60     # anti-agotamiento: no perseguir si la vela previa y
 MAX_RANGO_VELA_ATR = 2.20   # anti-climax: no perseguir velas senal con rango excesivo (>2.20 ATR M15)
 MAX_EXT_ACTUAL_ATR = 2.10   # anti-persecucion: no entrar si el precio actual ya esta >2.10 ATR M15 de EMA20 M15
 MAX_MECHA_CONTRA = 0.35     # calidad de cierre: mecha de rechazo en contra <= 35% del rango
-BE_R = 1.0                  # proteccion a break-even en +1.0R (alineado con toma parcial)
-BE_BUFFER_R = 0.10          # colchon positivo (+0.10R) al mover a BE para cubrir spread/deslizamiento
-PARCIAL_R = 1.0             # toma parcial en +1.0R del riesgo inicial
-PARCIAL_FRACCION = 0.45     # cerrar 45% del volumen en +1.0R y dejar 55% runner
+DERISK_R = 1.0              # en +1.0R reducir riesgo moviendo SL a -0.35R (recorta 65% sin ahogar pullback)
+DERISK_SL_R = -0.35         # nivel de SL en R al aplicar de-risk (-0.35R respecto a entrada)
+BE_R = 1.40                 # proteccion a break-even en +1.40R (alineado con toma parcial)
+BE_BUFFER_R = 0.15          # colchon positivo (+0.15R) al mover a BE para cubrir spread/deslizamiento
+PARCIAL_R = 1.40            # toma parcial en +1.40R del riesgo inicial
+PARCIAL_FRACCION = 0.40     # cerrar 40% del volumen en +1.40R y dejar 60% runner
 RUNNER_TP_R = 4.5           # expandir TP del runner a 4.5R al tomar parcial
+MAX_SALTO_EJECUCION_R = 0.40  # rechazo anti-salto si precio vivo se despega > 40% de dist_sl de la senal
 TRAIL_EMA_ATR = 0.30        # colchon ATR bajo/sobre EMA20 M15 para trailing estructural
 TRAIL_SWING_ATR = 0.15      # colchon ATR bajo/sobre swing de ultimas 3 velas M15 cerradas
 TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructural
 PROFIT_LOCK_ESCALONES = (
-    (1.20, 0.50),           # si max_r >= +1.20R -> piso minimo de SL en +0.50R
-    (1.80, 1.00),           # si max_r >= +1.80R -> piso minimo de SL en +1.00R
-    (2.60, 1.70),           # si max_r >= +2.60R -> piso minimo de SL en +1.70R
+    (1.80, 0.80),           # si max_r >= +1.80R -> piso minimo de SL en +0.80R
+    (2.60, 1.60),           # si max_r >= +2.60R -> piso minimo de SL en +1.60R
+    (3.50, 2.40),           # si max_r >= +3.50R -> piso minimo de SL en +2.40R
 )
 EMA8_PERIODO = 8            # EMA rapida M15 para detectar perdida de impulso tras parcial
 EMA8_BUFFER_ATR = 0.05      # colchon minimo en ATR M15 bajo/sobre la vela M15 cerrada al perder EMA8
@@ -132,6 +135,8 @@ def evaluar(
     us100_bloqueo_horas_utc: tuple[int, ...] | None = None,
     gold_ruptura_asia_horas_utc: tuple[int, ...] | None = None,
     tz_velas=None,
+    tend_h1: int | None = None,
+    tend_h4: int | None = None,
 ) -> tuple[SenalAgil | None, str]:
     if m15 is None or len(m15) < max(35, DONCHIAN_M15 + 15):
         return None, "pocas velas M15"
@@ -228,6 +233,13 @@ def evaluar(
     if patron == "RUPTURA_M15" and reg.regimen == REGIMEN_RANGO:
         return None, f"espera: ruptura pausada en regimen {REGIMEN_RANGO} (ADX={reg.adx_h1:.1f}, ATR_ratio={reg.atr_ratio:.2f})"
 
+    if patron == "GIRO_M15":
+        h1_contra = (tend_h1 == -lado) or (tend_clara and bias_h1 == -lado)
+        h4_contra = (tend_h4 == -lado)
+        if h1_contra and h4_contra:
+            dir_contra = "alcistas" if lado < 0 else "bajistas"
+            return None, f"contratendencia fuerte: GIRO_M15 bloqueado contra H1+H4 {dir_contra}"
+
     if sym == "GOLD" and patron == "RUPTURA_M15":
         horas_asia_gold = (
             GOLD_RUPTURA_ASIA_HORAS_UTC
@@ -280,6 +292,28 @@ def evaluar(
         calidad=calidad,
         h1_alineado=(bias_h1 == lado),
     ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
+
+
+def verificar_anti_salto_ejecucion(
+    lado: int,
+    precio_senal: float,
+    precio_ejec: float,
+    dist_sl: float,
+    max_salto_r: float = MAX_SALTO_EJECUCION_R,
+) -> tuple[bool, str]:
+    """Rechaza aperturas a mercado si el precio vivo (Ask/Bid) se despego mas de max_salto_r * dist_sl
+    respecto al precio de evaluacion de la senal (evita regalar media distancia de SL en el fill)."""
+    if max_salto_r <= 0 or dist_sl <= 0 or precio_senal <= 0 or precio_ejec <= 0:
+        return True, ""
+    salto = abs(float(precio_ejec) - float(precio_senal))
+    ratio = salto / float(dist_sl)
+    if ratio > float(max_salto_r):
+        dir_txt = "COMPRA" if lado > 0 else "VENTA"
+        return False, (
+            f"anti-salto ejecucion ({dir_txt}: senal {precio_senal:,.5g} vs vivo {precio_ejec:,.5g}, "
+            f"salto {salto:,.5g} = {ratio * 100:.0f}% dist_sl > {max_salto_r * 100:.0f}%)"
+        )
+    return True, ""
 
 
 def calcular_trailing_estructural(

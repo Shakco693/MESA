@@ -92,8 +92,15 @@ def test_gestionar_agil_mueve_be():
     class F:
         def posiciones_propias(self): return [pos]
         def modificar_sl(self, p, sl): mov.append((p.ticket, sl))
+    # En +1.10R (< +1.40R): aplica de-risk a -0.35R (98.25) en lugar de ahogar en BE pegado al spread
     gestionar_agil(Settings(agil=True), F())
-    assert mov == [(99, 100.5)]
+    assert mov == [(99, 98.25)]
+    # En +1.40R (107.0) con sl_inicial=95.0: mueve a BE protegido (+0.15R = 100.75)
+    mov.clear()
+    pos.sl = 95.0
+    pos.price_current = 107.0
+    gestionar_agil(Settings(agil=True), F())
+    assert mov == [(99, 100.75)]
 
 def test_ciclo_mesa_salta_mercado_cerrado(tmp_path, monkeypatch):
     s = Settings(simbolos=["BTCUSD", "GOLD", "ETHUSD", "US100Cash"], data_dir=tmp_path)

@@ -569,6 +569,22 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                     if ok and vol <= 0:
                         ok, motivo = False, "el lote mínimo excede el riesgo permitido"
+                    if ok and not simulacro and dep.get("familia") == agil.FAMILIA and hasattr(mt, "tick"):
+                        try:
+                            tk_vivo = mt.tick()
+                            px_vivo = float(tk_vivo.ask) if lado > 0 else float(tk_vivo.bid)
+                            ok_salto, mot_salto = agil.verificar_anti_salto_ejecucion(
+                                lado,
+                                float(dec.entrada),
+                                px_vivo,
+                                float(d_sl),
+                                max_salto_r=float(getattr(s, "agil_max_salto_ejecucion_r", agil.MAX_SALTO_EJECUCION_R)),
+                            )
+                            if not ok_salto:
+                                ok, motivo = False, mot_salto
+                                log.warning("AGIL %s: bloqueada por %s", sym, mot_salto)
+                        except Exception as e:
+                            log.debug("AGIL %s: sin tick para anti-salto: %s", sym, str(e)[:120])
                     if simulacro:
                         ok, motivo = False, "simulacro desde el panel (no opera)"
                     ejecucion = f"NO ejecutada ({motivo})"
@@ -621,6 +637,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "entrada": float(res["precio"]), "sl_inicial": float(res["sl"]),
                                         "tp_inicial": float(res["tp"]), "volumen_inicial": float(res.get("volumen", vol)),
                                         "lado": int(lado), "t": ahora.isoformat(), "parcial_tomado": False,
+                                        "derisk_aplicado": False,
                                     }
                                     est["agil_abiertas"] = ab
                                 tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
@@ -1122,6 +1139,8 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
             us100_bloqueo_horas_utc=getattr(s, "us100_bloqueo_horas_utc", agil.US100_BLOQUEO_HORAS_UTC),
             gold_ruptura_asia_horas_utc=getattr(s, "gold_ruptura_asia_horas_utc", agil.GOLD_RUPTURA_ASIA_HORAS_UTC),
             tz_velas=TZ_SERVER,
+            tend_h1=getattr(r, "tend_h1", None),
+            tend_h4=getattr(r, "tend_h4", None),
         )
     except Exception as e:
         fila["agil"] = f"error: {str(e)[:70]}"
@@ -1193,6 +1212,8 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
     2) Toma parcial en +AGIL_PARCIAL_R (o anticipada en pre-rollover miércoles GOLD BUY >= +0.60R), asegura SL >= BE y expande TP.
     3) Break-even con colchón (+BE_BUFFER_R = +0.10R) al alcanzar +BE_R (1.0R) o en pre-rollover miércoles GOLD BUY >= +0.60R.
     4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner, estrictamente a favor."""
+    derisk_r = float(getattr(s, "agil_derisk_r", agil.DERISK_R))
+    derisk_sl_r = float(getattr(s, "agil_derisk_sl_r", agil.DERISK_SL_R))
     be_r = float(getattr(s, "agil_be_r", agil.BE_R))
     be_buffer_r = float(getattr(s, "agil_be_buffer_r", agil.BE_BUFFER_R))
     parcial_r = float(getattr(s, "agil_parcial_r", agil.PARCIAL_R))
@@ -1233,6 +1254,7 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
         meta.setdefault("simbolo", x.symbol)
         meta.setdefault("entrada", float(x.price_open))
         meta.setdefault("parcial_tomado", False)
+        meta.setdefault("derisk_aplicado", False)
         if tk not in abiertas or abiertas[tk] != meta:
             abiertas[tk] = meta
             estado_modificado = True
@@ -1252,6 +1274,7 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
         be_sl = float(x.price_open) + lado * be_buffer_r * dist_r
         ya_en_be = (sl_actual >= be_sl - 1e-9) if lado > 0 else (sl_actual > 0 and sl_actual <= be_sl + 1e-9)
         parcial_tomado = bool(meta.get("parcial_tomado", False))
+        derisk_aplicado = bool(meta.get("derisk_aplicado", False))
 
         # 1) Time-stop por estancamiento (solo sin parcial y sin progreso suficiente)
         if timestop_velas > 0 and not parcial_tomado and r_actual < timestop_min_r and r_actual < be_r:
@@ -1337,6 +1360,29 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                     log.info("AGIL: #%s %s a break-even protegido (+%.2g R -> SL %.5g)", x.ticket, x.symbol, be_r, be_sl)
             except Exception as e:
                 log.warning("AGIL: no pude mover stop #%s: %s", x.ticket, str(e)[:120])
+
+        # 3b) De-risk en +1.0R (antes del parcial/BE en +1.40R): mueve SL a -0.35R para recortar 65% del riesgo
+        #     sin estrangular el pullback M15 con un BE pegado al spread.
+        if (not parcial_tomado and not ya_en_be and not derisk_aplicado
+                and derisk_r > 0 and r_actual >= derisk_r):
+            derisk_sl = float(x.price_open) + lado * derisk_sl_r * dist_r
+            mejora_derisk = ((sl_actual <= 0 or derisk_sl > sl_actual + 1e-9) if lado > 0
+                             else (sl_actual <= 0 or derisk_sl < sl_actual - 1e-9))
+            if mejora_derisk:
+                try:
+                    mt.modificar_sl(x, derisk_sl)
+                    sl_actual = derisk_sl
+                    meta["derisk_aplicado"] = True
+                    abiertas[tk] = meta
+                    estado_modificado = True
+                    log.info("AGIL: #%s %s de-risk (+%.2f R >= +%.2g R -> SL %.5g [%.2g R])",
+                             x.ticket, x.symbol, r_actual, derisk_r, derisk_sl, derisk_sl_r)
+                except Exception as e:
+                    log.warning("AGIL: no pude aplicar de-risk #%s: %s", x.ticket, str(e)[:120])
+            else:
+                meta["derisk_aplicado"] = True
+                abiertas[tk] = meta
+                estado_modificado = True
 
         # 4) Gestion avanzada del runner: profit-lock progresivo + perdida EMA8 M15 + trailing estructural M15
         if parcial_tomado or pre_rollover_gold_buy or (parcial_r > 0 and r_actual >= parcial_r):
