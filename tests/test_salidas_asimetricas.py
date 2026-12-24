@@ -331,3 +331,88 @@ def test_config_carga_parametros_salidas_asimetricas(monkeypatch, tmp_path):
     assert s.agil_runner_tp_r == 5.0
     assert s.agil_timestop_velas == 6
     assert s.agil_timestop_min_r == 0.35
+
+
+def test_gestionar_agil_pre_rollover_miercoles_gold_buy_y_runner_sin_comentario(tmp_path):
+    s = Settings(agil=True)
+    est = Estado(tmp_path / "state.json")
+    t_ab = datetime(2026, 12, 23, 18, 0, tzinfo=timezone.utc)
+    t_wed = datetime(2026, 12, 23, 21, 52, tzinfo=timezone.utc)
+    est["agil_abiertas"] = {
+        "601": {"simbolo": "GOLD", "entrada": 3600.0, "sl_inicial": 3590.0, "tp_inicial": 3620.0,
+                "lado": 1, "t": t_ab.isoformat(), "parcial_tomado": False}
+    }
+    pos = SimpleNamespace(
+        ticket=601, symbol="GOLD", comment="mesa_agil", type=0,
+        price_open=3600.0, sl=3590.0, tp=3620.0, price_current=3606.5, volume=0.20, magic=s.magic,
+    )
+    parciales, sltps, movs = [], [], []
+    m15_up = _velas_tendencia(80, inicio=3566.0, paso=0.5)
+
+    class FakeMT:
+        symbol = "GOLD"
+        def posiciones_propias(self): return [pos]
+        def cerrar_parcial(self, p, vol):
+            parciales.append((p.ticket, round(vol, 4)))
+            return {"ticket": p.ticket, "volumen": 0.09, "restante": 0.11, "precio": p.price_current}
+        def modificar_sl_tp(self, p, sl=None, tp=None):
+            sltps.append((p.ticket, sl, tp))
+            return True
+        def modificar_sl(self, p, sl):
+            movs.append((p.ticket, sl))
+            return True
+        def velas(self, tf, n): return m15_up
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+
+    mt = FakeMT()
+    gestionar_agil(s, mt, est, t_wed)
+    assert parciales == [(601, 0.09)]
+    assert sltps == [(601, 3601.0, 3645.0)]
+    assert est.d["agil_abiertas"]["601"]["parcial_tomado"] is True
+    assert est.d["agil_abiertas"]["601"]["parcial_motivo"] == "pre_rollover_miercoles"
+
+    pos.comment = ""
+    pos.volume = 0.11
+    pos.sl = 3590.0
+    gestionar_agil(s, mt, est, datetime(2026, 12, 23, 21, 55, tzinfo=timezone.utc))
+    assert len(parciales) == 1
+    assert "601" in est.d["agil_abiertas"]
+    assert any(sl == 3601.0 for _, sl in movs)
+
+
+def test_gestionar_agil_pre_rollover_no_dispara_otros_dias_bajo_r_o_sell(tmp_path):
+    s = Settings(agil=True)
+    t_ab = datetime(2026, 12, 22, 18, 0, tzinfo=timezone.utc)
+    casos = [
+        (datetime(2026, 12, 22, 21, 52, tzinfo=timezone.utc), 1, 3590.0, 3606.5),
+        (datetime(2026, 12, 23, 21, 52, tzinfo=timezone.utc), 1, 3590.0, 3603.0),
+        (datetime(2026, 12, 23, 21, 52, tzinfo=timezone.utc), -1, 3610.0, 3592.0),
+        (datetime(2026, 12, 23, 21, 49, tzinfo=timezone.utc), 1, 3590.0, 3606.5),
+        (datetime(2026, 12, 23, 21, 59, tzinfo=timezone.utc), 1, 3590.0, 3606.5),
+    ]
+    for i, (t_eval, lado, sl_ini, px) in enumerate(casos, start=701):
+        est = Estado(tmp_path / f"state_{i}.json")
+        est["agil_abiertas"] = {
+            str(i): {"simbolo": "GOLD", "entrada": 3600.0, "sl_inicial": sl_ini,
+                     "lado": lado, "t": t_ab.isoformat(), "parcial_tomado": False}
+        }
+        pos = SimpleNamespace(
+            ticket=i, symbol="GOLD", comment="mesa_agil", type=(0 if lado > 0 else 1),
+            price_open=3600.0, sl=sl_ini, tp=(3620.0 if lado > 0 else 3580.0),
+            price_current=px, volume=0.20, magic=s.magic,
+        )
+        eventos = []
+        class FakeMT:
+            symbol = "GOLD"
+            def posiciones_propias(self): return [pos]
+            def cerrar_parcial(self, p, vol):
+                eventos.append(("parcial", p.ticket))
+                return {"ticket": p.ticket, "volumen": 0.09, "restante": 0.11, "precio": p.price_current}
+            def modificar_sl_tp(self, p, sl=None, tp=None):
+                eventos.append(("sltp", p.ticket, sl))
+                return True
+            def modificar_sl(self, p, sl):
+                eventos.append(("sl", p.ticket, sl))
+                return True
+        gestionar_agil(s, FakeMT(), est, t_eval)
+        assert eventos == [], f"Caso {i} no debia disparar pre-rollover: {eventos}"

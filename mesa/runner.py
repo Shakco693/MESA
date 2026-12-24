@@ -341,7 +341,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if dep.get("familia") == "F2":
                 e2 = f2.calcular(mt.velas("H1", f2.VELAS_H1), mt.dia_servidor())
                 if not simulacro:
-                    _gestionar_f2(s, mt, e2, sym, n)
+                    _gestionar_f2(s, mt, e2, sym, n, est=est, dep=dep)
                 prop = _propuesta_f2(e2, r, g, est, sym)
                 gatillo = "F2 régimen EMA50/200 D1"
                 # Si F2 no opera en este instrumento, su propuesta NO puede ocupar el sitio. El ciclo da
@@ -632,6 +632,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                 ent = dict(est.d.get("f2_entrada", {}))
                                 ent[sym] = str(e2.dia)
                                 est["f2_entrada"] = ent
+                                with est._lock:
+                                    ab_f2 = dict(est.d.get("f2_abiertas", {}))
+                                    ab_f2[str(res["ticket"])] = {"simbolo": sym, "t": ahora.isoformat()}
+                                    est["f2_abiertas"] = ab_f2
                             ejecucion = (f"ORDEN ABIERTA {sym} ticket {res['ticket']} @ {n(res['precio'])} "
                                          f"SL {n(res['sl'])} TP {n(res['tp'])}")
                         except MT5Error as e:
@@ -1175,11 +1179,19 @@ def _edad_posicion_min(meta: dict, pos, ahora: datetime | None) -> float | None:
     return (ref - t_ab).total_seconds() / 60.0
 
 
+def _en_ventana_pre_rollover_gold_miercoles(ref_utc: datetime) -> bool:
+    """Miércoles 21:50-21:58 UTC (15:50-15:58 UTC-6): ventana previa al triple swap de GOLD en XM."""
+    if ref_utc.weekday() != 2:
+        return False
+    mins = ref_utc.hour * 60 + ref_utc.minute
+    return agil.GOLD_PRE_ROLLOVER_MIERCOLES_INICIO_MIN <= mins <= agil.GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN
+
+
 def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None = None) -> None:
-    """Salidas asimétricas para posiciones AGIL (solo comentario mesa_agil y magic propio):
+    """Salidas asimétricas para posiciones AGIL (comentario mesa_agil o ticket registrado en agil_abiertas):
     1) Time-stop por estancamiento (>= AGIL_TIMESTOP_VELAS velas M15 con < AGIL_TIMESTOP_MIN_R sin parcial).
-    2) Toma parcial en +AGIL_PARCIAL_R (cierra AGIL_PARCIAL_FRACCION, asegura SL >= BE y expande TP a AGIL_RUNNER_TP_R).
-    3) Break-even con colchón (+BE_BUFFER_R = +0.10R) al alcanzar +BE_R (1.0R).
+    2) Toma parcial en +AGIL_PARCIAL_R (o anticipada en pre-rollover miércoles GOLD BUY >= +0.60R), asegura SL >= BE y expande TP.
+    3) Break-even con colchón (+BE_BUFFER_R = +0.10R) al alcanzar +BE_R (1.0R) o en pre-rollover miércoles GOLD BUY >= +0.60R.
     4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner, estrictamente a favor."""
     be_r = float(getattr(s, "agil_be_r", agil.BE_R))
     be_buffer_r = float(getattr(s, "agil_be_buffer_r", agil.BE_BUFFER_R))
@@ -1188,15 +1200,20 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
     runner_tp_r = float(getattr(s, "agil_runner_tp_r", agil.RUNNER_TP_R))
     timestop_velas = int(getattr(s, "agil_timestop_velas", agil.TIMESTOP_VELAS))
     timestop_min_r = float(getattr(s, "agil_timestop_min_r", agil.TIMESTOP_MIN_R))
+    pre_rollover_min_r = float(getattr(s, "agil_gold_pre_rollover_min_r", agil.GOLD_PRE_ROLLOVER_MIERCOLES_MIN_R))
 
-    posiciones = [x for x in mt.posiciones_propias()
-                  if str(getattr(x, "comment", "")).startswith("mesa_agil")]
+    ref_utc = (ahora.astimezone(timezone.utc) if (ahora is not None and ahora.tzinfo is not None)
+               else (ahora.replace(tzinfo=timezone.utc) if ahora is not None else datetime.now(timezone.utc)))
+    en_pre_rollover_mie = _en_ventana_pre_rollover_gold_miercoles(ref_utc)
+
     sym_actual = getattr(mt, "symbol", None)
     if est is not None:
         with est._lock:
             abiertas = dict(est.d.get("agil_abiertas", {}))
     else:
         abiertas = {}
+    posiciones = [x for x in mt.posiciones_propias()
+                  if str(getattr(x, "comment", "") or "").startswith("mesa_agil") or str(x.ticket) in abiertas]
     estado_modificado = False
     vivas_tks = {str(x.ticket) for x in posiciones}
     m15_cache = None
@@ -1245,20 +1262,32 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                 except Exception as e:
                     log.warning("AGIL: no pude cerrar #%s por time-stop: %s", x.ticket, str(e)[:120])
 
-        # 2) Toma parcial en +1.0R + asegurar BE + expandir TP del runner a 4.5R
+        sym_pos = str(getattr(x, "symbol", "") or "").upper()
+        pre_rollover_gold_buy = (
+            en_pre_rollover_mie and sym_pos in ("GOLD", "XAUUSD") and lado > 0 and r_actual >= pre_rollover_min_r
+        )
+
+        # 2) Toma parcial en +1.0R (o anticipada pre-rollover miércoles GOLD BUY >= +0.60R) + asegurar BE + expandir TP del runner
         vol_actual = float(getattr(x, "volume", 0.0) or 0.0)
-        if (parcial_r > 0 and parcial_frac > 0 and not parcial_tomado and r_actual >= parcial_r
+        dispara_parcial = (parcial_r > 0 and r_actual >= parcial_r) or pre_rollover_gold_buy
+        if (parcial_frac > 0 and not parcial_tomado and dispara_parcial
                 and vol_actual > 0 and hasattr(mt, "cerrar_parcial")):
             try:
                 res_p = mt.cerrar_parcial(x, vol_actual * parcial_frac)
                 if res_p:
                     meta["parcial_tomado"] = True
+                    if pre_rollover_gold_buy and (parcial_r <= 0 or r_actual < parcial_r):
+                        meta["parcial_motivo"] = "pre_rollover_miercoles"
                     if isinstance(res_p, dict) and "volumen" in res_p:
                         meta["parcial_vol"] = res_p["volumen"]
                     abiertas[tk] = meta
                     estado_modificado = True
-                    log.info("AGIL: #%s %s toma parcial (+%.2f R, cerrado %.4g)",
-                             x.ticket, x.symbol, r_actual, meta.get("parcial_vol", vol_actual * parcial_frac))
+                    if meta.get("parcial_motivo") == "pre_rollover_miercoles":
+                        log.info("AGIL: #%s %s pre-rollover miércoles (triple swap) -> parcial anticipado (+%.2f R, cerrado %.4g)",
+                                 x.ticket, x.symbol, r_actual, meta.get("parcial_vol", vol_actual * parcial_frac))
+                    else:
+                        log.info("AGIL: #%s %s toma parcial (+%.2f R, cerrado %.4g)",
+                                 x.ticket, x.symbol, r_actual, meta.get("parcial_vol", vol_actual * parcial_frac))
                     nuevo_sl = be_sl if not ya_en_be else None
                     nuevo_tp = (x.price_open + lado * runner_tp_r * dist_r) if runner_tp_r > 0 else None
                     if nuevo_tp is not None and tp_actual > 0:
@@ -1275,18 +1304,22 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
             except Exception as e:
                 log.warning("AGIL: fallo toma parcial #%s: %s", x.ticket, str(e)[:120])
 
-        # 3) Break-even con colchón (+0.10R) al alcanzar +1.0R
-        if not ya_en_be and r_actual >= be_r:
+        # 3) Break-even con colchón (+0.10R) al alcanzar +1.0R o en pre-rollover miércoles GOLD BUY >= +0.60R
+        if not ya_en_be and (r_actual >= be_r or pre_rollover_gold_buy):
             try:
                 mt.modificar_sl(x, be_sl)
                 sl_actual = be_sl
                 ya_en_be = True
-                log.info("AGIL: #%s %s a break-even protegido (+%.2g R -> SL %.5g)", x.ticket, x.symbol, be_r, be_sl)
+                if pre_rollover_gold_buy and r_actual < be_r:
+                    log.info("AGIL: #%s %s pre-rollover miércoles -> break-even protegido (+%.2f R -> SL %.5g)",
+                             x.ticket, x.symbol, r_actual, be_sl)
+                else:
+                    log.info("AGIL: #%s %s a break-even protegido (+%.2g R -> SL %.5g)", x.ticket, x.symbol, be_r, be_sl)
             except Exception as e:
                 log.warning("AGIL: no pude mover stop #%s: %s", x.ticket, str(e)[:120])
 
         # 4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner
-        if (parcial_tomado or (parcial_r > 0 and r_actual >= parcial_r)) and hasattr(mt, "velas"):
+        if (parcial_tomado or pre_rollover_gold_buy or (parcial_r > 0 and r_actual >= parcial_r)) and hasattr(mt, "velas"):
             if not m15_cargado:
                 m15_cargado = True
                 try:
@@ -1418,12 +1451,43 @@ def consenso_activo(s, sym: str | None = None) -> bool:
     return bool(opera(sym)) if (sym is not None and callable(opera)) else True
 
 
-def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
-    """Posiciones propias del instrumento: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier."""
+def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
+                  est: Estado | None = None, dep: dict | None = None) -> None:
+    """Posiciones propias de F2: cerrar si el régimen D1 giró; si no, subir/bajar el stop chandelier.
+
+    Blinda posiciones de AGIL/PA/DON/DIA/LH tanto por prefijo de comentario como por ticket registrado
+    en est (XM borra o reescribe comment tras un cierre parcial), y evita que F2 cierre posiciones
+    cuando F2 está en SOLO_ANALIZA / fuera de F2_OPERA salvo tickets explícitos de F2."""
     import pandas as pd
+    tickets_ajenos_f2: set[str] = set()
+    tickets_f2: set[str] = set()
+    if est is not None:
+        lock = getattr(est, "_lock", None)
+        if lock is not None:
+            with lock:
+                d_snap = dict(est.d)
+        else:
+            d_snap = dict(getattr(est, "d", {}) or {})
+        for clave in ("agil_abiertas", "pa_abiertas", "don_abiertas", "dia_abiertas", "lh_abiertas"):
+            reg = d_snap.get(clave)
+            if isinstance(reg, dict):
+                tickets_ajenos_f2.update(str(k) for k in reg.keys())
+        reg_f2 = d_snap.get("f2_abiertas")
+        if isinstance(reg_f2, dict):
+            tickets_f2.update(str(k) for k in reg_f2.keys())
+
+    f2_opera = True if dep is None else (str(dep.get("estado", "")) in F2_OPERA)
+
     for p in mt.posiciones_propias():
-        if str(getattr(p, "comment", "")).startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil")):
-            continue                       # consenso, PA y DON tienen su propia gestión
+        tk = str(getattr(p, "ticket", ""))
+        com = str(getattr(p, "comment", "") or "")
+        if com.startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil")):
+            continue                       # consenso, PA, DON, LH, DIA y AGIL tienen su propia gestión
+        if tk in tickets_ajenos_f2:
+            continue                       # blindaje por ticket si el broker borró/alteró comment tras parcial
+        es_ticket_f2 = (tk in tickets_f2) or com.startswith("mesa_f2")
+        if not f2_opera and not es_ticket_f2:
+            continue                       # F2 en SOLO_ANALIZA no cierra ni gestiona posiciones que no sean suyas
         lado = 1 if p.type == mt.mt5.POSITION_TYPE_BUY else -1
         acc = f2.gestion(e2, lado, p.price_open, pd.Timestamp(p.time, unit="s"))
         if acc["accion"] == "cerrar":

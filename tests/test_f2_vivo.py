@@ -96,3 +96,51 @@ def test_senal_caduca_tras_23_velas_h1(tmp_path):
     assert f2.MAX_RETRASO_H1 == 23
     assert f2.EstadoF2(e3.dia, 1, 1, 0, 0, 0, 1, e3.d1, 23).vigente          # 23 velas tarde: aún vale
     assert not f2.EstadoF2(e3.dia, 1, 1, 0, 0, 0, 1, e3.d1, 24).vigente
+
+
+def test_gestionar_f2_no_cierra_runner_agil_sin_comentario_tras_parcial(tmp_path):
+    est = Estado(tmp_path / "s.json")
+    est["agil_abiertas"] = {
+        "656202109": {"simbolo": "GOLD", "entrada": 3613.64, "sl_inicial": 3604.14, "lado": 1, "parcial_tomado": True},
+        "656202110": {"simbolo": "GOLD", "entrada": 3614.00, "sl_inicial": 3604.50, "lado": 1, "parcial_tomado": True},
+    }
+    est["f2_abiertas"] = {
+        "999001": {"simbolo": "GOLD", "t": "2026-12-23T12:00:00+00:00"},
+    }
+    d1 = pd.DataFrame({"high": [3630.0, 3625.0], "low": [3600.0, 3595.0], "close": [3610.0, 3605.0]},
+                      index=pd.to_datetime(["2026-12-22", "2026-12-23"]))
+    e_bajista = f2.EstadoF2(d1.index[-1], -1, -1, 3605.0, 0, 0, 15.0, d1)
+
+    p_agil_vacio = SimpleNamespace(
+        ticket=656202109, symbol="GOLD", comment="", type=0,
+        price_open=3613.64, time=int(pd.Timestamp("2026-12-23 20:15").timestamp()), sl=3614.59, tp=3656.0,
+    )
+    p_agil_from = SimpleNamespace(
+        ticket=656202110, symbol="GOLD", comment="from #656202110", type=0,
+        price_open=3614.00, time=int(pd.Timestamp("2026-12-23 20:15").timestamp()), sl=3614.95, tp=3656.0,
+    )
+    p_desconocida = SimpleNamespace(
+        ticket=777001, symbol="GOLD", comment="mesa_btc", type=0,
+        price_open=3610.00, time=int(pd.Timestamp("2026-12-23 18:00").timestamp()), sl=3590.00, tp=3660.0,
+    )
+    p_f2_propia = SimpleNamespace(
+        ticket=999001, symbol="GOLD", comment="mesa_btc", type=0,
+        price_open=3610.00, time=int(pd.Timestamp("2026-12-23 18:00").timestamp()), sl=3590.00, tp=3660.0,
+    )
+
+    cerradas = []
+    mt = SimpleNamespace(
+        mt5=SimpleNamespace(POSITION_TYPE_BUY=0),
+        posiciones_propias=lambda: [p_agil_vacio, p_agil_from, p_desconocida, p_f2_propia],
+        info=lambda: SimpleNamespace(trade_tick_size=0.01),
+        modificar_sl=lambda p, sl: True,
+        cerrar=lambda p: (cerradas.append(p.ticket), {"precio": 3624.54})[1],
+    )
+
+    runner._gestionar_f2(None, mt, e_bajista, "GOLD", str, est=est, dep={"familia": "F2", "estado": "SOLO_ANALIZA"})
+    assert cerradas == [999001]
+
+    cerradas.clear()
+    runner._gestionar_f2(None, mt, e_bajista, "GOLD", str, est=est, dep={"familia": "F2", "estado": "ACTIVA"})
+    assert 656202109 not in cerradas and 656202110 not in cerradas
+    assert set(cerradas) == {777001, 999001}

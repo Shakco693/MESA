@@ -30,6 +30,9 @@ GOLD_ROLLOVER_HORAS_UTC = (21, 22)  # 21:00-22:59 UTC (15:00-16:59 UTC-6): cierr
 GOLD_MAX_SPREAD_ATR_M15 = 0.30      # no abrir GOLD si el spread consume > 30% del ATR M15 (sesion muerta o pico de spread)
 GOLD_RUPTURA_ASIA_HORAS_UTC = (0, 1, 2, 3, 4, 5, 6)  # 00:00-06:59 UTC (18:00-00:59 UTC-6): sesion asiatica iliquida para rupturas M15 en GOLD
 US100_BLOQUEO_HORAS_UTC = (3, 4, 5, 6, 7)  # 03:00-07:59 UTC (21:00-01:59 UTC-6): sesion asiatica iliquida para US100Cash
+GOLD_PRE_ROLLOVER_MIERCOLES_MIN_R = 0.60  # miercoles 21:50-21:58 UTC (15:50-15:58 UTC-6): proteger BUY GOLD antes de triple swap
+GOLD_PRE_ROLLOVER_MIERCOLES_INICIO_MIN = 21 * 60 + 50
+GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN = 21 * 60 + 58
 
 REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
 REGIMEN_TRANSICION = "TRANSICION"
