@@ -1243,6 +1243,12 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
             continue
 
         r_actual = (x.price_current - x.price_open) * lado / dist_r
+        prev_max_r = float(meta.get("max_r", 0.0) or 0.0)
+        max_r = max(prev_max_r, float(r_actual))
+        if "max_r" not in meta or max_r > prev_max_r + 1e-12:
+            meta["max_r"] = round(max_r, 6)
+            abiertas[tk] = meta
+            estado_modificado = True
         be_sl = float(x.price_open) + lado * be_buffer_r * dist_r
         ya_en_be = (sl_actual >= be_sl - 1e-9) if lado > 0 else (sl_actual > 0 and sl_actual <= be_sl + 1e-9)
         parcial_tomado = bool(meta.get("parcial_tomado", False))
@@ -1278,8 +1284,14 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                     meta["parcial_tomado"] = True
                     if pre_rollover_gold_buy and (parcial_r <= 0 or r_actual < parcial_r):
                         meta["parcial_motivo"] = "pre_rollover_miercoles"
-                    if isinstance(res_p, dict) and "volumen" in res_p:
-                        meta["parcial_vol"] = res_p["volumen"]
+                    if isinstance(res_p, dict):
+                        if "volumen" in res_p:
+                            meta["parcial_vol"] = res_p["volumen"]
+                        if res_p.get("precio") is not None:
+                            r_parcial = (float(res_p["precio"]) - float(x.price_open)) * lado / dist_r
+                            if r_parcial > max_r:
+                                max_r = float(r_parcial)
+                                meta["max_r"] = round(max_r, 6)
                     abiertas[tk] = meta
                     estado_modificado = True
                     if meta.get("parcial_motivo") == "pre_rollover_miercoles":
@@ -1288,7 +1300,15 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                     else:
                         log.info("AGIL: #%s %s toma parcial (+%.2f R, cerrado %.4g)",
                                  x.ticket, x.symbol, r_actual, meta.get("parcial_vol", vol_actual * parcial_frac))
-                    nuevo_sl = be_sl if not ya_en_be else None
+                    info_p = mt.info() if hasattr(mt, "info") else None
+                    point_p = float(getattr(info_p, "point", 0.0) or 0.0)
+                    stops_p = float(getattr(info_p, "trade_stops_level", 0) or 0.0)
+                    dist_min_p = max(stops_p * point_p, point_p * 10, 1e-6)
+                    sl_base_p = sl_actual if ya_en_be else be_sl
+                    lock_sl_p = agil.calcular_profit_lock_sl(
+                        lado, float(x.price_open), dist_r, max_r, sl_base_p, float(x.price_current), dist_min=dist_min_p
+                    )
+                    nuevo_sl = lock_sl_p if lock_sl_p is not None else (be_sl if not ya_en_be else None)
                     nuevo_tp = (x.price_open + lado * runner_tp_r * dist_r) if runner_tp_r > 0 else None
                     if nuevo_tp is not None and tp_actual > 0:
                         if (lado > 0 and nuevo_tp <= tp_actual) or (lado < 0 and nuevo_tp >= tp_actual):
@@ -1318,30 +1338,37 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
             except Exception as e:
                 log.warning("AGIL: no pude mover stop #%s: %s", x.ticket, str(e)[:120])
 
-        # 4) Trailing estructural M15 (EMA20 + swing 3 velas) en el runner
-        if (parcial_tomado or pre_rollover_gold_buy or (parcial_r > 0 and r_actual >= parcial_r)) and hasattr(mt, "velas"):
-            if not m15_cargado:
+        # 4) Gestion avanzada del runner: profit-lock progresivo + perdida EMA8 M15 + trailing estructural M15
+        if parcial_tomado or pre_rollover_gold_buy or (parcial_r > 0 and r_actual >= parcial_r):
+            if hasattr(mt, "velas") and not m15_cargado:
                 m15_cargado = True
                 try:
                     m15_cache = mt.velas("M15", agil.VELAS_M15)
                 except Exception as e:
                     log.warning("AGIL: sin velas M15 para trailing %s: %s", x.symbol, str(e)[:120])
                     m15_cache = None
-            if m15_cache is not None:
-                info = mt.info() if hasattr(mt, "info") else None
-                point = float(getattr(info, "point", 0.0) or 0.0)
-                stops_lvl = float(getattr(info, "trade_stops_level", 0) or 0.0)
-                dist_min = max(stops_lvl * point, point * 10, 1e-6)
+            info = mt.info() if hasattr(mt, "info") else None
+            point = float(getattr(info, "point", 0.0) or 0.0)
+            stops_lvl = float(getattr(info, "trade_stops_level", 0) or 0.0)
+            dist_min = max(stops_lvl * point, point * 10, 1e-6)
+            if parcial_tomado:
+                cand_sl, fuente_sl = agil.calcular_sl_runner(
+                    m15_cache, lado, float(x.price_open), dist_r, max_r, sl_actual, float(x.price_current), dist_min=dist_min
+                )
+            elif m15_cache is not None:
                 cand_sl = agil.calcular_trailing_estructural(
                     m15_cache, lado, float(x.price_open), sl_actual, float(x.price_current), dist_min=dist_min
                 )
-                if cand_sl is not None:
-                    try:
-                        if mt.modificar_sl(x, cand_sl):
-                            log.info("AGIL: #%s %s trailing estructural SL %.5g -> %.5g",
-                                     x.ticket, x.symbol, sl_actual, cand_sl)
-                    except Exception as e:
-                        log.warning("AGIL: no pude aplicar trailing #%s: %s", x.ticket, str(e)[:120])
+                fuente_sl = "trailing_estructural" if cand_sl is not None else None
+            else:
+                cand_sl, fuente_sl = None, None
+            if cand_sl is not None:
+                try:
+                    if mt.modificar_sl(x, cand_sl):
+                        log.info("AGIL: #%s %s runner [%s] (max_r=%.2fR) SL %.5g -> %.5g",
+                                 x.ticket, x.symbol, fuente_sl, max_r, sl_actual, cand_sl)
+                except Exception as e:
+                    log.warning("AGIL: no pude aplicar ajuste runner #%s: %s", x.ticket, str(e)[:120])
 
     # Limpieza de tickets cerrados SOLO para el símbolo de este ciclo (seguro en paralelo)
     if est is not None:

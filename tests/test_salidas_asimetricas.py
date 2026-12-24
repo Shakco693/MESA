@@ -416,3 +416,169 @@ def test_gestionar_agil_pre_rollover_no_dispara_otros_dias_bajo_r_o_sell(tmp_pat
                 return True
         gestionar_agil(s, FakeMT(), est, t_eval)
         assert eventos == [], f"Caso {i} no debia disparar pre-rollover: {eventos}"
+
+def test_runner_profit_lock_caso_656437496_ethusd_sube_a_050r(tmp_path):
+    """Caso real #656437496 (ETHUSD COMPRA): tras parcial a +1.20R y retroceso,
+    el runner sube SL a +0.50R automaticamente (no se queda pegado en +0.10R)."""
+    s = Settings(agil=True)
+    est = Estado(tmp_path / "state.json")
+    t0 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
+    entrada, sl_ini = 1535.62, 1523.12  # dist_r = 12.50
+    est["agil_abiertas"] = {
+        "656437496": {
+            "simbolo": "ETHUSD", "entrada": entrada, "sl_inicial": sl_ini,
+            "tp_inicial": 1560.62, "lado": 1, "t": t0.isoformat(),
+            "parcial_tomado": True, "max_r": 1.20,
+        }
+    }
+    # Comentario borrado por XM tras parcial; SL aun en +0.10R (1536.87), precio retrocede a 1545.00 (+0.75R)
+    pos = SimpleNamespace(
+        ticket=656437496, symbol="ETHUSD", comment="", type=0,
+        price_open=entrada, sl=1536.87, tp=1591.87, price_current=1545.00, volume=5.47, magic=s.magic,
+    )
+    movs = []
+
+    class FakeMT:
+        symbol = "ETHUSD"
+        def posiciones_propias(self): return [pos]
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+        def modificar_sl(self, p, sl):
+            movs.append(sl)
+            p.sl = sl
+            return True
+
+    gestionar_agil(s, FakeMT(), est, t0 + timedelta(minutes=25))
+    esperado_050r = entrada + 0.50 * (entrada - sl_ini)  # 1541.87
+    assert len(movs) == 1
+    assert movs[0] == pytest.approx(esperado_050r, abs=1e-6)
+    assert est.d["agil_abiertas"]["656437496"]["max_r"] == pytest.approx(1.20, abs=1e-6)
+
+
+def test_runner_profit_lock_escalones_buy_y_sell_no_retrocede(tmp_path):
+    """Escalones +1.20R->+0.50R, +1.80R->+1.00R y +2.60R->+1.70R en COMPRA y VENTA,
+    y el SL nunca retrocede si el precio vuelve a bajar."""
+    s = Settings(agil=True)
+    t0 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
+
+    # COMPRA: entrada=100, dist_r=10
+    est_b = Estado(tmp_path / "state_b.json")
+    est_b["agil_abiertas"] = {
+        "801": {"simbolo": "GOLD", "entrada": 100.0, "sl_inicial": 90.0, "lado": 1,
+                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.05}
+    }
+    pos_b = SimpleNamespace(
+        ticket=801, symbol="GOLD", comment="mesa_agil", type=0,
+        price_open=100.0, sl=101.0, tp=145.0, price_current=118.5, volume=0.10, magic=s.magic,
+    )
+    movs_b = []
+
+    class FakeMTB:
+        symbol = "GOLD"
+        def posiciones_propias(self): return [pos_b]
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+        def modificar_sl(self, p, sl):
+            movs_b.append(sl)
+            p.sl = sl
+            return True
+
+    mt_b = FakeMTB()
+    # +1.85R -> piso +1.00R (110.0)
+    gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=15))
+    assert movs_b == [pytest.approx(110.0)]
+    # +2.65R -> piso +1.70R (117.0)
+    pos_b.price_current = 126.5
+    gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=30))
+    assert movs_b[-1] == pytest.approx(117.0)
+    # Precio retrocede a 119.0 (+1.90R): max_r sigue en 2.65R y SL NO retrocede de 117.0
+    pos_b.price_current = 119.0
+    gestionar_agil(s, mt_b, est_b, t0 + timedelta(minutes=45))
+    assert len(movs_b) == 2
+    assert pos_b.sl == pytest.approx(117.0)
+    assert est_b.d["agil_abiertas"]["801"]["max_r"] == pytest.approx(2.65)
+
+    # VENTA: entrada=200, dist_r=10
+    est_s = Estado(tmp_path / "state_s.json")
+    est_s["agil_abiertas"] = {
+        "802": {"simbolo": "GOLD", "entrada": 200.0, "sl_inicial": 210.0, "lado": -1,
+                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.05}
+    }
+    pos_s = SimpleNamespace(
+        ticket=802, symbol="GOLD", comment="mesa_agil", type=1,
+        price_open=200.0, sl=199.0, tp=155.0, price_current=181.5, volume=0.10, magic=s.magic,
+    )
+    movs_s = []
+
+    class FakeMTS:
+        symbol = "GOLD"
+        def posiciones_propias(self): return [pos_s]
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+        def modificar_sl(self, p, sl):
+            movs_s.append(sl)
+            p.sl = sl
+            return True
+
+    mt_s = FakeMTS()
+    # +1.85R -> piso +1.00R (190.0)
+    gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=15))
+    assert movs_s == [pytest.approx(190.0)]
+    # +2.65R -> piso +1.70R (183.0)
+    pos_s.price_current = 173.5
+    gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=30))
+    assert movs_s[-1] == pytest.approx(183.0)
+    # Rebote en contra a 181.0: SL no retrocede
+    pos_s.price_current = 181.0
+    gestionar_agil(s, mt_s, est_s, t0 + timedelta(minutes=45))
+    assert len(movs_s) == 2
+    assert pos_s.sl == pytest.approx(183.0)
+
+
+def test_runner_perdida_ema8_m15_aprieta_sl_y_respeta_precio_vivo(tmp_path):
+    """Tras el parcial, si la ultima vela M15 cerrada pierde EMA8 M15 en contra,
+    aprieta el SL al low (COMPRA) / high (VENTA) de esa vela respetando el precio vivo."""
+    # Tendencia alcista hasta ~139.5, luego ultima vela cerrada cae por debajo de EMA8 M15
+    m15 = _velas_tendencia(80, inicio=100.0, paso=0.5)
+    m15.iloc[-1, m15.columns.get_loc("open")] = 139.2
+    m15.iloc[-1, m15.columns.get_loc("high")] = 139.5
+    m15.iloc[-1, m15.columns.get_loc("low")] = 135.8
+    m15.iloc[-1, m15.columns.get_loc("close")] = 136.0  # claramente < EMA8 (~137.8)
+
+    # Precio vivo aun arriba del low (136.4): debe apretar a low - 0.05*ATR
+    sl_ema8 = agil.calcular_ajuste_ema8_m15(
+        m15, lado=1, entrada=120.0, sl_actual=121.0, precio_actual=136.4, dist_min=0.10
+    )
+    assert sl_ema8 is not None
+    assert 135.5 < sl_ema8 < 135.85
+
+    # Si precio vivo ya rompio por debajo del low (135.2), clampa al maximo seguro (135.2 - 0.10 = 135.1)
+    sl_clamp = agil.calcular_ajuste_ema8_m15(
+        m15, lado=1, entrada=120.0, sl_actual=121.0, precio_actual=135.2, dist_min=0.10
+    )
+    assert sl_clamp == pytest.approx(135.1, abs=1e-6)
+
+    # Integracion en gestionar_agil: runner con parcial_tomado=True usa perdida_ema8_m15 si es mas protector
+    s = Settings(agil=True)
+    est = Estado(tmp_path / "state_ema8.json")
+    t0 = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
+    est["agil_abiertas"] = {
+        "901": {"simbolo": "ETHUSD", "entrada": 120.0, "sl_inicial": 100.0, "lado": 1,
+                "t": t0.isoformat(), "parcial_tomado": True, "max_r": 1.05}
+    }
+    pos = SimpleNamespace(
+        ticket=901, symbol="ETHUSD", comment="", type=0,
+        price_open=120.0, sl=122.0, tp=210.0, price_current=136.4, volume=1.0, magic=s.magic,
+    )
+    movs = []
+
+    class FakeMT:
+        symbol = "ETHUSD"
+        def posiciones_propias(self): return [pos]
+        def velas(self, tf, n): return m15
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+        def modificar_sl(self, p, sl):
+            movs.append(sl)
+            p.sl = sl
+            return True
+
+    gestionar_agil(s, FakeMT(), est, t0 + timedelta(minutes=30))
+    assert len(movs) == 1
+    assert movs[0] == pytest.approx(sl_ema8, abs=1e-6)

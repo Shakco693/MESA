@@ -24,6 +24,13 @@ RUNNER_TP_R = 4.5           # expandir TP del runner a 4.5R al tomar parcial
 TRAIL_EMA_ATR = 0.30        # colchon ATR bajo/sobre EMA20 M15 para trailing estructural
 TRAIL_SWING_ATR = 0.15      # colchon ATR bajo/sobre swing de ultimas 3 velas M15 cerradas
 TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructural
+PROFIT_LOCK_ESCALONES = (
+    (1.20, 0.50),           # si max_r >= +1.20R -> piso minimo de SL en +0.50R
+    (1.80, 1.00),           # si max_r >= +1.80R -> piso minimo de SL en +1.00R
+    (2.60, 1.70),           # si max_r >= +2.60R -> piso minimo de SL en +1.70R
+)
+EMA8_PERIODO = 8            # EMA rapida M15 para detectar perdida de impulso tras parcial
+EMA8_BUFFER_ATR = 0.05      # colchon minimo en ATR M15 bajo/sobre la vela M15 cerrada al perder EMA8
 TIMESTOP_VELAS = 8          # 8 velas M15 (2 h) sin despegar -> cierre por estancamiento
 TIMESTOP_MIN_R = 0.40       # progreso minimo esperado en R para no cortar por tiempo
 GOLD_ROLLOVER_HORAS_UTC = (21, 22)  # 21:00-22:59 UTC (15:00-16:59 UTC-6): cierre diario y reapertura iliquida de oro en XM
@@ -312,3 +319,121 @@ def calcular_trailing_estructural(
     if cand <= precio_actual + dist:
         return None
     return float(cand)
+
+def calcular_profit_lock_sl(
+    lado: int,
+    entrada: float,
+    dist_r: float,
+    max_r: float,
+    sl_actual: float,
+    precio_actual: float,
+    dist_min: float = 0.0,
+    escalones: tuple[tuple[float, float], ...] = PROFIT_LOCK_ESCALONES,
+) -> float | None:
+    """Calcula el piso minimo de SL por profit-lock progresivo segun el MFE (max_r) del runner.
+    Solo devuelve un valor si mejora estrictamente el SL actual y queda del lado seguro del precio."""
+    if lado not in (1, -1) or dist_r <= 0:
+        return None
+    piso_r = None
+    for umbral_r, nivel_r in escalones:
+        if max_r >= umbral_r:
+            piso_r = nivel_r
+    if piso_r is None:
+        return None
+    cand = float(entrada) + lado * float(piso_r) * float(dist_r)
+    dist = max(float(dist_min or 0.0), 0.0)
+    if lado > 0:
+        if cand >= precio_actual - dist:
+            if dist <= 0:
+                return None
+            cand = precio_actual - dist
+        if cand < entrada:
+            return None
+        if sl_actual > 0 and cand <= sl_actual:
+            return None
+        return float(cand)
+    if cand <= precio_actual + dist:
+        if dist <= 0:
+            return None
+        cand = precio_actual + dist
+    if cand > entrada:
+        return None
+    if sl_actual > 0 and cand >= sl_actual:
+        return None
+    return float(cand)
+
+
+def calcular_ajuste_ema8_m15(
+    m15: pd.DataFrame | None,
+    lado: int,
+    entrada: float,
+    sl_actual: float,
+    precio_actual: float,
+    dist_min: float = 0.0,
+    buffer_atr: float = EMA8_BUFFER_ATR,
+) -> float | None:
+    """Si la ultima vela M15 cerrada pierde EMA8 M15 en contra del runner, aprieta el SL
+    al low (COMPRA) o high (VENTA) de esa vela con un pequeno colchon ATR."""
+    if m15 is None or len(m15) < max(20, EMA8_PERIODO + 14) or lado not in (1, -1):
+        return None
+    ema8_m15 = float(calc_ema(m15["close"], EMA8_PERIODO).iloc[-1])
+    atr_m15 = float(calc_atr(m15, 14).iloc[-1])
+    if pd.isna(ema8_m15) or pd.isna(atr_m15) or atr_m15 <= 0:
+        return None
+    ultima = m15.iloc[-1]
+    cierre = float(ultima["close"])
+    buf = max(float(buffer_atr), 0.0) * atr_m15
+    dist = max(float(dist_min or 0.0), 0.0)
+    if lado > 0:
+        if cierre >= ema8_m15:
+            return None
+        cand = float(ultima["low"]) - buf
+        if cand >= precio_actual - dist:
+            if dist <= 0:
+                return None
+            cand = precio_actual - dist
+        if cand < entrada:
+            return None
+        if sl_actual > 0 and cand <= sl_actual:
+            return None
+        return float(cand)
+    if cierre <= ema8_m15:
+        return None
+    cand = float(ultima["high"]) + buf
+    if cand <= precio_actual + dist:
+        if dist <= 0:
+            return None
+        cand = precio_actual + dist
+    if cand > entrada:
+        return None
+    if sl_actual > 0 and cand >= sl_actual:
+        return None
+    return float(cand)
+
+
+def calcular_sl_runner(
+    m15: pd.DataFrame | None,
+    lado: int,
+    entrada: float,
+    dist_r: float,
+    max_r: float,
+    sl_actual: float,
+    precio_actual: float,
+    dist_min: float = 0.0,
+) -> tuple[float | None, str | None]:
+    """Combina trailing estructural M15, profit-lock progresivo y perdida de EMA8 M15,
+    devolviendo el SL mas protector que mejore estrictamente el SL actual."""
+    cands: list[tuple[float, str]] = []
+    sl_trail = calcular_trailing_estructural(m15, lado, entrada, sl_actual, precio_actual, dist_min=dist_min)
+    if sl_trail is not None:
+        cands.append((sl_trail, "trailing_estructural"))
+    sl_lock = calcular_profit_lock_sl(lado, entrada, dist_r, max_r, sl_actual, precio_actual, dist_min=dist_min)
+    if sl_lock is not None:
+        cands.append((sl_lock, "profit_lock"))
+    sl_ema8 = calcular_ajuste_ema8_m15(m15, lado, entrada, sl_actual, precio_actual, dist_min=dist_min)
+    if sl_ema8 is not None:
+        cands.append((sl_ema8, "perdida_ema8_m15"))
+    if not cands:
+        return None, None
+    best = max(cands, key=lambda c: c[0]) if lado > 0 else min(cands, key=lambda c: c[0])
+    return best[0], best[1]
