@@ -364,3 +364,68 @@ def test_agil_gold_spread_atr_alto_bloqueado():
     # Spread exagerado (> 30% del ATR M15) bloquea GOLD
     sig, mot = agil.evaluar(m15, h1, c, 0.25, "GOLD", set())
     assert sig is None and "spread/ATR GOLD" in mot
+
+
+def test_agil_gold_bloquea_ruptura_en_asia_caso_656291045():
+    """Replica #656291045: GOLD RUPTURA_M15 bajista en sesion asiatica temprana (00:45 UTC / 02:45 XM) -> bloqueada."""
+    from mesa.mt5_client import TZ_SERVER
+
+    h1 = _velas(80, 3650.0, -0.5, "1h")
+    m15 = _velas(80, 3620.0, -0.02, "15min", ruptura=-0.55)
+
+    # Caso 1: indice naive en hora del servidor XM (2026-12-24 02:45 = 00:45 UTC = 18:45 UTC-6) con tz_velas=TZ_SERVER
+    fin_srv = pd.Timestamp("2026-12-24 02:45:00")
+    m15_srv = m15.copy()
+    m15_srv.index = pd.date_range(end=fin_srv, periods=len(m15_srv), freq="15min")
+    sig_srv, mot_srv = agil.evaluar(m15_srv, h1, float(m15_srv["close"].iloc[-1]), 0.1, "GOLD", set(), tz_velas=TZ_SERVER)
+    assert sig_srv is None and "sesion asiatica GOLD" in mot_srv and "00 UTC" in mot_srv, mot_srv
+
+    # Caso 2: todas las horas asiaticas UTC (00..06 UTC = 18:00..00:59 UTC-6) bloquean RUPTURA_M15 en GOLD
+    for hr in (0, 1, 2, 3, 4, 5, 6):
+        m15_utc = m15.copy()
+        m15_utc.index = pd.date_range(end=pd.Timestamp(f"2026-12-24 {hr:02d}:45:00", tz="UTC"), periods=len(m15_utc), freq="15min")
+        sig, mot = agil.evaluar(m15_utc, h1, float(m15_utc["close"].iloc[-1]), 0.1, "GOLD", set())
+        assert sig is None and "sesion asiatica GOLD" in mot, (hr, mot)
+
+
+def test_agil_gold_permite_ruptura_londres_ny_caso_656202109_y_corrige_tz_server():
+    """Replica #656202109: GOLD RUPTURA_M15 en NY (20:00 UTC = 22:00 XM) y Londres (08:00 UTC = 10:00 XM) -> permitidas."""
+    from mesa.mt5_client import TZ_SERVER
+
+    h1 = _velas(80, 3580.0, 0.5, "1h")
+    m15 = _velas(80, 3610.0, 0.02, "15min", ruptura=0.55)
+
+    # 2026-12-23 22:00 hora servidor XM = 20:00 UTC (14:00 UTC-6 NY). Antes del fix de tz_velas, hora 22 chocaba con rollover!
+    m15_ny = m15.copy()
+    m15_ny.index = pd.date_range(end=pd.Timestamp("2026-12-23 22:00:00"), periods=len(m15_ny), freq="15min")
+    sig_ny, mot_ny = agil.evaluar(m15_ny, h1, float(m15_ny["close"].iloc[-1]), 0.1, "GOLD", set(), tz_velas=TZ_SERVER)
+    assert sig_ny is not None and sig_ny.patron == "RUPTURA_M15" and sig_ny.lado == 1, mot_ny
+
+    # Londres: 10:00 hora servidor XM = 08:00 UTC (02:00 UTC-6)
+    m15_lon = m15.copy()
+    m15_lon.index = pd.date_range(end=pd.Timestamp("2026-12-23 10:00:00"), periods=len(m15_lon), freq="15min")
+    sig_lon, mot_lon = agil.evaluar(m15_lon, h1, float(m15_lon["close"].iloc[-1]), 0.1, "GOLD", set(), tz_velas=TZ_SERVER)
+    assert sig_lon is not None and sig_lon.patron == "RUPTURA_M15" and sig_lon.lado == 1, mot_lon
+
+    # Rollover real de GOLD: 23:00 hora servidor XM = 21:00 UTC (15:00 UTC-6) -> bloqueada por rollover
+    m15_roll = m15.copy()
+    m15_roll.index = pd.date_range(end=pd.Timestamp("2026-12-23 23:00:00"), periods=len(m15_roll), freq="15min")
+    sig_roll, mot_roll = agil.evaluar(m15_roll, h1, float(m15_roll["close"].iloc[-1]), 0.1, "GOLD", set(), tz_velas=TZ_SERVER)
+    assert sig_roll is None and "rollover GOLD" in mot_roll and "21 UTC" in mot_roll, mot_roll
+
+
+def test_agil_gold_permite_pullback_en_asia_caso_655290837():
+    """Replica #655290837: GOLD PULLBACK_M15 bajista en sesion asiatica (03:45 UTC / 05:45 XM) -> permitido."""
+    from mesa.mt5_client import TZ_SERVER
+
+    h1 = _velas(80, 3650.0, -0.8, "1h")
+    m15 = _velas(80, 3610.0, -0.08, "15min")
+    m15.index = pd.date_range(end=pd.Timestamp("2026-12-23 05:45:00"), periods=len(m15), freq="15min")
+    ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    m15.iloc[-3, m15.columns.get_loc("low")] = m15["low"].iloc[-3] - 5.0
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20 + 0.05
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.25
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20 - 0.65
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.80
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "GOLD", set(), tz_velas=TZ_SERVER)
+    assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == -1, mot

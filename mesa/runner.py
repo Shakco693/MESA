@@ -1108,7 +1108,17 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
         usadas = set(est.d.get("agil_usadas", []))
     try:
         m15 = mt.velas("M15", agil.VELAS_M15)
-        sig, mot = agil.evaluar(m15, h1, r.precio, spread, sym, usadas, us100_bloqueo_horas_utc=getattr(s, "us100_bloqueo_horas_utc", agil.US100_BLOQUEO_HORAS_UTC))
+        sig, mot = agil.evaluar(
+            m15,
+            h1,
+            r.precio,
+            spread,
+            sym,
+            usadas,
+            us100_bloqueo_horas_utc=getattr(s, "us100_bloqueo_horas_utc", agil.US100_BLOQUEO_HORAS_UTC),
+            gold_ruptura_asia_horas_utc=getattr(s, "gold_ruptura_asia_horas_utc", agil.GOLD_RUPTURA_ASIA_HORAS_UTC),
+            tz_velas=TZ_SERVER,
+        )
     except Exception as e:
         fila["agil"] = f"error: {str(e)[:70]}"
         log.warning("AGIL %s fallo: %s", sym, str(e)[:160])
