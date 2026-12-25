@@ -165,7 +165,7 @@ def test_agil_giro_bajista_con_h1_alcista_rezagado(monkeypatch):
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 - 0.85
     m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.90
     c = float(m15["close"].iloc[-1])
-    sig, mot = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set())
+    sig, mot = agil.evaluar(m15, h1, c, 0.05, "GOLD", set())
     assert sig is not None and sig.lado == -1 and sig.patron in ("GIRO_M15", "RUPTURA_M15"), mot
 
 

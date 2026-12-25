@@ -44,6 +44,14 @@ GOLD_PRE_ROLLOVER_MIERCOLES_MIN_R = 0.60  # miercoles 21:50-21:58 UTC (15:50-15:
 GOLD_PRE_ROLLOVER_MIERCOLES_INICIO_MIN = 21 * 60 + 50
 GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN = 21 * 60 + 58
 
+# Perfil cuantitativo validado para cripto (BTCUSD, ETHUSD): escala ATR H1 + alineacion H1/H4 + trailing amplio
+# Backtest 2024-2026 (IS+OOS): BTCUSD PF 0.74 -> 1.26 (+104.4R, 62 golazos >=3R), ETHUSD PF 0.69 -> 1.09 (+38.9R, 55 >=3R).
+CRIPTO_SIMBOLOS = ("BTCUSD", "ETHUSD")
+CRIPTO_SL_ATR_H1 = 1.50
+CRIPTO_RR_OBJETIVO = 12.0
+CRIPTO_BE_R = 2.00
+CRIPTO_TRAIL_ATR_H1 = 5.0
+
 REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
 REGIMEN_TRANSICION = "TRANSICION"
 REGIMEN_RANGO = "RANGO"
@@ -72,6 +80,7 @@ class SenalAgil:
     regimen: str = REGIMEN_TRANSICION
     calidad: str = CALIDAD_ESTANDAR
     h1_alineado: bool = False
+    atr_h1: float = 0.0
 
 
 def clasificar_regimen_h1(h1: pd.DataFrame | None) -> RegimenH1:
@@ -289,8 +298,20 @@ def evaluar(
         else CALIDAD_ESTANDAR
     )
 
-    dist_sl = max(SL_ATR * atr_m15, MIN_SL_SPREADS * max(float(spread), 0.0))
-    dist_tp = RR_OBJETIVO * dist_sl
+    es_cripto = str(sym).upper() in CRIPTO_SIMBOLOS
+    if es_cripto:
+        if bias_h1 != lado:
+            dir_h1 = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
+            return None, f"cripto requiere alineacion H1: {patron} contra H1 {dir_h1}"
+        if tend_h4 is not None and int(tend_h4) == -lado:
+            dir_h4 = {1: "alcista", -1: "bajista", 0: "neutro"}.get(int(tend_h4), str(tend_h4))
+            return None, f"cripto requiere alineacion H4: {patron} contra H4 {dir_h4}"
+        dist_sl = max(CRIPTO_SL_ATR_H1 * atr_h1, MIN_SL_SPREADS * max(float(spread), 0.0))
+        dist_tp = CRIPTO_RR_OBJETIVO * dist_sl
+    else:
+        dist_sl = max(SL_ATR * atr_m15, MIN_SL_SPREADS * max(float(spread), 0.0))
+        dist_tp = RR_OBJETIVO * dist_sl
+
     entrada = float(precio_actual)
     return SenalAgil(
         t=t,
@@ -304,6 +325,7 @@ def evaluar(
         regimen=reg.regimen,
         calidad=calidad,
         h1_alineado=(bias_h1 == lado),
+        atr_h1=(atr_h1 if es_cripto else 0.0),
     ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
 
 
@@ -484,3 +506,50 @@ def calcular_sl_runner(
         return None, None
     best = max(cands, key=lambda c: c[0]) if lado > 0 else min(cands, key=lambda c: c[0])
     return best[0], best[1]
+
+
+def calcular_trailing_cripto_h1(
+    lado: int,
+    entrada: float,
+    dist_r: float,
+    atr_h1: float,
+    max_precio: float,
+    max_r: float,
+    sl_actual: float,
+    precio_actual: float,
+    dist_min: float = 0.0,
+    be_r: float = CRIPTO_BE_R,
+    be_buffer_r: float = BE_BUFFER_R,
+    trail_atr_h1: float = CRIPTO_TRAIL_ATR_H1,
+) -> tuple[float | None, str | None]:
+    """Gestion de runners AGIL para cripto (BTCUSD/ETHUSD) en escala ATR H1:
+    - Break-even protegido (+0.15R) al alcanzar +2.0R (sin parcial temprano ni time-stop 2h).
+    - Trailing amplio de 5.0 * ATR_H1 desde el extremo favorable alcanzado para dejar correr golazos >=3R.
+    Devuelve (nuevo_sl, motivo) solo si mejora estrictamente sl_actual y respeta dist_min."""
+    if lado not in (1, -1) or dist_r <= 0:
+        return None, None
+    dist = max(float(dist_min or 0.0), 0.0)
+    cands: list[tuple[float, str]] = []
+
+    if be_r > 0 and max_r >= be_r:
+        cand_be = float(entrada) + lado * float(be_buffer_r) * float(dist_r)
+        if lado > 0:
+            if cand_be < precio_actual - dist and (sl_actual <= 0 or cand_be > sl_actual):
+                cands.append((cand_be, "be_cripto_h1"))
+        else:
+            if cand_be > precio_actual + dist and (sl_actual <= 0 or cand_be < sl_actual):
+                cands.append((cand_be, "be_cripto_h1"))
+
+    if atr_h1 > 0 and trail_atr_h1 > 0 and max_precio > 0:
+        cand_tr = float(max_precio) - lado * float(trail_atr_h1) * float(atr_h1)
+        if lado > 0:
+            if cand_tr < precio_actual - dist and (sl_actual <= 0 or cand_tr > sl_actual):
+                cands.append((cand_tr, "trailing_cripto_h1"))
+        else:
+            if cand_tr > precio_actual + dist and (sl_actual <= 0 or cand_tr < sl_actual):
+                cands.append((cand_tr, "trailing_cripto_h1"))
+
+    if not cands:
+        return None, None
+    best = max(cands, key=lambda c: c[0]) if lado > 0 else min(cands, key=lambda c: c[0])
+    return float(best[0]), best[1]

@@ -661,6 +661,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "tp_inicial": float(res["tp"]), "volumen_inicial": float(res.get("volumen", vol)),
                                         "lado": int(lado), "t": ahora.isoformat(), "parcial_tomado": False,
                                         "derisk_aplicado": False,
+                                        "atr_h1": float(fila.get("agil_atr_h1") or 0.0),
+                                        "max_precio": float(res["precio"]),
+                                        "perfil": ("cripto_h1" if (sym in agil.CRIPTO_SIMBOLOS and float(fila.get("agil_atr_h1") or 0.0) > 0) else "m15"),
                                     }
                                     est["agil_abiertas"] = ab
                                 tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
@@ -1163,7 +1166,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
             gold_ruptura_asia_horas_utc=getattr(s, "gold_ruptura_asia_horas_utc", agil.GOLD_RUPTURA_ASIA_HORAS_UTC),
             tz_velas=TZ_SERVER,
             tend_h1=getattr(r, "tend_h1", None),
-            tend_h4=getattr(r, "tend_h4", None),
+            tend_h4=(getattr(r, "reg_h4", 0) or getattr(r, "tend_h4", None)),
         )
     except Exception as e:
         fila["agil"] = f"error: {str(e)[:70]}"
@@ -1187,7 +1190,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
     accion = "COMPRA" if sig.lado > 0 else "VENTA"
     fila.update(agil=f"EXPERIMENTAL: {accion} [{sig.calidad} | {sig.regimen}] | {sig.motivo}",
                 agil_patron=sig.patron, agil_t=str(sig.t), agil_regimen=sig.regimen, agil_calidad=sig.calidad,
-                agil_atr=round(sig.atr_m15, 8), agil_precio=round(sig.entrada, 8))
+                agil_atr=round(sig.atr_m15, 8), agil_atr_h1=round(sig.atr_h1, 8), agil_precio=round(sig.entrada, 8))
     log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
     rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
     nueva = Propuesta(accion, sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 78),
@@ -1298,6 +1301,34 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
         ya_en_be = (sl_actual >= be_sl - 1e-9) if lado > 0 else (sl_actual > 0 and sl_actual <= be_sl + 1e-9)
         parcial_tomado = bool(meta.get("parcial_tomado", False))
         derisk_aplicado = bool(meta.get("derisk_aplicado", False))
+
+        prev_max_px = float(meta.get("max_precio") or x.price_open)
+        cur_px = float(x.price_current)
+        max_px = max(prev_max_px, cur_px) if lado > 0 else min(prev_max_px, cur_px)
+        if "max_precio" not in meta or (lado > 0 and max_px > prev_max_px + 1e-12) or (lado < 0 and max_px < prev_max_px - 1e-12):
+            meta["max_precio"] = round(max_px, 8)
+            abiertas[tk] = meta
+            estado_modificado = True
+
+        # Perfil cripto H1 (BTCUSD/ETHUSD): sin time-stop 2h ni parcial temprano; BE en +2.0R + trailing 5.0 ATR H1
+        atr_h1_meta = float(meta.get("atr_h1") or 0.0)
+        if meta.get("perfil") == "cripto_h1" and atr_h1_meta > 0:
+            info = mt.info() if hasattr(mt, "info") else None
+            point = float(getattr(info, "point", 0.0) or 0.0)
+            stops_lvl = float(getattr(info, "trade_stops_level", 0) or 0.0)
+            dist_min = max(stops_lvl * point, point * 10, 1e-6)
+            cand_sl, fuente_sl = agil.calcular_trailing_cripto_h1(
+                lado, float(x.price_open), dist_r, atr_h1_meta, max_px, max_r, sl_actual, cur_px, dist_min=dist_min
+            )
+            if cand_sl is not None:
+                try:
+                    mt.modificar_sl(x, cand_sl)
+                    sl_actual = cand_sl
+                    log.info("AGIL CRIPTO: #%s %s %s -> SL %.5g (max_r +%.2fR)",
+                             x.ticket, x.symbol, fuente_sl or "trailing_cripto_h1", cand_sl, max_r)
+                except Exception as e:
+                    log.warning("AGIL CRIPTO: no pude mover SL #%s: %s", x.ticket, str(e)[:120])
+            continue
 
         # 1) Time-stop por estancamiento (solo sin parcial y sin progreso suficiente)
         if timestop_velas > 0 and not parcial_tomado and r_actual < timestop_min_r and r_actual < be_r:
@@ -1727,8 +1758,8 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     return d
 
 
-def datos_grafico(mt: MT5, n: int = 120) -> dict:
-    """Velas H1/H4 cerradas + vela en curso, EMA20/80 y cruces, para el gráfico del panel (tiempos en ms UTC)."""
+def datos_grafico(mt: MT5, n: int = 250) -> dict:
+    """Velas M15/H1/H4 cerradas + vela en curso, EMA20/80 y cruces, para el gráfico del panel (tiempos en ms UTC)."""
     import pandas as pd
     from .indicators import ema as _ema
     from .mt5_client import TZ_SERVER
@@ -1736,8 +1767,8 @@ def datos_grafico(mt: MT5, n: int = 120) -> dict:
     out = {"simbolo": mt.symbol}
     inf = mt.info()
     dg = int(inf.digits) if inf is not None else 2
-    for tf in ("H4", "H1"):
-        df = mt.velas(tf, VENTANA[tf])
+    for tf in ("H4", "H1", "M15"):
+        df = mt.velas(tf, VENTANA.get(tf, 300))
         e20, e80 = _ema(df["close"], 20), _ema(df["close"], 80)
         diff = (e20 - e80).to_numpy()
         utc = df.index.tz_localize(TZ_SERVER, ambiguous="NaT", nonexistent="shift_forward").tz_convert("UTC")
