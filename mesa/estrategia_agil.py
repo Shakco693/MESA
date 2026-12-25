@@ -246,6 +246,12 @@ def evaluar(
         if h1_contra and h4_contra:
             dir_contra = "alcistas" if lado < 0 else "bajistas"
             return None, f"contratendencia fuerte: GIRO_M15 bloqueado contra H1+H4 {dir_contra}"
+        if reg.regimen == REGIMEN_TENDENCIA and bias_h1 != 0 and not h1_plano and lado != bias_h1:
+            dir_h1 = "alcista" if bias_h1 > 0 else "bajista"
+            return None, (
+                f"contratendencia fuerte: GIRO_M15 bloqueado contra H1 {dir_h1} "
+                f"en regimen {REGIMEN_TENDENCIA} (ADX={reg.adx_h1:.1f})"
+            )
 
     if sym == "GOLD" and patron == "RUPTURA_M15":
         horas_asia_gold = (

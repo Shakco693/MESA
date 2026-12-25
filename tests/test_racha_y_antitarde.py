@@ -91,6 +91,43 @@ def test_ruptura_m15_bloqueada_contra_h1_en_tendencia_fuerte(monkeypatch):
     assert sig_fav is not None and sig_fav.patron == "RUPTURA_M15" and sig_fav.lado == 1, mot_fav
 
 
+def test_giro_m15_bloqueado_contra_h1_en_tendencia_fuerte(monkeypatch):
+    # Replica #657104378: BTCUSD GIRO_M15 VENTA contra H1 alcista en TENDENCIA_FUERTE (H4 neutro) -> bloqueado
+    from mesa.indicators import ema as calc_ema
+    h1 = _velas(80, 48000.0, 2.0, "1h")
+    m15 = _velas(80, 49200.0, 0.5, "15min")
+    # Evitar ruptura Donchian bajista manteniendo un minimo previo mas bajo
+    m15.iloc[-4, m15.columns.get_loc("low")] = float(m15["close"].iloc[-2]) - 40.0
+    ema20_prev = float(calc_ema(m15["close"], 20).iloc[-2])
+    m15.iloc[-2, m15.columns.get_loc("close")] = ema20_prev + 0.8
+    m15.iloc[-1, m15.columns.get_loc("open")] = ema20_prev + 0.5
+    m15.iloc[-1, m15.columns.get_loc("high")] = ema20_prev + 0.7
+    m15.iloc[-1, m15.columns.get_loc("close")] = ema20_prev - 2.0
+    m15.iloc[-1, m15.columns.get_loc("low")] = ema20_prev - 2.2
+    c = float(m15["close"].iloc[-1])
+
+    # En TENDENCIA_FUERTE contra H1 alcista (aunque H4=0) -> bloqueado
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TENDENCIA, adx_h1=32.0, atr_ratio=1.2, motivo="fuerte"))
+    sig_blk, mot_blk = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set(), tend_h1=1, tend_h4=0)
+    assert sig_blk is None and "contratendencia fuerte: GIRO_M15" in mot_blk, mot_blk
+
+    # En TRANSICION (sin H4 en contra) -> permitido para no restringir giros validos
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=21.0, atr_ratio=1.0, motivo="trans"))
+    sig_tr, mot_tr = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set(), tend_h1=1, tend_h4=0)
+    assert sig_tr is not None and sig_tr.patron == "GIRO_M15" and sig_tr.lado == -1, mot_tr
+
+    # En RANGO (sin H4 en contra) -> permitido
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_RANGO, adx_h1=15.0, atr_ratio=0.9, motivo="rango"))
+    sig_rng, mot_rng = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set(), tend_h1=1, tend_h4=0)
+    assert sig_rng is not None and sig_rng.patron == "GIRO_M15" and sig_rng.lado == -1, mot_rng
+
+    # En TENDENCIA_FUERTE a favor de H1 bajista -> permitido
+    h1_baj = _velas(80, 50000.0, -2.0, "1h")
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TENDENCIA, adx_h1=32.0, atr_ratio=1.2, motivo="fuerte"))
+    sig_ok, mot_ok = agil.evaluar(m15, h1_baj, c, 0.05, "BTCUSD", set(), tend_h1=-1, tend_h4=0)
+    assert sig_ok is not None and sig_ok.lado == -1, mot_ok
+
+
 def test_agil_anti_tarde_90s_y_precio_vivo(tmp_path):
     s = Settings(modo="demo", data_dir=tmp_path)
     assert sn.edad_maxima_seg(s, "AGIL", 30, 900) == 90.0

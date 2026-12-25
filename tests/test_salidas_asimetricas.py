@@ -604,7 +604,7 @@ def test_runner_perdida_ema8_m15_aprieta_sl_y_respeta_precio_vivo(tmp_path):
     assert movs[0] == pytest.approx(sl_ema8, abs=1e-6)
 
 
-def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango():
+def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango(monkeypatch):
     """Caso #656744439 (US100Cash GIRO_M15 SELL contra H1+H4 alcistas): bloqueado;
     pero si H1+H4 NO estan alineados en contra (rango/transicion), GIRO_M15 sigue operando."""
     h1_up = _velas_tendencia(80, inicio=27000.0, paso=10.0)
@@ -629,6 +629,8 @@ def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango():
     assert sig_blk is None and "contratendencia fuerte" in mot_blk and "GIRO_M15" in mot_blk, mot_blk
 
     # Sin H4 en contra (tend_h4=0, rango/transicion) -> permitido
+    from types import SimpleNamespace
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=20.0, atr_ratio=1.0, motivo="trans"))
     sig_ok, mot_ok = agil.evaluar(
         m15, h1_up, precio, 1.0, "US100Cash", set(),
         us100_bloqueo_horas_utc=(), tend_h1=0, tend_h4=0,

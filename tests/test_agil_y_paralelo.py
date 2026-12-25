@@ -154,7 +154,9 @@ def test_modificar_sl_evita_10025_sin_cambio():
     assert mt.modificar_sl(pos, 47831.00) is False
 
 
-def test_agil_giro_bajista_con_h1_alcista_rezagado():
+def test_agil_giro_bajista_con_h1_alcista_rezagado(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=21.0, atr_ratio=1.0, motivo="trans"))
     h1 = _velas(80, 100.0, 0.8, "1h")
     m15 = _velas(80, 160.0, 0.08, "15min")
     ema20 = float(m15["close"].ewm(span=20, adjust=False).mean().iloc[-2])
