@@ -1155,10 +1155,22 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
         usadas = set(est.d.get("agil_usadas", []))
     try:
         m15 = mt.velas("M15", agil.VELAS_M15)
+        # Usar cierre BID de la vela M15 + BID vivo (nunca r.precio = cierre H1 de hace 15-59 min),
+        # evitando que avance_atr, SL/TP y sn.revisar midan el movimiento desde el cierre H1 anterior.
+        cierre_m15 = float(m15["close"].iloc[-1]) if (m15 is not None and len(m15) > 0) else float(r.precio)
+        px_agil_vivo = cierre_m15
+        if hasattr(mt, "tick"):
+            try:
+                tk_agil = mt.tick()
+                px_cand = float(tk_agil.bid)
+                if px_cand > 0:
+                    px_agil_vivo = px_cand
+            except Exception:
+                pass
         sig, mot = agil.evaluar(
             m15,
             h1,
-            r.precio,
+            px_agil_vivo,
             spread,
             sym,
             usadas,
@@ -1190,7 +1202,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
     accion = "COMPRA" if sig.lado > 0 else "VENTA"
     fila.update(agil=f"EXPERIMENTAL: {accion} [{sig.calidad} | {sig.regimen}] | {sig.motivo}",
                 agil_patron=sig.patron, agil_t=str(sig.t), agil_regimen=sig.regimen, agil_calidad=sig.calidad,
-                agil_atr=round(sig.atr_m15, 8), agil_atr_h1=round(sig.atr_h1, 8), agil_precio=round(sig.entrada, 8))
+                agil_atr=round(sig.atr_m15, 8), agil_atr_h1=round(sig.atr_h1, 8), agil_precio=round(cierre_m15, 8))
     log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
     rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
     nueva = Propuesta(accion, sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 78),

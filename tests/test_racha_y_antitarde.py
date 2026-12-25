@@ -271,3 +271,73 @@ def test_runner_antitarde_compra_no_cuenta_spread_como_movimiento(tmp_path, monk
     tg = SimpleNamespace(enviar=lambda *_a, **_k: None)
     run_mod.ciclo(s, FakeMT(), tg, est, ahora=ahora, pausa_visual=0.0)
     assert len(opened) == 1 and opened[0][0] == 1, "COMPRA no debe descartarse por spread cuando BID no se movio"
+
+
+def test_runner_agil_usa_cierre_m15_y_bid_vivo_no_h1_rezagado(tmp_path, monkeypatch):
+    """Regresion 2026-12-25 14:15 BTCUSD/ETHUSD: cuando el cierre H1 (r.precio) queda
+    >0.40 ATR M15 lejos del cierre de la vela M15 que disparo la senal, AGIL debe usar
+    BID vivo para evaluar y cierre M15 (BID) como precio_nace en sn.revisar."""
+    from mesa.news import InformeNoticias
+    from mesa.sentiment import InformeSentimiento
+
+    s = Settings(modo="demo", symbol="BTCUSD", simbolos=["BTCUSD"], agil=True, ciclo_seg=30,
+                 hora_inicio=0, hora_fin=23, data_dir=tmp_path, log_dir=tmp_path,
+                 max_posiciones=0, max_ops_dia=0, max_posiciones_global=0, max_ops_dia_global=0,
+                 max_perdidas_seguidas=3, max_perdidas_simbolo_dia=2, racha_riesgo_mitad=2,
+                 stop_diario_pct=0.0, max_riesgo_abierto_pct=0.0, min_sl_spreads=0.0,
+                 max_mov_atr=0.25, agil_max_salto_ejecucion_r=1.0,
+                 agil_riesgo_estandar_pct=0.15, agil_riesgo_aplus_pct=0.25)
+    h1 = _velas(80, 48000.0, 2.0, "1h")
+    h4 = _velas(80, 46000.0, 100.0, "4h")
+    d1 = _velas(80, 40000.0, 200.0, "1D")
+    # Simular que pasaron 15-45 min desde el cierre H1 y M15 ya subio +15 pts sobre h1.close[-1]
+    m15 = _velas(80, float(h1["close"].iloc[-1]) + 15.0, 0.02, "15min", ruptura=0.55)
+    cierre_m15 = float(m15["close"].iloc[-1])
+    assert abs(cierre_m15 - float(h1["close"].iloc[-1])) > 10.0
+    t_vela = m15.index[-1]
+    ahora = (t_vela - timedelta(hours=2) + timedelta(minutes=15, seconds=3)).to_pydatetime()
+
+    monkeypatch.setattr(run_mod.news, "calendario_cacheado", lambda *_a, **_k: [])
+    monkeypatch.setattr(run_mod.news, "analizar", lambda *_a, **_k: InformeNoticias(resumen="ok", simbolo="BTCUSD"))
+    monkeypatch.setattr(run_mod.sentiment, "analizar", lambda *_a, **_k: InformeSentimiento(resumen="ok", simbolo="BTCUSD", indicadores=[]))
+    monkeypatch.setattr(run_mod.f2, "calcular", lambda *_a, **_k: SimpleNamespace(senal=0, motivo=lambda: "sin senal", vigente=False, dia=ahora, atr=10.0, cierre=49000.0))
+
+    def correr_con_bid(bid_vivo: float, tag: str):
+        opened = []
+        class FakeMT:
+            symbol = "BTCUSD"
+            def velas(self, tf, n):
+                return {"M15": m15, "H1": h1, "H4": h4, "D1": d1}[tf]
+            def spread_usd(self): return 0.05
+            def dia_servidor(self): return ahora.date()
+            def mercado_abierto(self): return True
+            def es_demo(self): return True
+            def info(self):
+                return SimpleNamespace(digits=2, trade_tick_value=0.01, trade_tick_size=0.01,
+                                       volume_min=0.01, volume_step=0.01, volume_max=1000.0)
+            def cuenta(self): return SimpleNamespace(balance=80_000.0, equity=80_000.0)
+            def tick(self): return SimpleNamespace(ask=bid_vivo + 0.05, bid=bid_vivo)
+            def resumen_dia(self, _d, simbolo=None): return {"ops_hoy": 0, "pnl_hoy": 0.0, "balance_inicio_dia": 80_000.0}
+            def cierres_ajenos_hoy(self, _d): return []
+            def posiciones_propias(self): return []
+            def posiciones_propias_todas(self): return []
+            def perdidas_seguidas_hoy(self, _d): return 0
+            def perdidas_simbolo_hoy(self, _d, _sym=None): return 0
+            def riesgo_abierto_usd(self): return 0.0
+            def abrir(self, lado, vol, d_sl, d_tp, comentario=""):
+                opened.append({"lado": lado, "vol": vol, "d_sl": d_sl, "d_tp": d_tp})
+                return {"ticket": 1001, "deal": 1, "precio": bid_vivo + 0.05, "volumen": vol, "sl": bid_vivo - d_sl, "tp": bid_vivo + d_tp}
+        est = Estado(tmp_path / f"st_{tag}.json")
+        tg = SimpleNamespace(enviar=lambda *_a, **_k: None)
+        fila = run_mod.ciclo(s, FakeMT(), tg, est, ahora=ahora, pausa_visual=0.0)
+        return opened, fila, est
+
+    # 1) BID vivo igual al cierre M15 (edad 3 s): NO debe descartarse como tarde aunque H1 close este lejos
+    opened_ok, fila_ok, est_ok = correr_con_bid(cierre_m15, "fresca")
+    assert len(opened_ok) == 1, f"Esperaba apertura fresca, fila={fila_ok}"
+    assert est_ok.d["senales"]["BTCUSD"]["precio"] == round(cierre_m15, 8)
+
+    # 2) BID vivo ya corrio +0.50 ATR M15 a favor tras cierre M15: anti-tarde SI debe bloquearla
+    atr_m15 = float(agil.calc_atr(m15, 14).iloc[-1])
+    opened_late, fila_late, _ = correr_con_bid(cierre_m15 + 0.50 * atr_m15, "tarde")
+    assert len(opened_late) == 0, f"Debio bloquear entrada perseguida, fila={fila_late}"
