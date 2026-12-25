@@ -113,7 +113,7 @@ def test_agil_anti_tarde_90s_y_precio_vivo(tmp_path):
 
 
 def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_path, monkeypatch):
-    """Verifica end-to-end en runner.ciclo: 2 SL seguidos -> 0.5x volumen, y sn.revisar recibe ask/bid vivo."""
+    """Verifica end-to-end en runner.ciclo: 2 SL seguidos -> 0.5x volumen, y sn.revisar recibe BID vivo (sin sesgo de spread)."""
     from mesa import boss as boss_mod
     from mesa import strategy as strat_mod
     from mesa.news import InformeNoticias
@@ -175,5 +175,62 @@ def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_pa
 
     vol_0 = correr_con_racha(0)
     vol_2 = correr_con_racha(2)
-    assert capturado["precio_revisar"] == float(m15["close"].iloc[-1]) + 0.02
+    assert capturado["precio_revisar"] == float(m15["close"].iloc[-1]) - 0.02
     assert abs(vol_2 - vol_0 * 0.5) <= 0.02, f"Esperaba ~0.5x: vol_0={vol_0}, vol_2={vol_2}"
+
+
+def test_runner_antitarde_compra_no_cuenta_spread_como_movimiento(tmp_path, monkeypatch):
+    """Regresion 2026-12-24 21:45 ETHUSD/BTCUSD: spread alto en COMPRA no debe quemar
+    la senal por DESCARTADA_TARDE si el BID vivo no se movio respecto al cierre M15 (BID)."""
+    from mesa.news import InformeNoticias
+    from mesa.sentiment import InformeSentimiento
+
+    s = Settings(modo="demo", symbol="ETHUSD", simbolos=["ETHUSD"], agil=True, ciclo_seg=30,
+                 hora_inicio=0, hora_fin=23, data_dir=tmp_path, log_dir=tmp_path,
+                 max_posiciones=0, max_ops_dia=0, max_posiciones_global=0, max_ops_dia_global=0,
+                 max_perdidas_seguidas=3, max_perdidas_simbolo_dia=2, racha_riesgo_mitad=2,
+                 stop_diario_pct=0.0, max_riesgo_abierto_pct=0.0, min_sl_spreads=0.0,
+                 max_mov_atr=0.25, agil_max_salto_ejecucion_r=1.0,
+                 agil_riesgo_estandar_pct=0.15, agil_riesgo_aplus_pct=0.25)
+    h1 = _velas(80, 1500.0, 0.5, "1h")
+    h4 = _velas(80, 1450.0, 2.0, "4h")
+    d1 = _velas(80, 1300.0, 5.0, "1D")
+    m15 = _velas(80, float(h1["close"].iloc[-1]) - 2.13, 0.02, "15min", ruptura=0.55)
+    cierre_bid = float(m15["close"].iloc[-1])
+    t_vela = m15.index[-1]
+    ahora = (t_vela - timedelta(hours=2) + timedelta(minutes=15, seconds=5)).to_pydatetime()
+
+    monkeypatch.setattr(run_mod.news, "calendario_cacheado", lambda *_a, **_k: [])
+    monkeypatch.setattr(run_mod.news, "analizar", lambda *_a, **_k: InformeNoticias(resumen="ok", simbolo="ETHUSD"))
+    monkeypatch.setattr(run_mod.sentiment, "analizar", lambda *_a, **_k: InformeSentimiento(resumen="ok", simbolo="ETHUSD", indicadores=[]))
+    monkeypatch.setattr(run_mod.f2, "calcular", lambda *_a, **_k: SimpleNamespace(senal=0, motivo=lambda: "sin senal", vigente=False, dia=ahora, atr=10.0, cierre=1500.0))
+
+    opened = []
+    class FakeMT:
+        symbol = "ETHUSD"
+        def velas(self, tf, n):
+            return {"M15": m15, "H1": h1, "H4": h4, "D1": d1}[tf]
+        def spread_usd(self): return 2.5
+        def dia_servidor(self): return ahora.date()
+        def mercado_abierto(self): return True
+        def es_demo(self): return True
+        def info(self):
+            return SimpleNamespace(digits=2, trade_tick_value=0.01, trade_tick_size=0.01,
+                                   volume_min=0.01, volume_step=0.01, volume_max=1000.0)
+        def cuenta(self): return SimpleNamespace(balance=80_000.0, equity=80_000.0)
+        def tick(self): return SimpleNamespace(ask=cierre_bid + 2.5, bid=cierre_bid)
+        def resumen_dia(self, _d, simbolo=None): return {"ops_hoy": 0, "pnl_hoy": 0.0, "balance_inicio_dia": 80_000.0}
+        def cierres_ajenos_hoy(self, _d): return []
+        def posiciones_propias(self): return []
+        def posiciones_propias_todas(self): return []
+        def perdidas_seguidas_hoy(self, _d): return 0
+        def perdidas_simbolo_hoy(self, _d, _sym=None): return 0
+        def riesgo_abierto_usd(self): return 0.0
+        def abrir(self, lado, vol, d_sl, d_tp, comentario=""):
+            opened.append((lado, vol))
+            return {"ticket": 999, "deal": 1, "precio": cierre_bid + 2.5, "volumen": vol, "sl": 1400.0, "tp": 1700.0}
+
+    est = Estado(tmp_path / "st_spread.json")
+    tg = SimpleNamespace(enviar=lambda *_a, **_k: None)
+    run_mod.ciclo(s, FakeMT(), tg, est, ahora=ahora, pausa_visual=0.0)
+    assert len(opened) == 1 and opened[0][0] == 1, "COMPRA no debe descartarse por spread cuando BID no se movio"

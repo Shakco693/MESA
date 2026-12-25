@@ -556,11 +556,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
                     # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
                     sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
+                    # Las velas OHLC de MT5 son BID: comparar BID vivo contra precio_nace (BID)
+                    # evita contar el spread del broker como "movimiento ya hecho" en COMPRAS
+                    # (ej. ETHUSD spread 2.5 / ATR 6.4 = +0.39 ATR > 0.25 ATR sin moverse 1 tick).
                     px_senal_vivo = float(r.precio)
                     if hasattr(mt, "tick"):
                         try:
                             tk_sen = mt.tick()
-                            px_cand = float(tk_sen.ask) if lado > 0 else float(tk_sen.bid)
+                            px_cand = float(tk_sen.bid)
                             if px_cand > 0:
                                 px_senal_vivo = px_cand
                         except Exception:
