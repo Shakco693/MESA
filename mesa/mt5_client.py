@@ -323,6 +323,20 @@ class MT5:
             racha = racha + 1 if neto < 0 else 0
         return racha
 
+    def perdidas_simbolo_hoy(self, hoy_local, symbol: str | None = None) -> int:
+        """Número de posiciones propias cerradas HOY en symbol con resultado neto < 0."""
+        sym = symbol or self.symbol
+        netos: dict[int, float] = {}
+        for d in self._deals_propios():
+            if getattr(d, "symbol", None) != sym:
+                continue
+            if self._dia_local(d.time) != hoy_local or d.entry == self.mt5.DEAL_ENTRY_IN:
+                continue
+            netos[d.position_id] = netos.get(d.position_id, 0.0) + (
+                d.profit + d.swap + d.commission + getattr(d, "fee", 0.0)
+            )
+        return sum(1 for neto in netos.values() if neto < 0)
+
     # -------------------------------------------------------------- órdenes
     def _filling(self, symbol: str | None = None) -> int:
         fm = self.mt5.symbol_info(symbol or self.symbol).filling_mode

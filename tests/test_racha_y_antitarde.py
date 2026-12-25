@@ -1,0 +1,179 @@
+"""Tests de regresión para freno de racha en demo, RUPTURA_M15 contra H1 y anti-tarde AGIL (90 s + precio vivo)."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+
+from mesa import estrategia_agil as agil
+from mesa import runner as run_mod
+from mesa import senal as sn
+from mesa.config import Settings, load_settings
+from mesa.journal import Estado
+from mesa.mt5_client import MT5
+from mesa.risk import Contexto, Limites, evaluar_filtros, puede_operar
+
+
+def _velas(n: int, inicio: float, paso: float, freq: str, ruptura: float = 0.0) -> pd.DataFrame:
+    idx = pd.date_range(end="2026-12-24 14:00", periods=n, freq=freq, tz="UTC")
+    closes = [inicio + i * paso for i in range(n)]
+    opens = [closes[0] - paso] + closes[:-1]
+    highs = [max(o, c) + 0.3 for o, c in zip(opens, closes)]
+    lows = [min(o, c) - 0.3 for o, c in zip(opens, closes)]
+    if ruptura:
+        opens[-1] = closes[-2]
+        closes[-1] = closes[-2] + ruptura
+        highs[-1] = max(opens[-1], closes[-1]) + 0.05
+        lows[-1] = min(opens[-1], closes[-1]) - 0.05
+    return pd.DataFrame({"open": opens, "high": highs, "low": lows, "close": closes}, index=idx)
+
+
+def test_freno_racha_activo_en_demo(monkeypatch, tmp_path):
+    for k in ("MAX_PERDIDAS_SEGUIDAS", "MAX_PERDIDAS_SIMBOLO_DIA", "RACHA_RIESGO_MITAD", "MAX_EDAD_AGIL_MIN"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("MODO", "demo")
+    s = load_settings(tmp_path / "no.env")
+    assert s.max_perdidas_seguidas == 3
+    assert s.max_perdidas_simbolo_dia == 2
+    assert s.racha_riesgo_mitad == 2
+    assert s.max_edad_agil_min == 1.5
+    lim = run_mod.limites(s)
+    base = dict(modo="demo", cuenta_demo=True, pausado=False, confianza=80, spread_usd=10.0,
+                posiciones_propias=0, ops_hoy=0, pnl_hoy=0.0, balance_inicio_dia=80_000.0, dist_sl=100.0)
+    # 2 SL seguidos globales -> todavía permite operar (el riesgo se reduce 0.5x en runner)
+    assert puede_operar(Contexto(**base, perdidas_seguidas_hoy=2), lim)[0]
+    # 3 SL seguidos globales -> bloquea incluso en demo=True
+    ok3, mot3 = puede_operar(Contexto(**base, perdidas_seguidas_hoy=3), lim)
+    assert not ok3 and "pérdidas seguidas" in mot3
+    # 2 SL en el mismo símbolo -> pausa solo ese símbolo; otro símbolo con 0 sigue operando
+    ok_sym, mot_sym = puede_operar(Contexto(**base, perdidas_simbolo_hoy=2), lim)
+    assert not ok_sym and "símbolo pausado hoy" in mot_sym
+    assert puede_operar(Contexto(**base, perdidas_simbolo_hoy=0), lim)[0]
+    # evaluar_filtros coincide con puede_operar
+    assert all(f["ok"] for f in evaluar_filtros(Contexto(**base, perdidas_simbolo_hoy=2), lim)) is False
+
+
+def test_mt5_perdidas_simbolo_hoy_filtra_por_simbolo(monkeypatch):
+    c = MT5.__new__(MT5)
+    c.symbol = "US100Cash"
+    c.mt5 = SimpleNamespace(DEAL_ENTRY_IN=0)
+    deals = [
+        SimpleNamespace(symbol="US100Cash", position_id=1, time=100, entry=1, profit=-120.0, swap=0.0, commission=0.0),
+        SimpleNamespace(symbol="US100Cash", position_id=2, time=200, entry=1, profit=-110.0, swap=0.0, commission=0.0),
+        SimpleNamespace(symbol="GOLD", position_id=3, time=300, entry=1, profit=-90.0, swap=0.0, commission=0.0),
+        SimpleNamespace(symbol="GOLD", position_id=4, time=400, entry=1, profit=150.0, swap=0.0, commission=0.0),
+    ]
+    monkeypatch.setattr(c, "_deals_propios", lambda: deals)
+    monkeypatch.setattr(c, "_dia_local", lambda _t: "hoy")
+    assert c.perdidas_simbolo_hoy("hoy", "US100Cash") == 2
+    assert c.perdidas_simbolo_hoy("hoy", "GOLD") == 1
+    assert c.perdidas_simbolo_hoy("hoy", "BTCUSD") == 0
+
+
+def test_ruptura_m15_bloqueada_contra_h1_en_tendencia_fuerte(monkeypatch):
+    # Replica #657075195: H1 alcista en TENDENCIA_FUERTE, M15 intenta RUPTURA_M15 VENTA -> bloqueada
+    h1 = _velas(80, 48000.0, 2.0, "1h")
+    m15 = _velas(80, 49000.0, -0.02, "15min", ruptura=-0.55)
+    c = float(m15["close"].iloc[-1])
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TENDENCIA, adx_h1=32.0, atr_ratio=1.2, motivo="fuerte"))
+    sig_contra, mot_contra = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set())
+    assert sig_contra is None and "contratendencia fuerte: RUPTURA_M15" in mot_contra, mot_contra
+    # En TRANSICION si se permite la misma ruptura bajista
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=21.0, atr_ratio=1.0, motivo="trans"))
+    sig_trans, mot_trans = agil.evaluar(m15, h1, c, 0.05, "BTCUSD", set())
+    assert sig_trans is not None and sig_trans.patron == "RUPTURA_M15" and sig_trans.lado == -1, mot_trans
+    # A favor de H1 en TENDENCIA_FUERTE -> permitida
+    m15_alc = _velas(80, 49000.0, 0.02, "15min", ruptura=0.55)
+    monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TENDENCIA, adx_h1=32.0, atr_ratio=1.2, motivo="fuerte"))
+    sig_fav, mot_fav = agil.evaluar(m15_alc, h1, float(m15_alc["close"].iloc[-1]), 0.05, "BTCUSD", set())
+    assert sig_fav is not None and sig_fav.patron == "RUPTURA_M15" and sig_fav.lado == 1, mot_fav
+
+
+def test_agil_anti_tarde_90s_y_precio_vivo(tmp_path):
+    s = Settings(modo="demo", data_dir=tmp_path)
+    assert sn.edad_maxima_seg(s, "AGIL", 30, 900) == 90.0
+    assert sn.edad_maxima_seg(s, "CONSENSO", 30, 3600) == 3600.0
+    t_nace = datetime(2026, 12, 24, 14, 30, 0, tzinfo=timezone.utc)
+    sen = sn.Senal("US100Cash", "AGIL", "VENTA", "GIRO_M15|2026-12-24T14:15:00+00:00", 50.0,
+                   nace_en=t_nace, precio_nace=28000.0, vela_seg=900)
+    est_tarde = Estado(tmp_path / "st_tarde.json")
+    # Replica #656884869: 14.7 min (882 s) tarde -> rechazada
+    v_tarde = sn.revisar(est_tarde, s, sen, 28000.0, t_nace + timedelta(seconds=882), 30)
+    assert not v_tarde.ok and "tarde" in v_tarde.motivo
+    # Fresca (60 s <= 90 s) -> aceptada
+    est_ok = Estado(tmp_path / "st_ok.json")
+    v_ok = sn.revisar(est_ok, s, sen, 28000.0, t_nace + timedelta(seconds=60), 30)
+    assert v_ok.ok
+    # Precio vivo movido a favor > 0.25 ATR (para VENTA, bid bajó 20 pts = +0.40 ATR) -> rechazada por movimiento
+    est_mov = Estado(tmp_path / "st_mov.json")
+    v_mov = sn.revisar(est_mov, s, sen, 27980.0, t_nace + timedelta(seconds=30), 30)
+    assert not v_mov.ok and v_mov.mov_atr >= 0.39
+
+
+def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_path, monkeypatch):
+    """Verifica end-to-end en runner.ciclo: 2 SL seguidos -> 0.5x volumen, y sn.revisar recibe ask/bid vivo."""
+    from mesa import boss as boss_mod
+    from mesa import strategy as strat_mod
+    from mesa.news import InformeNoticias
+    from mesa.sentiment import InformeSentimiento
+
+    s = Settings(modo="demo", symbol="BTCUSD", simbolos=["BTCUSD"], agil=True, ciclo_seg=30,
+                 hora_inicio=0, hora_fin=23, data_dir=tmp_path, log_dir=tmp_path,
+                 max_posiciones=0, max_ops_dia=0, max_posiciones_global=0, max_ops_dia_global=0,
+                 max_perdidas_seguidas=3, max_perdidas_simbolo_dia=2, racha_riesgo_mitad=2,
+                 stop_diario_pct=0.0, max_riesgo_abierto_pct=0.0, min_sl_spreads=0.0,
+                 agil_riesgo_estandar_pct=0.15, agil_riesgo_aplus_pct=0.25)
+    h1 = _velas(80, 48000.0, 2.0, "1h")
+    h4 = _velas(80, 46000.0, 100.0, "4h")
+    d1 = _velas(80, 40000.0, 200.0, "1D")
+    m15 = _velas(80, float(h1["close"].iloc[-1]) - 2.13, 0.02, "15min", ruptura=0.55)
+    t_vela = m15.index[-1]
+    ahora = (t_vela - timedelta(hours=2) + timedelta(minutes=15, seconds=20)).to_pydatetime()
+
+    capturado: dict = {}
+    orig_revisar = sn.revisar
+    def spy_revisar(est_, s_, sen_, precio_, ahora_, seg_ciclo=0, anotar=True):
+        capturado["precio_revisar"] = precio_
+        return orig_revisar(est_, s_, sen_, precio_, ahora_, seg_ciclo, anotar=anotar)
+    monkeypatch.setattr(sn, "revisar", spy_revisar)
+    monkeypatch.setattr(run_mod.news, "calendario_cacheado", lambda *_a, **_k: [])
+    monkeypatch.setattr(run_mod.news, "analizar", lambda *_a, **_k: InformeNoticias(resumen="ok", simbolo="BTCUSD"))
+    monkeypatch.setattr(run_mod.sentiment, "analizar", lambda *_a, **_k: InformeSentimiento(resumen="ok", simbolo="BTCUSD", indicadores=[]))
+    monkeypatch.setattr(run_mod.f2, "calcular", lambda *_a, **_k: SimpleNamespace(senal=0, motivo=lambda: "sin senal", vigente=False, dia=ahora, atr=10.0, cierre=49000.0))
+
+    def correr_con_racha(racha: int):
+        opened = []
+        class FakeMT:
+            symbol = "BTCUSD"
+            def velas(self, tf, n):
+                return {"M15": m15, "H1": h1, "H4": h4, "D1": d1}[tf]
+            def spread_usd(self): return 0.05
+            def dia_servidor(self): return ahora.date()
+            def mercado_abierto(self): return True
+            def es_demo(self): return True
+            def info(self):
+                return SimpleNamespace(digits=2, trade_tick_value=0.01, trade_tick_size=0.01,
+                                       volume_min=0.01, volume_step=0.01, volume_max=1000.0)
+            def cuenta(self): return SimpleNamespace(balance=80_000.0, equity=80_000.0)
+            def tick(self): return SimpleNamespace(ask=float(m15["close"].iloc[-1]) + 0.02, bid=float(m15["close"].iloc[-1]) - 0.02)
+            def resumen_dia(self, _d, simbolo=None): return {"ops_hoy": 0, "pnl_hoy": 0.0, "balance_inicio_dia": 80_000.0}
+            def cierres_ajenos_hoy(self, _d): return []
+            def posiciones_propias(self): return []
+            def posiciones_propias_todas(self): return []
+            def perdidas_seguidas_hoy(self, _d): return racha
+            def perdidas_simbolo_hoy(self, _d, _sym=None): return 0
+            def riesgo_abierto_usd(self): return 0.0
+            def abrir(self, lado, vol, d_sl, d_tp, comentario=""):
+                opened.append(vol)
+                return {"ticket": 999, "deal": 1, "precio": float(m15["close"].iloc[-1]) + 0.02, "volumen": vol, "sl": 48000.0, "tp": 51000.0}
+        est = Estado(tmp_path / f"st_{racha}.json")
+        tg = SimpleNamespace(enviar=lambda *_a, **_k: None)
+        run_mod.ciclo(s, FakeMT(), tg, est, ahora=ahora, pausa_visual=0.0)
+        return opened[0]
+
+    vol_0 = correr_con_racha(0)
+    vol_2 = correr_con_racha(2)
+    assert capturado["precio_revisar"] == float(m15["close"].iloc[-1]) + 0.02
+    assert abs(vol_2 - vol_0 * 0.5) <= 0.02, f"Esperaba ~0.5x: vol_0={vol_0}, vol_2={vol_2}"

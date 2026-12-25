@@ -38,6 +38,7 @@ class Contexto:
     posiciones_globales: int = 0
     ops_hoy_global: int = 0
     perdidas_seguidas_hoy: int = 0
+    perdidas_simbolo_hoy: int = 0
     riesgo_abierto_usd: float = 0.0    # pérdida si saltan TODOS los SL abiertos (0 si el SL ya está en ganancia)
     riesgo_nuevo_usd: float = 0.0      # pérdida si salta el SL de la orden propuesta
     dist_sl: float = 0.0               # distancia entrada→SL en precio, MISMAS unidades que spread_usd
@@ -54,6 +55,7 @@ class Limites:
     max_posiciones_global: int = 6
     max_ops_dia_global: int = 12
     max_perdidas_seguidas: int = 3
+    max_perdidas_simbolo_dia: int = 2
     max_riesgo_abierto_pct: float = 1.50
     min_sl_spreads: float = 4.0        # el SL debe estar al menos a N spreads de la entrada
     max_cierres_ajenos: int = 2        # si otro nos cierra tantas posiciones hoy, se deja de abrir
@@ -141,6 +143,8 @@ def puede_operar(c: Contexto, lim: Limites = Limites()) -> tuple[bool, str]:
         return False, f"cartera: {c.ops_hoy_global} operaciones hoy (máx {lim.max_ops_dia_global})"
     if not sin_tope(lim.max_perdidas_seguidas, c.modo) and c.perdidas_seguidas_hoy >= lim.max_perdidas_seguidas:
         return False, f"cartera: {c.perdidas_seguidas_hoy} pérdidas seguidas hoy (máx {lim.max_perdidas_seguidas})"
+    if not sin_tope(lim.max_perdidas_simbolo_dia, c.modo) and c.perdidas_simbolo_hoy >= lim.max_perdidas_simbolo_dia:
+        return False, f"símbolo pausado hoy: {c.perdidas_simbolo_hoy} pérdidas en el mismo símbolo (máx {lim.max_perdidas_simbolo_dia})"
     if not sin_tope(lim.max_cierres_ajenos, c.modo) and c.cierres_ajenos_hoy >= lim.max_cierres_ajenos:
         return False, (f"otro sistema ha cerrado {c.cierres_ajenos_hoy} posiciones nuestras hoy "
                        f"(máx {lim.max_cierres_ajenos}): abrir más solo alimenta la fuga")
@@ -161,6 +165,7 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
     s_posg = sin_tope(lim.max_posiciones_global, c.modo)
     s_opsg = sin_tope(lim.max_ops_dia_global, c.modo)
     s_per = sin_tope(lim.max_perdidas_seguidas, c.modo)
+    s_psym = sin_tope(lim.max_perdidas_simbolo_dia, c.modo)
     s_rie = sin_tope(lim.max_riesgo_abierto_pct, c.modo)
     s_sl = sin_tope(lim.min_sl_spreads, c.modo)
     s_caj = sin_tope(lim.max_cierres_ajenos, c.modo)
@@ -194,6 +199,9 @@ def evaluar_filtros(c: Contexto, lim: Limites = Limites()) -> list[dict]:
         {"filtro": f"Pérdidas seguidas hoy: {SIN_LIMITE_TXT}" if s_per else
                    f"Pérdidas seguidas hoy < {lim.max_perdidas_seguidas}",
          "ok": s_per or c.perdidas_seguidas_hoy < lim.max_perdidas_seguidas, "detalle": str(c.perdidas_seguidas_hoy)},
+        {"filtro": f"Pérdidas símbolo hoy: {SIN_LIMITE_TXT}" if s_psym else
+                   f"Pérdidas símbolo hoy < {lim.max_perdidas_simbolo_dia}",
+         "ok": s_psym or c.perdidas_simbolo_hoy < lim.max_perdidas_simbolo_dia, "detalle": str(c.perdidas_simbolo_hoy)},
         {"filtro": f"Cierres ajenos hoy: {SIN_LIMITE_TXT}" if s_caj else
                    f"Cierres ajenos hoy < {lim.max_cierres_ajenos}",
          "ok": s_caj or c.cierres_ajenos_hoy < lim.max_cierres_ajenos,

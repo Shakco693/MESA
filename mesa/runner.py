@@ -65,6 +65,7 @@ def limites(s, max_spread: float | None = None, simbolo: str | None = None) -> L
                    max_posiciones_global=getattr(s, "max_posiciones_global", 6),
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
                    max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
+                   max_perdidas_simbolo_dia=getattr(s, "max_perdidas_simbolo_dia", 2),
                    max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50),
                    min_sl_spreads=getattr(s, "min_sl_spreads", 4.0),
                    max_cierres_ajenos=getattr(s, "max_cierres_ajenos", 2))
@@ -507,6 +508,14 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
                     if dep.get("familia") == agil.FAMILIA and getattr(s, "agil_riesgo_dinamico", True):
                         riesgo_pct = min(riesgo_pct, agil.riesgo_pct_agil(s, str(fila.get("agil_calidad", agil.CALIDAD_ESTANDAR))))
+                    perdidas_seg = int(mt.perdidas_seguidas_hoy(loc.date()))
+                    racha_mitad = int(getattr(s, "racha_riesgo_mitad", 2))
+                    escalado_racha = racha_mitad > 0 and perdidas_seg >= racha_mitad
+                    if escalado_racha:
+                        riesgo_antes = riesgo_pct
+                        riesgo_pct = round(riesgo_pct * 0.5, 4)
+                        log.info("Defensa racha %s: %d pérdidas seguidas hoy -> riesgo %.3f%% -> %.3f%% (0.5x)",
+                                 sym, perdidas_seg, riesgo_antes, riesgo_pct)
                     vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                                 info.volume_min, info.volume_step, info.volume_max)
                     if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
@@ -514,7 +523,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         # del tope del usuario (RIESGO_PCT, máx. 0,25 %). ACTIVA incluida: una familia con MÁS
                         # evidencia no puede tener MENOS margen que una en incubación.
                         r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
-                        if r_min <= cuenta.balance * s.riesgo_pct / 100:
+                        tope_min_pct = riesgo_pct if escalado_racha else s.riesgo_pct
+                        if r_min <= cuenta.balance * tope_min_pct / 100:
                             vol = info.volume_min
                     riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
                     dia = mt.resumen_dia(loc.date(), simbolo=sym)     # ops de ESTE instrumento; PnL propio
@@ -535,7 +545,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                    balance_inicio_dia=dia_cta["balance_inicio_dia"], tiene_sl_tp=d_sl > 0 and d_tp > 0,
                                    posiciones_globales=len(mt.posiciones_propias_todas()),
                                    ops_hoy_global=mt.resumen_dia(loc.date())["ops_hoy"],
-                                   perdidas_seguidas_hoy=mt.perdidas_seguidas_hoy(loc.date()),
+                                   perdidas_seguidas_hoy=perdidas_seg,
+                                   perdidas_simbolo_hoy=(int(mt.perdidas_simbolo_hoy(loc.date(), sym)) if callable(getattr(mt, "perdidas_simbolo_hoy", None)) else 0),
                                    cierres_ajenos_hoy=len(ajenos),
                                    riesgo_abierto_usd=mt.riesgo_abierto_usd(), riesgo_nuevo_usd=riesgo_usd,
                                    dist_sl=d_sl)
@@ -545,7 +556,16 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     # Anti-entrada tardía (todas las estrategias): una señal solo se ejecuta joven y sin que el
                     # movimiento ya haya ocurrido. Va antes que los filtros duros: es la condición más decisiva.
                     sen = _senal_de(origen, sym, dec.accion, h1, e2 if origen == "F2" else None, fila, r)
-                    ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
+                    px_senal_vivo = float(r.precio)
+                    if hasattr(mt, "tick"):
+                        try:
+                            tk_sen = mt.tick()
+                            px_cand = float(tk_sen.ask) if lado > 0 else float(tk_sen.bid)
+                            if px_cand > 0:
+                                px_senal_vivo = px_cand
+                        except Exception:
+                            pass
+                    ver = sn.revisar(est, s, sen, px_senal_vivo, ahora, segundos_ciclo(s), anotar=not simulacro)
                     fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
                     ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
                     if ok:

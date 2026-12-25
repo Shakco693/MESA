@@ -79,8 +79,12 @@ def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0, vela_seg: float = 0
 
     El que protege de entrar tarde es el filtro de MOVIMIENTO, no el reloj. El reloj solo debe impedir
     que una señal sobreviva a la vela que la creó: pasada esa vela, o hay señal nueva o no hay nada."""
-    tope = {"PA": "max_edad_pa_min", "F2": "max_edad_f2_min"}.get(origen, "max_edad_consenso_min")
-    cfg = float(getattr(s, tope, 0.0)) * 60.0
+    tope = {
+        "PA": "max_edad_pa_min",
+        "F2": "max_edad_f2_min",
+        "AGIL": "max_edad_agil_min",
+    }.get(origen, "max_edad_consenso_min")
+    cfg = float(getattr(s, tope, 1.5 if origen == "AGIL" else 0.0)) * 60.0
     vela = float(vela_seg or 0.0)
     base = min(cfg, vela) if (cfg > 0 and vela > 0) else (cfg or vela)
     return max(base, float(segundos_ciclo or 0))

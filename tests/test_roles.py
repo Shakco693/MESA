@@ -164,7 +164,7 @@ def test_demo_sin_topes_de_cantidad_por_defecto(monkeypatch, tmp_path):
     _env_limpio(monkeypatch, "demo")
     s = load_settings(tmp_path / "no.env")
     assert (s.max_posiciones, s.max_ops_dia, s.max_posiciones_global, s.max_ops_dia_global,
-            s.max_perdidas_seguidas) == (0, 0, 0, 0, 0)
+            s.max_perdidas_seguidas) == (0, 0, 0, 0, 3)
     assert (s.stop_diario_pct, s.max_riesgo_abierto_pct, s.espera_consenso_horas) == (0.0, 0.0, 0.0)
     # lo que NO se toca en demo
     assert (s.riesgo_pct, s.min_confianza, s.min_rr, s.max_spread_usd) == (0.25, 70, 1.5, 80.0)

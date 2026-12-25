@@ -233,6 +233,13 @@ def evaluar(
     if patron == "RUPTURA_M15" and reg.regimen == REGIMEN_RANGO:
         return None, f"espera: ruptura pausada en regimen {REGIMEN_RANGO} (ADX={reg.adx_h1:.1f}, ATR_ratio={reg.atr_ratio:.2f})"
 
+    if patron == "RUPTURA_M15" and reg.regimen == REGIMEN_TENDENCIA and bias_h1 != 0 and not h1_plano and lado != bias_h1:
+        dir_h1 = "alcista" if bias_h1 > 0 else "bajista"
+        return None, (
+            f"contratendencia fuerte: RUPTURA_M15 bloqueada contra H1 {dir_h1} "
+            f"en regimen {REGIMEN_TENDENCIA} (ADX={reg.adx_h1:.1f})"
+        )
+
     if patron == "GIRO_M15":
         h1_contra = (tend_h1 == -lado) or (tend_clara and bias_h1 == -lado)
         h4_contra = (tend_h4 == -lado)
