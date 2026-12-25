@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .atribucion import cargar_atribucion_desde_datos
 from .bitacora import ROLES, escribir_json
+from .estructura_grafico import construir_analisis_grafico
 
 log = logging.getLogger("mesa.panel")
 STATIC = Path(__file__).resolve().parent / "static"
@@ -137,12 +138,24 @@ def crear_servidor(data_dir: Path, log_dir: Path, host: str = "127.0.0.1", port:
                     self._enviar(200, f.read_bytes(), TIPOS.get(f.suffix, "application/octet-stream"))
             elif self.path in ("/centro", "/centro/"):
                 self._enviar(200, (STATIC / "centro.html").read_bytes(), "text/html; charset=utf-8")
+            elif self.path.split("?", 1)[0] in ("/grafico", "/grafico/"):
+                self._enviar(200, (STATIC / "grafico.html").read_bytes(), "text/html; charset=utf-8")
             elif self.path.startswith("/api/grafico"):
-                q = parse_qs(urlparse(self.path).query).get("s", [""])[0]
-                if q and re.fullmatch(r"[A-Za-z0-9]{2,20}", q):          # solo nombres de símbolo simples
-                    self._json(200, _leer_json(data_dir / f"grafico_{q}.json", None))
+                qs = parse_qs(urlparse(self.path).query)
+                if any(k in qs for k in ("simbolo", "tf", "velas", "analisis")):
+                    sim = qs.get("simbolo", qs.get("s", ["BTCUSD"]))[0]
+                    tf = qs.get("tf", ["M15"])[0]
+                    try:
+                        n_velas = int(qs.get("velas", ["250"])[0])
+                    except ValueError:
+                        n_velas = 250
+                    self._json(200, construir_analisis_grafico(data_dir, simbolo=sim, tf=tf, velas=n_velas))
                 else:
-                    self._json(200, _leer_json(data_dir / "grafico.json", None))
+                    q = qs.get("s", [""])[0]
+                    if q and re.fullmatch(r"[A-Za-z0-9]{2,20}", q):          # solo nombres de símbolo simples
+                        self._json(200, _leer_json(data_dir / f"grafico_{q}.json", None))
+                    else:
+                        self._json(200, _leer_json(data_dir / "grafico.json", None))
             elif self.path.startswith("/api/estado"):
                 self._json(200, estado_panel(data_dir, log_dir))
             elif self.path.startswith("/api/atribucion"):

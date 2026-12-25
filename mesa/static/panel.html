@@ -278,6 +278,11 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
 #aviso-op .pie{font-size:11px;color:#9aa4ae;margin-top:9px}
 @keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){#aviso-op .caja{animation:none}}
+.tv-sec{margin:14px 20px 0;background:#0d131f;border:1px solid #243046;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.38)}
+.tv-sec[hidden]{display:none}
+.tv-sec-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:#111722;border-bottom:1px solid #232d40}
+.tv-sec-bar b{font-size:13.5px;color:#e6edf7}
+.tv-sec iframe{width:100%;height:min(74vh,680px);border:0;display:block;background:#0b0f17}
 </style>
 </head>
 <body>
@@ -293,6 +298,7 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <button class="btn" type="button" hidden onclick="probarAviso('COMPRA')" title="Muestra cómo se ve y suena una COMPRA (no abre ninguna orden)" style="color:var(--good)">Probar ▲</button>
   <button class="btn" type="button" hidden onclick="probarAviso('VENTA')" title="Muestra cómo se ve y suena una VENTA (no abre ninguna orden)" style="color:var(--critical)">Probar ▼</button>
   <button class="btn" id="b-sonido" type="button" title="Sonido de las alertas: señal COMPRA/VENTA (toque corto) y orden abierta (toque triple). Clic para activar/desactivar; Mayús+clic para probarlo">🔔 Sonido</button>
+  <button class="btn primary" id="b-grafico-tv" type="button" title="Abrir gráfico interactivo estilo TradingView con BOS, CHoCH, líneas de tendencia, zonas OB/FVG y operaciones">📈 Gráfico</button>
   <a class="btn" href="/centro" style="text-decoration:none" title="Vista detallada: decisión, filtros y registro de actividad">📊 Centro de control</a>
   <a class="btn" href="/oficina/" style="text-decoration:none" title="La sala de los 6 agentes en 3D, con el estado de cada uno en vivo">🧑‍🚀 Sala 3D</a>
 </header>
@@ -305,6 +311,16 @@ footer{color:var(--text-2);font-size:11.5px;padding:0 18px 18px}
   <div class="kpi"><div class="k">Operaciones hoy</div><div class="v num" id="k-ops">—</div><div class="s" id="k-pos">posiciones —</div></div>
 </section>
 <section class="instr" id="instr" aria-label="Instrumentos"></section>
+<section class="tv-sec" id="tv-panel-sec" hidden aria-label="Gráfico interactivo TradingView SMC">
+  <div class="tv-sec-bar">
+    <b>📈 Gráfico TradingView · Análisis Estructural (BOS / CHoCH / Tendencias / OB / FVG)</b>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a class="btn" href="/grafico" style="text-decoration:none" title="Abrir gráfico en pantalla completa">⛶ Pantalla completa</a>
+      <button class="btn" id="b-grafico-cerrar" type="button">✕ Ocultar</button>
+    </div>
+  </div>
+  <iframe id="tv-panel-frame" title="Gráfico TradingView MESA" loading="lazy"></iframe>
+</section>
 <section class="multi" id="multi-sec" aria-label="Gráfico y puntuación por instrumento">
   <div class="graf-cab"><h3 id="multi-tit">Puntuación de los agentes por instrumento</h3>
     <div class="seg" role="group" aria-label="Temporalidad"><button id="g-h4" aria-pressed="true">H4</button><button id="g-h1" aria-pressed="false">H1</button></div>
@@ -1061,5 +1077,25 @@ refrescar(); setInterval(refrescar, 1000); relojes();
   };
 })();
 </script>
+<script>
+(function(){
+  const btn = document.getElementById("b-grafico-tv");
+  const sec = document.getElementById("tv-panel-sec");
+  const cls = document.getElementById("b-grafico-cerrar");
+  const frm = document.getElementById("tv-panel-frame");
+  function toggleTv(forceOpen){
+    if (!sec || !frm) return;
+    const abrir = forceOpen !== undefined ? forceOpen : sec.hidden;
+    sec.hidden = !abrir;
+    if (abrir && !frm.src) {
+      frm.src = "/grafico?embed=1&simbolo=BTCUSD&tf=M15";
+    }
+    if (btn) btn.setAttribute("aria-expanded", String(abrir));
+    if (abrir) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  if (btn) btn.addEventListener("click", function(){ toggleTv(); });
+  if (cls) cls.addEventListener("click", function(){ toggleTv(false); });
+})();
+<\/script>
 </body>
 </html>
