@@ -28,6 +28,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .estructura_grafico import construir_analisis_grafico
+
 log = logging.getLogger("mesa.miniapp")
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_EDAD_INITDATA = 24 * 3600      # Telegram lo renueva cada vez que se abre la app
@@ -207,6 +209,19 @@ def crear_servidor(data_dir: Path, token: str, chat_id: str, host: str = "127.0.
             if ruta in ("/", "/app", "/app/", "/index.html"):
                 # la página es pública: sin firma válida no pinta datos, solo el aviso de «abre desde Telegram»
                 return self._enviar(200, (STATIC / "miniapp.html").read_bytes(), "text/html; charset=utf-8")
+            if ruta in ("/grafico", "/grafico/"):
+                return self._enviar(200, (STATIC / "grafico.html").read_bytes(), "text/html; charset=utf-8")
+            if ruta == "/api/grafico":
+                if not self._autorizado():
+                    return self._json(403, {"error": "no autorizado: abre la Mesa desde el botón de tu chat"})
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                sim = (qs.get("simbolo") or qs.get("s") or ["BTCUSD"])[0]
+                tf = (qs.get("tf") or ["M15"])[0]
+                try:
+                    n_velas = int((qs.get("velas") or ["250"])[0])
+                except ValueError:
+                    n_velas = 250
+                return self._json(200, construir_analisis_grafico(data_dir, simbolo=sim, tf=tf, velas=n_velas))
             if ruta == "/api/miniapp":
                 if not self._autorizado():
                     return self._json(403, {"error": "no autorizado: abre la Mesa desde el botón de tu chat"})

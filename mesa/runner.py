@@ -1740,6 +1740,15 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
                  posiciones=[{"ticket": p.ticket, "simbolo": p.symbol, "lado": "COMPRA" if p.type == 0 else "VENTA",
                               "volumen": p.volume, "precio": p.price_open, "sl": p.sl, "tp": p.tp,
                               "pnl": round(p.profit, 2)} for p in ps])
+        try:
+            from .atribucion import registrar_operaciones_cerradas
+            cerradas = list(dia.get("operaciones") or [])
+            fn_rec = getattr(mt, "operaciones_cerradas_recientes", None)
+            if callable(fn_rec):
+                cerradas.extend(fn_rec(dias=3) or [])
+            registrar_operaciones_cerradas(s.data_dir, cerradas)
+        except Exception as e:
+            log.debug("No se pudieron persistir operaciones cerradas: %s", e)
         ultimos = est.d.get("instrumentos", {})
         instr = []
         hoy = ahora.astimezone(ZoneInfo(s.tz_local)).date()

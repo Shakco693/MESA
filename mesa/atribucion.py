@@ -394,3 +394,89 @@ def cargar_atribucion_desde_datos(data_dir: Path, deals_mt5: Iterable | None = N
             pass
 
     return calcular_atribucion(ops)
+
+ARCHIVO_OPERACIONES_CERRADAS = "operaciones_cerradas.jsonl"
+
+
+def _tickets_registrados(jsonl_path: Path) -> set[str]:
+    vistos: set[str] = set()
+    if not jsonl_path.exists():
+        return vistos
+    try:
+        for linea in jsonl_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            linea = linea.strip()
+            if not linea:
+                continue
+            try:
+                obj = json.loads(linea)
+            except Exception:
+                continue
+            if isinstance(obj, dict):
+                tk = str(obj.get("ticket") or "").strip()
+                if tk:
+                    vistos.add(tk)
+    except Exception:
+        pass
+    return vistos
+
+
+def registrar_operaciones_cerradas(data_dir: Path, operaciones: Iterable[dict]) -> int:
+    """Persiste operaciones cerradas de forma idempotente (sin duplicar tickets) en
+    data_dir/operaciones_cerradas.jsonl para que /api/atribucion conserve el historial acumulado."""
+    data_dir = Path(data_dir)
+    jsonl_path = data_dir / ARCHIVO_OPERACIONES_CERRADAS
+    vistos = _tickets_registrados(jsonl_path)
+    por_ticket = _mapa_decisiones_por_ticket(data_dir / "decisiones.csv")
+    nuevas: list[dict] = []
+
+    for raw in operaciones or ():
+        if not isinstance(raw, dict):
+            continue
+        if raw.get("prueba"):
+            continue
+        estado = str(raw.get("estado") or "").strip().lower()
+        if estado and estado != "cerrada":
+            continue
+        tk = str(raw.get("ticket") or "").strip()
+        if not tk or tk in vistos:
+            continue
+        enriquecida = dict(raw)
+        if tk in por_ticket:
+            meta = por_ticket[tk]
+            enriquecida.setdefault("simbolo", meta.get("simbolo", ""))
+            if not enriquecida.get("simbolo"):
+                enriquecida["simbolo"] = meta.get("simbolo", "")
+            if not enriquecida.get("estrategia"):
+                enriquecida["estrategia"] = meta.get("estrategia", "")
+            if not enriquecida.get("agil_patron"):
+                enriquecida["agil_patron"] = meta.get("agil_patron", "")
+            if enriquecida.get("riesgo_usd") is None and meta.get("riesgo_usd") is not None:
+                enriquecida["riesgo_usd"] = meta.get("riesgo_usd")
+            if not enriquecida.get("ts_utc"):
+                enriquecida["ts_utc"] = meta.get("ts_utc", "")
+        norm = normalizar_operacion(enriquecida)
+        if norm is None:
+            continue
+        registro = {
+            **norm,
+            "estado": "cerrada",
+            "magic": enriquecida.get("magic"),
+            "comentario": str(enriquecida.get("comentario") or enriquecida.get("comment") or ""),
+            "agil_patron": str(enriquecida.get("agil_patron") or enriquecida.get("patron") or ""),
+            "lado": str(enriquecida.get("lado") or ""),
+            "volumen": _float_opt(enriquecida.get("volumen")),
+            "precio": _float_opt(enriquecida.get("precio")),
+            "cerrada_por": str(enriquecida.get("cerrada_por") or ""),
+        }
+        if not registro["ts_utc"]:
+            registro["ts_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        vistos.add(tk)
+        nuevas.append(registro)
+
+    if not nuevas:
+        return 0
+    data_dir.mkdir(parents=True, exist_ok=True)
+    with jsonl_path.open("a", encoding="utf-8") as f:
+        for reg in nuevas:
+            f.write(json.dumps(reg, ensure_ascii=False) + "\n")
+    return len(nuevas)

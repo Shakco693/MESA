@@ -250,11 +250,58 @@ class MT5:
                 else:
                     por = "otro EA" + (f" (magic {ext[0].magic})" if ext[0].magic else " sin magic")
             hora = (datetime(1970, 1, 1) + timedelta(seconds=int(e.time))).replace(tzinfo=TZ_SERVER)                 .astimezone(ZoneInfo(self.s.tz_local))
+            ts_ref = max((int(d.time) for d in salidas), default=int(e.time))
+            ts_utc = (datetime(1970, 1, 1) + timedelta(seconds=ts_ref)).replace(tzinfo=TZ_SERVER).astimezone(timezone.utc).isoformat(timespec="seconds")
             out.append({"ticket": e.position_id, "simbolo": e.symbol, "lado": "COMPRA" if e.type == 0 else "VENTA",
                         "volumen": e.volume, "precio": e.price, "hora": hora.strftime("%H:%M"), "estado": estado,
                         "cerrada_por": por, "resultado": round(neto, 2),
+                        "magic": int(getattr(e, "magic", 0) or 0), "comentario": str(getattr(e, "comment", "") or ""),
+                        "ts_utc": ts_utc,
                         "prueba": "PRUEBA" in (e.comment or "").upper()})
         return sorted(out, key=lambda x: x["hora"])
+
+    def operaciones_cerradas_recientes(self, dias: int = 3) -> list[dict]:
+        """Posiciones propias cerradas en los últimos `dias` días (incluye runners abiertos en días previos)."""
+        ds = self._deals_propios(dias=dias)
+        abiertas = {p.ticket for p in self.posiciones_propias_todas()}
+        out = []
+        for e in ds:
+            if e.entry != self.mt5.DEAL_ENTRY_IN or e.magic != self.s.magic:
+                continue
+            if e.position_id in abiertas:
+                continue
+            salidas = [d for d in ds if d.position_id == e.position_id and d.entry != self.mt5.DEAL_ENTRY_IN]
+            if not salidas:
+                continue
+            if "PRUEBA" in (e.comment or "").upper():
+                continue
+            neto = sum(d.profit + d.swap + d.commission + getattr(d, "fee", 0.0) for d in salidas + [e])
+            ext = [d for d in salidas if d.magic != self.s.magic]
+            if not ext:
+                por = "mesa"
+            elif all(getattr(d, "reason", 0) in (0, 1, 2) for d in ext):
+                por = "manual"
+            elif any(getattr(d, "reason", 0) in (4, 5) for d in ext):
+                por = "SL/TP"
+            else:
+                por = "otro EA" + (f" (magic {ext[0].magic})" if ext[0].magic else " sin magic")
+            ts_ref = max(int(d.time) for d in salidas)
+            ts_utc = (datetime(1970, 1, 1) + timedelta(seconds=ts_ref)).replace(tzinfo=TZ_SERVER).astimezone(timezone.utc).isoformat(timespec="seconds")
+            out.append({
+                "ticket": e.position_id,
+                "simbolo": e.symbol,
+                "lado": "COMPRA" if e.type == 0 else "VENTA",
+                "volumen": e.volume,
+                "precio": e.price,
+                "estado": "cerrada",
+                "cerrada_por": por,
+                "resultado": round(neto, 2),
+                "magic": int(getattr(e, "magic", 0) or 0),
+                "comentario": str(getattr(e, "comment", "") or ""),
+                "ts_utc": ts_utc,
+                "prueba": False,
+            })
+        return out
 
     def cierres_ajenos_hoy(self, hoy_local) -> list[dict]:
         """Posiciones NUESTRAS que ha cerrado otro, hoy. Ni la Mesa ni su SL/TP.
