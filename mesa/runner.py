@@ -23,6 +23,7 @@ from . import estrategia_lh as lh
 from . import estrategia_don as don
 from . import estrategia_dia as diaria
 from . import estrategia_agil as agil
+from . import estrategia_mom as mom
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -392,6 +393,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 except Exception as e:
                     log.warning("AGIL gestion fallo: %s", e)
             prop, origen, gatillo = _agil_en_esceptico(s, mt, est, h1, r, prop, origen, gatillo, spread, fila, simulacro)
+            if not simulacro and est.d.get("mom_abiertas"):
+                try:
+                    gestionar_mom(s, mt, est, ahora)
+                except Exception as e:
+                    log.warning("MOM_H1 gestion fallo: %s", e)
+            prop, origen, gatillo = _mom_en_esceptico(s, mt, est, h1, prop, origen, gatillo, spread, fila, simulacro)
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -457,6 +464,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
             if origen == agil.FAMILIA:
                 fila["estrategia"] = "AGIL EXPERIMENTAL"
                 dep = {"estado": "EXPERIMENTAL", "familia": agil.FAMILIA, "riesgo_pct": min(float(s.riesgo_pct), 0.25)}
+            if origen == mom.FAMILIA:
+                p_mom = mom.ParamsMOM()
+                fila["estrategia"] = "MOM_H1 ACTIVA"
+                dep = {"estado": "ACTIVA", "familia": mom.FAMILIA, "riesgo_pct": p_mom.riesgo_pct}
             if origen == "PA":
                 fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
@@ -618,7 +629,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                        f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
                                                        "mesa_don" if dep.get("familia") == "DON" else
                                                        "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
-                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_btc"))
+                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_mom" if dep.get("familia") == mom.FAMILIA else "mesa_btc"))
                             fila.update(ticket=res["ticket"], ejecutada=True)
                             instancia.registrar(est, res["ticket"])
                             # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
@@ -667,6 +678,31 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                     }
                                     est["agil_abiertas"] = ab
                                 tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
+                            if dep.get("familia") == mom.FAMILIA:
+                                p_mom = mom.ParamsMOM()
+                                with est._lock:
+                                    ab = dict(est.d.get("mom_abiertas", {}))
+                                    ab[str(res["ticket"])] = {
+                                        "simbolo": sym,
+                                        "familia": mom.FAMILIA,
+                                        "lado": int(lado),
+                                        "entrada": float(res["precio"]),
+                                        "sl_inicial": float(res["sl"]),
+                                        "tp_inicial": float(res["tp"]),
+                                        "atr_entrada": float(fila.get("mom_atr") or r.atr),
+                                        "dist_sl": float(d_sl),
+                                        "mejor_precio": float(res["precio"]),
+                                        "be_activo": False,
+                                        "ts_entrada": ahora.isoformat(),
+                                        "t": ahora.isoformat(),
+                                        "riesgo_pct": round(riesgo_pct, 4),
+                                    }
+                                    est["mom_abiertas"] = ab
+                                tg.enviar(
+                                    f"MOM_H1 {sym}: {dec.accion} Donchian {p_mom.donchian_n} H1 @ {n(res['precio'])} | "
+                                    f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_mom.be_r:g}R | "
+                                    f"trail {p_mom.trail_atr:g} ATR | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
+                                )
                             if dep.get("familia") == consenso.FAMILIA:
                                 cu = dict(est.d.get("consenso_ultima", {}))
                                 cu[sym] = ahora.isoformat()
@@ -787,6 +823,11 @@ def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.S
                         float(fila.get("pa_atr") or r.atr),
                         nace_en=_utc(datetime.fromisoformat(fila["pa_confirm"]), timedelta(minutes=5)),
                         precio_nace=float(fila.get("pa_precio") or r.precio), vela_seg=5 * 60)
+    if origen == mom.FAMILIA and fila.get("mom_t"):
+        return sn.Senal(sym, origen, accion, str(fila["mom_t"]),
+                        float(fila.get("mom_atr") or r.atr),
+                        nace_en=_utc(h1.index[-1], timedelta(hours=1)),
+                        precio_nace=float(h1.close.iloc[-1]), vela_seg=3600)
     if origen == "F2" and e2 is not None:
         return sn.Senal(sym, origen, accion, str(e2.dia), float(e2.atr),
                         nace_en=_utc(e2.dia, timedelta(days=1)), precio_nace=float(e2.cierre),
@@ -813,7 +854,7 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      [], r, g)
 
 
-FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA)
+FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA)
 
 
 def veta_tendencia(origen: str) -> bool:
@@ -902,7 +943,7 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
 
 
 # Comentarios con los que la Mesa marca cada familia al abrir (ver la llamada a `abrir`).
-FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_btc")
+FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom", "mesa_btc")
 
 
 def _de_otra_familia(pos, propia: str = "mesa_don") -> bool:
@@ -1504,6 +1545,128 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                 est["agil_abiertas"] = actual
 
 
+
+
+def _mom_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
+    """Familia MOM_H1: ruptura bidireccional Donchian 30 H1 + EMA100 para BTCUSD y ETHUSD (0.10% riesgo)."""
+    sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
+    if not mom.simbolo_activo(sym):
+        return prop, origen, gatillo
+    p = mom.ParamsMOM()
+    try:
+        ab_mom = dict(est.d.get("mom_abiertas", {}))
+        vivas_sym = [
+            x for x in (mt.posiciones_propias() or [])
+            if str(getattr(x, "comment", "") or "").startswith("mesa_mom") or str(getattr(x, "ticket", "")) in ab_mom
+        ]
+        if vivas_sym:
+            fila["mom"] = f"ACTIVA: ya hay posicion MOM_H1 abierta en {sym} (#{getattr(vivas_sym[0], 'ticket', '?')})"
+            return prop, origen, gatillo
+    except Exception:
+        pass
+
+    usadas = set(est.d.get("mom_usadas", []))
+    try:
+        sig, mot = mom.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p)
+    except Exception as e:
+        fila["mom"] = f"error: {str(e)[:70]}"
+        log.warning("MOM_H1 %s fallo: %s", sym, str(e)[:160])
+        return prop, origen, gatillo
+    if sig is None:
+        fila["mom"] = f"ACTIVA: {mot}"
+        return prop, origen, gatillo
+
+    clave = f"{sym.upper()}|{sig.t}"
+    if not simulacro:
+        with est._lock:
+            lst = list(est.d.get("mom_usadas", []))
+            if clave not in lst:
+                lst.append(clave)
+            est["mom_usadas"] = lst[-400:]
+
+    if prop.accion != "ESPERAR":
+        fila["mom"] = f"ACTIVA: {mot} (otra familia tiene prioridad)"
+        return prop, origen, gatillo
+
+    accion = "COMPRA" if sig.lado > 0 else "VENTA"
+    fila.update(
+        mom=f"ACTIVA: {accion} | {sig.motivo}",
+        mom_t=str(sig.t),
+        mom_atr=round(sig.atr, 8),
+    )
+    rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
+    nueva = Propuesta(
+        accion,
+        sig.entrada,
+        sig.stop,
+        sig.tp,
+        confianza=max(s.min_confianza, 80),
+        rr=rr,
+        radar=prop.radar,
+        graficos=prop.graficos,
+        motivos=[f"MOM_H1: {sig.motivo}"],
+    )
+    return nueva, mom.FAMILIA, f"ruptura Donchian {p.donchian_n} H1 + EMA{p.ema_tendencia}"
+
+
+def gestionar_mom(s, mt: MT5, est: Estado, ahora: datetime) -> None:
+    """Gestiona posiciones MOM_H1: BE en +1.5R (+0.10R), trailing 6.0 ATR H1 monotonico y cierre a 168 h."""
+    with est._lock:
+        abiertas = dict(est.d.get("mom_abiertas", {}))
+    if not abiertas:
+        return
+    p = mom.ParamsMOM()
+    propias = {str(x.ticket): x for x in mt.posiciones_propias_todas()}
+    vivas = {tk: x for tk, x in propias.items() if tk in abiertas and not _de_otra_familia(x, "mesa_mom")}
+    cambio = False
+    for tk, x in vivas.items():
+        info = dict(abiertas[tk])
+        sym_p = getattr(x, "symbol", None) or info.get("simbolo") or mt.symbol
+        ts_ent = info.get("ts_entrada") or info.get("t")
+        if ts_ent and mom.expiro_tiempo(ts_ent, ahora, p):
+            try:
+                mt.para(sym_p).cerrar(x)
+                log.info("MOM_H1: #%s %s cerrada por tiempo (%dh)", tk, sym_p, p.max_hold_horas)
+            except MT5Error as e:
+                log.warning("MOM_H1: no pude cerrar #%s por tiempo: %s", tk, str(e)[:120])
+            continue
+
+        lado = int(info.get("lado") or (1 if getattr(x, "type", 0) == 0 else -1))
+        entrada = float(info.get("entrada") or getattr(x, "price_open", 0.0))
+        px_act = float(getattr(x, "price_current", entrada) or entrada)
+        mejor_prev = float(info.get("mejor_precio", entrada))
+        mejor = max(mejor_prev, px_act) if lado > 0 else min(mejor_prev, px_act)
+        if mejor != mejor_prev:
+            info["mejor_precio"] = mejor
+            abiertas[tk] = info
+            cambio = True
+
+        atr_ent = float(info.get("atr_entrada") or 0.0)
+        dist_sl = float(info.get("dist_sl") or abs(entrada - float(info.get("sl_inicial") or getattr(x, "sl", 0.0))))
+        sl_act = float(getattr(x, "sl", 0.0) or 0.0)
+        nuevo_sl, evento = mom.calcular_stop_gestion(entrada, lado, atr_ent, dist_sl, sl_act, mejor, p)
+        if nuevo_sl is not None:
+            try:
+                if mt.para(sym_p).modificar_sl(x, nuevo_sl) is not False:
+                    if "BE" in evento and not info.get("be_activo"):
+                        info["be_activo"] = True
+                        abiertas[tk] = info
+                        cambio = True
+                    log.info(
+                        "MOM_H1: #%s %s %s SL %s -> %s (mejor %s)",
+                        tk, sym_p, evento, f"{sl_act:,.5g}", f"{nuevo_sl:,.5g}", f"{mejor:,.5g}",
+                    )
+            except MT5Error as e:
+                log.warning("MOM_H1: no pude mover SL de #%s: %s", tk, str(e)[:120])
+
+    for tk in [k for k in list(abiertas.keys()) if k not in propias]:
+        del abiertas[tk]
+        cambio = True
+    if cambio:
+        with est._lock:
+            est["mom_abiertas"] = abiertas
+
+
 def gestionar_consenso(s, mt: MT5) -> None:
     """Posiciones del CONSENSO: break-even al alcanzar +BE_CONSENSO_R.
 
@@ -1607,7 +1770,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
                 d_snap = dict(est.d)
         else:
             d_snap = dict(getattr(est, "d", {}) or {})
-        for clave in ("agil_abiertas", "pa_abiertas", "don_abiertas", "dia_abiertas", "lh_abiertas"):
+        for clave in ("agil_abiertas", "pa_abiertas", "don_abiertas", "dia_abiertas", "lh_abiertas", "mom_abiertas"):
             reg = d_snap.get(clave)
             if isinstance(reg, dict):
                 tickets_ajenos_f2.update(str(k) for k in reg.keys())
@@ -1620,7 +1783,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
     for p in mt.posiciones_propias():
         tk = str(getattr(p, "ticket", ""))
         com = str(getattr(p, "comment", "") or "")
-        if com.startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil")):
+        if com.startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom")):
             continue                       # consenso, PA, DON, LH, DIA y AGIL tienen su propia gestión
         if tk in tickets_ajenos_f2:
             continue                       # blindaje por ticket si el broker borró/alteró comment tras parcial
@@ -1725,7 +1888,8 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
          # umbral/margen del consenso de cada instrumento (el panel pinta el del que esté mirando)
          "umbral_consenso": {x: [umbral_consenso(s, x), margen_consenso(s, x)] for x in s.simbolos},
          "min_confianza_simbolo": {x: min_confianza_de(s, x) for x in s.simbolos},
-         "umbrales_consenso_texto": texto_umbrales_consenso(s)}
+         "umbrales_consenso_texto": texto_umbrales_consenso(s),
+         "mom_h1": {"activo": True, "simbolos": list(mom.SIMBOLOS_ACTIVOS), "riesgo_pct": mom.ParamsMOM().riesgo_pct, "abiertas": len(est.d.get("mom_abiertas") or {})}}
     if mt is None:
         return d
     try:

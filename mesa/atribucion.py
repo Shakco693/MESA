@@ -88,7 +88,7 @@ def clasificar_estrategia(
     if "GOLD_NEXUS" in com or "GOLD_NEXUS" in est:
         return "GOLD_NEXUS"
 
-    if est in ("AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "AGIL", "DON", "DIA", "PA", "MANUAL"):
+    if est in ("AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "AGIL", "DON", "MOM_H1", "DIA", "PA", "MANUAL"):
         if est == "AGIL":
             if "PULLBACK" in pat or "PULLBACK" in com:
                 return "AGIL_PULLBACK_M15"
@@ -103,6 +103,8 @@ def clasificar_estrategia(
             return "AGIL_RUPTURA_M15"
         return "AGIL"
 
+    if "MESA_MOM" in com or est.startswith("MOM"):
+        return "MOM_H1"
     if "MESA_DON" in com or est.startswith("DON"):
         return "DON"
     if "MESA_DIA" in com or est.startswith("DIA"):

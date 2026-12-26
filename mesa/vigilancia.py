@@ -94,7 +94,7 @@ def operaciones_vivo(mt, sym: str, consenso: bool = False, prefijo: str | None =
             continue
         com = str(getattr(p["entrada"], "comment", ""))
         es_cons = com.startswith(CONSENSO_COMENTARIO)
-        es_otra = com.startswith(("mesa_pa", "mesa_don", "mesa_lh"))   # cada familia se mide aparte
+        es_otra = com.startswith(("mesa_pa", "mesa_don", "mesa_lh", "mesa_mom"))   # cada familia se mide aparte
         if prefijo is not None:
             if not com.startswith(prefijo):
                 continue
