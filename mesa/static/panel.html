@@ -422,6 +422,15 @@
 
   <!-- ==================== VISTA TERMINAL ==================== -->
   <section class="view-sec" data-views="terminal">
+        <!-- Barra superior de los 4 Instrumentos (Selector principal + Radar vivo) -->
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-head" style="padding:5px 11px">
+        <div class="card-title">🔥 Mercados en Vivo · Clic para cambiar gráfico</div>
+        <span class="muted" style="font-size:10.5px">MOM_H1 · DON · AGIL · ORB · Spread vivo</span>
+      </div>
+      <div class="heatmap-grid" id="heatmap-grid" style="padding:8px 10px"></div>
+    </div>
+
     <div class="workspace">
       <!-- COLUMNA IZQUIERDA (68%): Selector + Velas + RSI -->
       <div class="col-left">
@@ -550,13 +559,13 @@
       </div>
     </div>
 
-    <!-- Market Heatmap 4 Activos -->
+    <!-- Pipeline en vivo de los 6 Agentes de MESA (visible directamente en Terminal) -->
     <div class="card" style="margin-top:10px">
       <div class="card-head">
-        <div class="card-title">🔥 Radar / Heatmap de Mercados (clic para cambiar gráfico)</div>
-        <span class="muted" style="font-size:10.5px">MOM_H1 · DON · AGIL · Spread vivo</span>
+        <div class="card-title">🤖 Pipeline de los 6 Agentes · MESA en vivo</div>
+        <span class="muted mono" id="main-agents-sub">Último ciclo —</span>
       </div>
-      <div class="heatmap-grid" id="heatmap-grid"></div>
+      <div class="agents-6" id="main-agents-6"></div>
     </div>
   </section>
 
@@ -1338,7 +1347,9 @@
       const bias = tr.H1 || 0;
       const tile = el("div", "hm-tile" + (i.simbolo === activeSym ? " active" : "") + (bias > 0 ? " bull-bg" : bias < 0 ? " bear-bg" : ""));
       const isCrypto = i.simbolo === "BTCUSD" || i.simbolo === "ETHUSD";
-      const stratTag = isCrypto && c.mom_h1 ? "MOM_H1 + AGIL" : (i.estrategia || "AGIL");
+      const isGold = i.simbolo === "GOLD";
+      const orbOn = Boolean(c.orb_lon_gold || c.orb || i.orb || i.orb_lon_gold || (atribData && atribData.por_estrategia && atribData.por_estrategia.ORB_LON_GOLD));
+      const stratTag = isCrypto && c.mom_h1 ? "MOM_H1 + AGIL" : (isGold && orbOn ? "ORB + " + (i.estrategia || "F2") : (i.estrategia || "AGIL"));
       tile.innerHTML =
         '<div class="hm-t1"><b>' + i.simbolo + '</b><span class="badge ' + (bias > 0 ? "bull" : bias < 0 ? "bear" : "") + '">' + (bias > 0 ? "▲ ALCISTA" : bias < 0 ? "▼ BAJISTA" : "= NEUTRAL") + '</span></div>' +
         '<div class="hm-t2"><span class="px">' + fmt(i.bid, dg) + '</span><span class="badge purple">' + stratTag + '</span></div>' +
@@ -1428,12 +1439,16 @@
     const vivo = (stateData && stateData.vivo) || {};
     const rolesDef = (stateData && stateData.roles_def) || [];
     const roles = vivo.roles || {};
-    $("agents-6").innerHTML = rolesDef.map(r => {
+    const agHtml = rolesDef.map(r => {
       const st = roles[r.clave] || {};
       const est = String(st.estado || "en_espera");
       const cls = est === "listo" ? "bull" : est === "trabajando" ? "cyan" : (est === "veto" || est === "error") ? "bear" : "";
-      return '<div class="ag6-card"><b><span>' + r.nombre + '</span><span class="badge ' + cls + '">' + est + '</span></b><p>' + (st.resumen || r.funcion || "En espera") + '</p></div>';
+      const dotCol = est === "listo" ? "var(--bull)" : est === "trabajando" ? "var(--cyan)" : (est === "veto" || est === "error") ? "var(--bear)" : "var(--dim)";
+      return '<div class="ag6-card"><b><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;border-radius:50%;background:' + dotCol + ';display:inline-block"></i>' + r.nombre + '</span><span class="badge ' + cls + '">' + est + '</span></b><p>' + (st.resumen || r.funcion || "En espera") + '</p></div>';
     }).join("");
+    $("agents-6").innerHTML = agHtml;
+    if ($("main-agents-6")) $("main-agents-6").innerHTML = agHtml;
+    if ($("main-agents-sub")) $("main-agents-sub").textContent = (vivo.simbolo ? ("Ciclo " + vivo.simbolo + " · " + (vivo.estado || "—")) : "Esperando ciclo") + (vivo.fin ? (" · " + fmtTimeGT(vivo.fin) + " UTC-6") : "");
     const logArr = (stateData && stateData.log) || [];
     $("log-box").textContent = logArr.length ? logArr.join("\n") : "Sin líneas de log.";
     $("tech-summary").textContent = (vivo.simbolo || "—") + " · " + logArr.length + " líneas";
