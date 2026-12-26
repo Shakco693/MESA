@@ -623,7 +623,7 @@ def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango(monkeypat
 
     # Contra H1=+1 y H4=+1 -> bloqueado por contratendencia fuerte
     sig_blk, mot_blk = agil.evaluar(
-        m15, h1_up, precio, 1.0, "US100Cash", set(),
+        m15, h1_up, precio, 1.0, "EURUSD", set(),
         us100_bloqueo_horas_utc=(), tend_h1=1, tend_h4=1,
     )
     assert sig_blk is None and "contratendencia fuerte" in mot_blk and "GIRO_M15" in mot_blk, mot_blk
@@ -632,7 +632,7 @@ def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango(monkeypat
     from types import SimpleNamespace
     monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=20.0, atr_ratio=1.0, motivo="trans"))
     sig_ok, mot_ok = agil.evaluar(
-        m15, h1_up, precio, 1.0, "US100Cash", set(),
+        m15, h1_up, precio, 1.0, "EURUSD", set(),
         us100_bloqueo_horas_utc=(), tend_h1=0, tend_h4=0,
     )
     assert sig_ok is not None and sig_ok.lado == -1 and sig_ok.patron == "GIRO_M15", mot_ok

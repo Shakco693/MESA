@@ -44,9 +44,15 @@ GOLD_PRE_ROLLOVER_MIERCOLES_MIN_R = 0.60  # miercoles 21:50-21:58 UTC (15:50-15:
 GOLD_PRE_ROLLOVER_MIERCOLES_INICIO_MIN = 21 * 60 + 50
 GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN = 21 * 60 + 58
 
-# Perfil cuantitativo validado para cripto (BTCUSD, ETHUSD): escala ATR H1 + alineacion H1/H4 + trailing amplio
-# Backtest 2024-2026 (IS+OOS): BTCUSD PF 0.74 -> 1.26 (+104.4R, 62 golazos >=3R), ETHUSD PF 0.69 -> 1.09 (+38.9R, 55 >=3R).
+# Perfil cuantitativo validado H1-ATR golazos: escala ATR H1 + alineacion H1/H4 + trailing amplio (sin time-stop 2h)
+# Backtest 2024-2026 (IS+OOS, spreads reales XM):
+# - BTCUSD: PF 0.74 -> 1.30 (+111.2R, IS 1.32, OOS 1.29, DD 21.4R, 57 golazos >=3R)
+# - ETHUSD: PF 0.69 -> 1.09 (+38.9R, 55 golazos >=3R)
+# - GOLD: PF 0.93 (-98.0R, DD 142.1R) -> PF 1.42 (+85.4R, IS 1.67, OOS 1.12, DD 19.1R, 41 golazos >=3R)
+# - US100Cash (solo compras): PF 0.98 (-27.4R, DD 60.4R) -> PF 1.12 (+14.4R, IS 1.00, OOS 1.39, DD 16.5R, 13 golazos >=3R)
 CRIPTO_SIMBOLOS = ("BTCUSD", "ETHUSD")
+PERFIL_H1_SIMBOLOS = ("BTCUSD", "ETHUSD", "GOLD", "US100Cash")
+AGIL_SOLO_COMPRAS_SIMBOLOS = ("US100Cash",)
 CRIPTO_SL_ATR_H1 = 1.50
 CRIPTO_RR_OBJETIVO = 12.0
 CRIPTO_BE_R = 2.00
@@ -298,14 +304,18 @@ def evaluar(
         else CALIDAD_ESTANDAR
     )
 
-    es_cripto = str(sym).upper() in CRIPTO_SIMBOLOS
-    if es_cripto:
+    sym_u = str(sym).upper()
+    if sym_u in {s.upper() for s in AGIL_SOLO_COMPRAS_SIMBOLOS} and lado < 0:
+        return None, f"{sym} solo compras en AGIL: venta {patron} bloqueada (sesgo estructural alcista)"
+
+    usa_perfil_h1 = sym_u in {s.upper() for s in PERFIL_H1_SIMBOLOS}
+    if usa_perfil_h1:
         if bias_h1 != lado:
             dir_h1 = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
-            return None, f"cripto requiere alineacion H1: {patron} contra H1 {dir_h1}"
+            return None, f"{sym} perfil H1 requiere alineacion H1: {patron} contra H1 {dir_h1}"
         if tend_h4 is not None and int(tend_h4) == -lado:
             dir_h4 = {1: "alcista", -1: "bajista", 0: "neutro"}.get(int(tend_h4), str(tend_h4))
-            return None, f"cripto requiere alineacion H4: {patron} contra H4 {dir_h4}"
+            return None, f"{sym} perfil H1 requiere alineacion H4: {patron} contra H4 {dir_h4}"
         dist_sl = max(CRIPTO_SL_ATR_H1 * atr_h1, MIN_SL_SPREADS * max(float(spread), 0.0))
         dist_tp = CRIPTO_RR_OBJETIVO * dist_sl
     else:
@@ -325,7 +335,7 @@ def evaluar(
         regimen=reg.regimen,
         calidad=calidad,
         h1_alineado=(bias_h1 == lado),
-        atr_h1=(atr_h1 if es_cripto else 0.0),
+        atr_h1=(atr_h1 if usa_perfil_h1 else 0.0),
     ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
 
 

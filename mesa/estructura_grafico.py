@@ -825,6 +825,7 @@ def _sesgo_rapido(velas: list[dict[str, float | int]]) -> str:
 
 
 CRIPTO_SIMBOLOS = {"BTCUSD", "ETHUSD"}
+PERFIL_H1_SIMBOLOS = {"BTCUSD", "ETHUSD", "GOLD", "US100CASH"}
 
 
 def calcular_plan_entrada(
@@ -879,7 +880,7 @@ def calcular_plan_entrada(
             "beneficio_pct": beneficio_pct,
         }
 
-    es_cripto = simbolo.upper() in CRIPTO_SIMBOLOS
+    es_cripto = simbolo.upper() in PERFIL_H1_SIMBOLOS
     atr_ref = (atr_h1 if (es_cripto and atr_h1 > 0) else atr_actual) or (precio * 0.005)
     sl_mult = 1.50 if es_cripto else 1.60
     tp1_r = 2.0

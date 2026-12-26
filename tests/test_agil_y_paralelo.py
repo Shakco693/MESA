@@ -82,7 +82,7 @@ def test_agil_pullback_alcista():
     m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
     m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
-    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "EURUSD", set())
     assert sig is not None and sig.lado == 1 and sig.patron == "PULLBACK_M15", mot
 
 def test_gestionar_agil_mueve_be():
@@ -165,7 +165,7 @@ def test_agil_giro_bajista_con_h1_alcista_rezagado(monkeypatch):
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 - 0.85
     m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.90
     c = float(m15["close"].iloc[-1])
-    sig, mot = agil.evaluar(m15, h1, c, 0.05, "GOLD", set())
+    sig, mot = agil.evaluar(m15, h1, c, 0.05, "EURUSD", set())
     assert sig is not None and sig.lado == -1 and sig.patron in ("GIRO_M15", "RUPTURA_M15"), mot
 
 
@@ -192,7 +192,7 @@ def test_agil_permite_pullback_m15_con_h1_rezagado_en_riesgo_estandar():
     m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
     m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
-    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "EURUSD", set())
     assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == 1, mot
     assert sig.calidad == agil.CALIDAD_ESTANDAR and sig.h1_alineado is False
     assert "H1 rezagado" in sig.motivo
@@ -208,7 +208,7 @@ def test_agil_pullback_m15_con_h1_alineado_en_riesgo_aplus():
     m15.iloc[-1, m15.columns.get_loc("low")] = ema20 - 0.25
     m15.iloc[-1, m15.columns.get_loc("close")] = ema20 + 0.65
     m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
-    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "US100Cash", set())
+    sig, mot = agil.evaluar(m15, h1, float(m15["close"].iloc[-1]), 0.05, "EURUSD", set())
     assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == 1, mot
     assert sig.calidad == agil.CALIDAD_APLUS and sig.h1_alineado is True
     assert "H1 alineado" in sig.motivo

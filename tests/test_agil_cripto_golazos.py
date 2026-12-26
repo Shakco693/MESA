@@ -68,11 +68,40 @@ def test_cripto_bloquea_desalineacion_h1_o_h4():
     assert sig_h1 is None and ("H1" in mot_h1 or "contratendencia" in mot_h1)
 
 
-def test_gold_mantiene_escala_m15_sin_cambios():
-    h1 = _mk_h1(trend=1, base=3600.0, step=2.0)
-    m15 = _mk_m15_ruptura(trend=1, base=float(h1["close"].iloc[-1]), step=0.5)
+@pytest.mark.parametrize("sym,base,step,step_m15,spr", [
+    ("GOLD", 3600.0, 2.0, 0.5, 0.05),
+    ("US100Cash", 27000.0, 15.0, 4.0, 0.5),
+])
+def test_gold_y_us100_usan_perfil_h1_golazos(sym, base, step, step_m15, spr):
+    h1 = _mk_h1(trend=1, base=base, step=step)
+    m15 = _mk_m15_ruptura(trend=1, base=float(h1["close"].iloc[-1]), step=step_m15)
     c = float(m15["close"].iloc[-1])
-    sig, mot = agil.evaluar(m15, h1, c, 0.05, "GOLD", set(), tend_h1=1, tend_h4=-1)
+    # H4 en contra bloquea perfil H1
+    sig_blk, mot_blk = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=1, tend_h4=-1)
+    assert sig_blk is None and "H4" in mot_blk
+    # H1+H4 alineados -> usa SL 1.5*ATR_H1 y TP 12R
+    sig, mot = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=1, tend_h4=1)
+    assert sig is not None, mot
+    assert sig.atr_h1 > 0
+    dist_sl = abs(sig.entrada - sig.stop)
+    dist_tp = abs(sig.tp - sig.entrada)
+    assert dist_sl == pytest.approx(agil.CRIPTO_SL_ATR_H1 * sig.atr_h1, rel=1e-4)
+    assert dist_tp / dist_sl == pytest.approx(agil.CRIPTO_RR_OBJETIVO, rel=1e-4)
+
+
+def test_us100_bloquea_ventas_agil_solo_compras():
+    h1 = _mk_h1(trend=-1, base=27000.0, step=15.0)
+    m15 = _mk_m15_ruptura(trend=-1, base=float(h1["close"].iloc[-1]), step=4.0)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.5, "US100Cash", set(), us100_bloqueo_horas_utc=(), tend_h1=-1, tend_h4=-1)
+    assert sig is None and "solo compras" in mot
+
+
+def test_simbolo_fuera_de_perfil_h1_mantiene_escala_m15():
+    h1 = _mk_h1(trend=1, base=1.1000, step=0.0005)
+    m15 = _mk_m15_ruptura(trend=1, base=float(h1["close"].iloc[-1]), step=0.0001)
+    c = float(m15["close"].iloc[-1])
+    sig, mot = agil.evaluar(m15, h1, c, 0.00001, "EURUSD", set(), tend_h1=1, tend_h4=-1)
     assert sig is not None, mot
     assert sig.atr_h1 == 0.0
     dist_sl = abs(sig.entrada - sig.stop)

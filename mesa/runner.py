@@ -663,7 +663,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "derisk_aplicado": False,
                                         "atr_h1": float(fila.get("agil_atr_h1") or 0.0),
                                         "max_precio": float(res["precio"]),
-                                        "perfil": ("cripto_h1" if (sym in agil.CRIPTO_SIMBOLOS and float(fila.get("agil_atr_h1") or 0.0) > 0) else "m15"),
+                                        "perfil": ("h1_golazo" if (str(sym).upper() in {s.upper() for s in agil.PERFIL_H1_SIMBOLOS} and float(fila.get("agil_atr_h1") or 0.0) > 0) else "m15"),
                                     }
                                     est["agil_abiertas"] = ab
                                 tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
@@ -1324,7 +1324,7 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
 
         # Perfil cripto H1 (BTCUSD/ETHUSD): sin time-stop 2h ni parcial temprano; BE en +2.0R + trailing 5.0 ATR H1
         atr_h1_meta = float(meta.get("atr_h1") or 0.0)
-        if meta.get("perfil") == "cripto_h1" and atr_h1_meta > 0:
+        if meta.get("perfil") in ("cripto_h1", "h1_golazo") and atr_h1_meta > 0:
             info = mt.info() if hasattr(mt, "info") else None
             point = float(getattr(info, "point", 0.0) or 0.0)
             stops_lvl = float(getattr(info, "trade_stops_level", 0) or 0.0)

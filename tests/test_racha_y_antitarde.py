@@ -82,7 +82,7 @@ def test_ruptura_m15_bloqueada_contra_h1_en_tendencia_fuerte(monkeypatch):
     assert sig_contra is None and "contratendencia fuerte: RUPTURA_M15" in mot_contra, mot_contra
     # En TRANSICION si se permite la misma ruptura bajista
     monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=21.0, atr_ratio=1.0, motivo="trans"))
-    sig_trans, mot_trans = agil.evaluar(m15, h1, c, 0.05, "GOLD", set())
+    sig_trans, mot_trans = agil.evaluar(m15, h1, c, 0.05, "EURUSD", set())
     assert sig_trans is not None and sig_trans.patron == "RUPTURA_M15" and sig_trans.lado == -1, mot_trans
     # A favor de H1 en TENDENCIA_FUERTE -> permitida
     m15_alc = _velas(80, 49000.0, 0.02, "15min", ruptura=0.55)
@@ -113,12 +113,12 @@ def test_giro_m15_bloqueado_contra_h1_en_tendencia_fuerte(monkeypatch):
 
     # En TRANSICION (sin H4 en contra) -> permitido para no restringir giros validos
     monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_TRANSICION, adx_h1=21.0, atr_ratio=1.0, motivo="trans"))
-    sig_tr, mot_tr = agil.evaluar(m15, h1, c, 0.05, "GOLD", set(), tend_h1=1, tend_h4=0)
+    sig_tr, mot_tr = agil.evaluar(m15, h1, c, 0.05, "EURUSD", set(), tend_h1=1, tend_h4=0)
     assert sig_tr is not None and sig_tr.patron == "GIRO_M15" and sig_tr.lado == -1, mot_tr
 
     # En RANGO (sin H4 en contra) -> permitido
     monkeypatch.setattr(agil, "clasificar_regimen_h1", lambda _h1: SimpleNamespace(regimen=agil.REGIMEN_RANGO, adx_h1=15.0, atr_ratio=0.9, motivo="rango"))
-    sig_rng, mot_rng = agil.evaluar(m15, h1, c, 0.05, "GOLD", set(), tend_h1=1, tend_h4=0)
+    sig_rng, mot_rng = agil.evaluar(m15, h1, c, 0.05, "EURUSD", set(), tend_h1=1, tend_h4=0)
     assert sig_rng is not None and sig_rng.patron == "GIRO_M15" and sig_rng.lado == -1, mot_rng
 
     # En TENDENCIA_FUERTE a favor de H1 bajista -> permitido
