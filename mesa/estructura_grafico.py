@@ -523,22 +523,30 @@ def calcular_lineas_tendencia(
     return out
 
 
-def detectar_zonas_y_liquidez(
+def _fmt_px(val: float, digitos: int) -> str:
+    if digitos <= 2:
+        return f"{val:,.{digitos}f}"
+    return f"{val:.{digitos}f}"
+
+
+def _detectar_zonas_raw(
     velas: list[dict[str, float | int]],
     swings: list[dict[str, Any]],
     eventos: list[dict[str, Any]],
     atrs: list[float],
     digitos: int = 2,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Detecta Order Blocks (OB), Fair Value Gaps (FVG) y Liquidez (EQH BSL / EQL SSL)."""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Detecta zonas frescas/activas (max 2 Oferta arriba + max 2 Demanda abajo),
+    zonas mitigadas (>=85%) para historial opcional, y liquidez mas cercana (1 EQH arriba + 1 EQL abajo)."""
     n = len(velas)
     if n < 5:
-        return [], []
+        return [], [], []
     t_fin = int(velas[-1]["time"])
-    zonas: list[dict[str, Any]] = []
+    precio_actual = float(velas[-1]["close"])
+    candidatas: list[dict[str, Any]] = []
 
     vistos_ob: set[int] = set()
-    for ev in eventos[-8:]:
+    for ev in eventos[-12:]:
         k_rot = int(ev["idx_rotura"])
         dir_ev = int(ev["dir"])
         ob_idx = None
@@ -557,7 +565,7 @@ def detectar_zonas_y_liquidez(
         lo = float(velas[ob_idx]["low"])
         rng = max(hi - lo, 1e-9)
         pen = 0.0
-        for j in range(ob_idx + 1, n):
+        for j in range(k_rot + 1, n):
             if dir_ev > 0:
                 if float(velas[j]["low"]) < hi:
                     pen = max(pen, min(1.0, (hi - float(velas[j]["low"])) / rng))
@@ -565,24 +573,22 @@ def detectar_zonas_y_liquidez(
                 if float(velas[j]["high"]) > lo:
                     pen = max(pen, min(1.0, (float(velas[j]["high"]) - lo) / rng))
         mit_pct = int(round(pen * 100))
-        estado = "mitigado" if mit_pct >= 95 else ("parcial" if mit_pct > 0 else "fresco")
-        zonas.append({
+        estado = "mitigado" if mit_pct >= 85 else ("parcial" if mit_pct > 0 else "fresco")
+        rol = "DEMANDA" if dir_ev > 0 else "OFERTA"
+        r_lo, r_hi = round(lo, digitos), round(hi, digitos)
+        candidatas.append({
             "tipo": "OB",
+            "rol": rol,
             "dir": dir_ev,
-            "hi": round(hi, digitos),
-            "lo": round(lo, digitos),
+            "hi": r_hi,
+            "lo": r_lo,
             "t1": int(velas[ob_idx]["time"]),
             "t2": t_fin,
             "mitigado_pct": mit_pct,
             "estado": estado,
-            "label": f"{'OB Demanda' if dir_ev > 0 else 'OB Oferta'} · {mit_pct}%",
+            "label": f"{rol} · {_fmt_px(r_lo, digitos)}–{_fmt_px(r_hi, digitos)}",
         })
 
-    obs_activos = [z for z in zonas if z["estado"] != "mitigado"][-4:]
-    if len(obs_activos) < 2:
-        obs_activos = zonas[-4:]
-
-    fvgs: list[dict[str, Any]] = []
     for i in range(2, n):
         atr_i = atrs[i] if i < len(atrs) else 0.0
         min_gap = atr_i * 0.25
@@ -594,18 +600,20 @@ def detectar_zonas_y_liquidez(
                 if float(velas[j]["low"]) < hi:
                     pen = max(pen, min(1.0, (hi - float(velas[j]["low"])) / max(hi - lo, 1e-9)))
             mit_pct = int(round(pen * 100))
-            if mit_pct < 95:
-                fvgs.append({
-                    "tipo": "FVG",
-                    "dir": 1,
-                    "hi": round(hi, digitos),
-                    "lo": round(lo, digitos),
-                    "t1": int(velas[i - 1]["time"]),
-                    "t2": t_fin,
-                    "mitigado_pct": mit_pct,
-                    "estado": "parcial" if mit_pct > 0 else "fresco",
-                    "label": f"FVG Alcista · {mit_pct}%",
-                })
+            estado = "mitigado" if mit_pct >= 85 else ("parcial" if mit_pct > 0 else "fresco")
+            r_lo, r_hi = round(lo, digitos), round(hi, digitos)
+            candidatas.append({
+                "tipo": "FVG",
+                "rol": "DEMANDA",
+                "dir": 1,
+                "hi": r_hi,
+                "lo": r_lo,
+                "t1": int(velas[i - 1]["time"]),
+                "t2": t_fin,
+                "mitigado_pct": mit_pct,
+                "estado": estado,
+                "label": f"DEMANDA · {_fmt_px(r_lo, digitos)}–{_fmt_px(r_hi, digitos)}",
+            })
         gap_dn = float(velas[i - 2]["low"]) - float(velas[i]["high"])
         if gap_dn >= min_gap and gap_dn > 0:
             hi, lo = float(velas[i - 2]["low"]), float(velas[i]["high"])
@@ -614,61 +622,126 @@ def detectar_zonas_y_liquidez(
                 if float(velas[j]["high"]) > lo:
                     pen = max(pen, min(1.0, (float(velas[j]["high"]) - lo) / max(hi - lo, 1e-9)))
             mit_pct = int(round(pen * 100))
-            if mit_pct < 95:
-                fvgs.append({
-                    "tipo": "FVG",
-                    "dir": -1,
-                    "hi": round(hi, digitos),
-                    "lo": round(lo, digitos),
-                    "t1": int(velas[i - 1]["time"]),
-                    "t2": t_fin,
-                    "mitigado_pct": mit_pct,
-                    "estado": "parcial" if mit_pct > 0 else "fresco",
-                    "label": f"FVG Bajista · {mit_pct}%",
-                })
+            estado = "mitigado" if mit_pct >= 85 else ("parcial" if mit_pct > 0 else "fresco")
+            r_lo, r_hi = round(lo, digitos), round(hi, digitos)
+            candidatas.append({
+                "tipo": "FVG",
+                "rol": "OFERTA",
+                "dir": -1,
+                "hi": r_hi,
+                "lo": r_lo,
+                "t1": int(velas[i - 1]["time"]),
+                "t2": t_fin,
+                "mitigado_pct": mit_pct,
+                "estado": estado,
+                "label": f"OFERTA · {_fmt_px(r_lo, digitos)}–{_fmt_px(r_hi, digitos)}",
+            })
 
-    zonas_out = obs_activos + fvgs[-4:]
+    activas = [z for z in candidatas if z["mitigado_pct"] < 85]
+    historial = [z for z in candidatas if z["mitigado_pct"] >= 85][-6:]
 
-    liquidez: list[dict[str, Any]] = []
+    def _dedup_y_top2(lista: list[dict[str, Any]], es_arriba: bool) -> list[dict[str, Any]]:
+        # Ordenar por cercania al precio actual (priorizando OB sobre FVG en empate cercano)
+        def _dist(z: dict[str, Any]) -> tuple[float, int]:
+            if es_arriba:
+                d = max(0.0, float(z["lo"]) - precio_actual)
+            else:
+                d = max(0.0, precio_actual - float(z["hi"]))
+            prio = 0 if z["tipo"] == "OB" else 1
+            return (d, prio)
+
+        ordenadas = sorted(lista, key=_dist)
+        elegidas: list[dict[str, Any]] = []
+        for z in ordenadas:
+            # Evitar dos zonas que se solapan casi por completo
+            solapa = False
+            for e in elegidas:
+                inter = min(z["hi"], e["hi"]) - max(z["lo"], e["lo"])
+                min_h = max(min(z["hi"] - z["lo"], e["hi"] - e["lo"]), 1e-9)
+                if inter > 0 and (inter / min_h) >= 0.45:
+                    solapa = True
+                    break
+            if not solapa:
+                elegidas.append(z)
+            if len(elegidas) >= 2:
+                break
+        return elegidas
+
+    # Oferta / Resistencia por arriba del precio actual (o precio dentro de la zona bajista)
+    oferta_cand = [
+        z for z in activas
+        if (z["dir"] < 0 and z["hi"] >= precio_actual) or (z["lo"] >= precio_actual)
+    ]
+    for z in oferta_cand:
+        z["rol"] = "OFERTA"
+        z["label"] = f"OFERTA · {_fmt_px(z['lo'], digitos)}–{_fmt_px(z['hi'], digitos)}"
+
+    # Demanda / Soporte por debajo del precio actual (o precio dentro de la zona alcista)
+    demanda_cand = [
+        z for z in activas
+        if (z["dir"] > 0 and z["lo"] <= precio_actual) or (z["hi"] <= precio_actual)
+    ]
+    for z in demanda_cand:
+        z["rol"] = "DEMANDA"
+        z["label"] = f"DEMANDA · {_fmt_px(z['lo'], digitos)}–{_fmt_px(z['hi'], digitos)}"
+
+    zonas_out = _dedup_y_top2(oferta_cand, es_arriba=True) + _dedup_y_top2(demanda_cand, es_arriba=False)
+
+    # Liquidez: solo el nivel EQH mas cercano arriba y el EQL mas cercano abajo
     atr_last = atrs[-1] if atrs else 0.0
     tol = atr_last * 0.30
-
-    shs = [s for s in swings if s["kind"] == "SH"][-8:]
+    eqh_cands: list[dict[str, Any]] = []
+    shs = [s for s in swings if s["kind"] == "SH"][-10:]
     for i in range(len(shs) - 1, 0, -1):
         for j in range(i - 1, -1, -1):
             if abs(shs[i]["price"] - shs[j]["price"]) <= tol:
                 p_eq = round((shs[i]["price"] + shs[j]["price"]) / 2.0, digitos)
-                liquidez.append({
-                    "tipo": "EQH",
-                    "dir": 1,
-                    "price": p_eq,
-                    "t1": int(shs[j]["time"]),
-                    "t2": t_fin,
-                    "label": "EQH · BSL $$$",
-                })
+                if p_eq >= precio_actual:
+                    eqh_cands.append({
+                        "tipo": "EQH",
+                        "dir": 1,
+                        "price": p_eq,
+                        "t1": int(shs[j]["time"]),
+                        "t2": t_fin,
+                        "label": f"EQH · {_fmt_px(p_eq, digitos)}",
+                    })
                 break
-        if len(liquidez) >= 2:
-            break
 
-    sls = [s for s in swings if s["kind"] == "SL"][-8:]
-    eql_count = 0
+    eql_cands: list[dict[str, Any]] = []
+    sls = [s for s in swings if s["kind"] == "SL"][-10:]
     for i in range(len(sls) - 1, 0, -1):
         for j in range(i - 1, -1, -1):
             if abs(sls[i]["price"] - sls[j]["price"]) <= tol:
                 p_eq = round((sls[i]["price"] + sls[j]["price"]) / 2.0, digitos)
-                liquidez.append({
-                    "tipo": "EQL",
-                    "dir": -1,
-                    "price": p_eq,
-                    "t1": int(sls[j]["time"]),
-                    "t2": t_fin,
-                    "label": "EQL · SSL $$$",
-                })
-                eql_count += 1
+                if p_eq <= precio_actual:
+                    eql_cands.append({
+                        "tipo": "EQL",
+                        "dir": -1,
+                        "price": p_eq,
+                        "t1": int(sls[j]["time"]),
+                        "t2": t_fin,
+                        "label": f"EQL · {_fmt_px(p_eq, digitos)}",
+                    })
                 break
-        if eql_count >= 2:
-            break
 
+    liquidez: list[dict[str, Any]] = []
+    if eqh_cands:
+        liquidez.append(min(eqh_cands, key=lambda x: abs(x["price"] - precio_actual)))
+    if eql_cands:
+        liquidez.append(min(eql_cands, key=lambda x: abs(x["price"] - precio_actual)))
+
+    return zonas_out, historial, liquidez
+
+
+def detectar_zonas_y_liquidez(
+    velas: list[dict[str, float | int]],
+    swings: list[dict[str, Any]],
+    eventos: list[dict[str, Any]],
+    atrs: list[float],
+    digitos: int = 2,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Wrapper compatible que devuelve (zonas_activas_limpias, liquidez_cercana)."""
+    zonas_out, _hist, liquidez = _detectar_zonas_raw(velas, swings, eventos, atrs, digitos=digitos)
     return zonas_out, liquidez
 
 
@@ -750,6 +823,202 @@ def _sesgo_rapido(velas: list[dict[str, float | int]]) -> str:
     return "TRANSICIÓN"
 
 
+
+CRIPTO_SIMBOLOS = {"BTCUSD", "ETHUSD"}
+
+
+def calcular_plan_entrada(
+    simbolo: str,
+    tf_real: str,
+    precio: float,
+    digitos: int,
+    atr_actual: float,
+    atr_h1: float,
+    sesgo_h1: str,
+    sesgo_m15: str,
+    trend: int,
+    ultimo_ev: dict[str, Any] | None,
+    swings: list[dict[str, Any]],
+    zonas: list[dict[str, Any]],
+    operaciones: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Calcula un plan de entrada accionable (cuando entrar, Entrada, SL, TP1, TP y R:R)
+    coherente con el perfil real de mesa_trading_btc (ATR H1 en cripto, ATR del simbolo en GOLD/US100Cash)."""
+    # 1. Si hay posicion abierta real en este simbolo, reflejar esa operacion activa
+    if operaciones:
+        op = operaciones[0]
+        lado = str(op.get("lado") or "").upper()
+        entry = float(op.get("entry") or precio)
+        sl = float(op.get("sl") or 0.0) or None
+        tp = float(op.get("tp") or 0.0) or None
+        pnl = float(op.get("pnl") or 0.0)
+        dist = abs(entry - sl) if (sl is not None and abs(entry - sl) > 0) else None
+        tp1 = None
+        if dist and tp is not None:
+            cand_tp1 = entry + 2.0 * dist if "COMPRA" in lado else entry - 2.0 * dist
+            if ("COMPRA" in lado and cand_tp1 < tp) or ("VENTA" in lado and cand_tp1 > tp):
+                tp1 = round(cand_tp1, digitos)
+        rr = op.get("rr")
+        if rr is None and dist and tp is not None:
+            rr = round(abs(tp - entry) / dist, 2)
+        riesgo_pct = round(abs(entry - sl) / entry * 100.0, 2) if (sl and entry > 0) else None
+        beneficio_pct = round(abs(tp - entry) / entry * 100.0, 2) if (tp and entry > 0) else None
+        estado_be = "BE protegido" if op.get("be_activo") else "gestión automática MESA"
+        return {
+            "accion": "POSICIÓN ABIERTA",
+            "lado": "COMPRA" if "COMPRA" in lado else "VENTA",
+            "semaforo": "verde" if pnl >= 0 else "amarillo",
+            "cuando_entrar": f"{lado} #{op.get('ticket')} activa ({estado_be}) · flotante {pnl:+.2f} USD",
+            "motivo": f"Operación abierta por MESA en {_fmt_px(entry, digitos)} · esperar gestión de SL/TP",
+            "entrada": round(entry, digitos),
+            "sl": round(sl, digitos) if sl is not None else None,
+            "tp1": tp1,
+            "tp": round(tp, digitos) if tp is not None else None,
+            "rr": rr,
+            "riesgo_pct": riesgo_pct,
+            "beneficio_pct": beneficio_pct,
+        }
+
+    es_cripto = simbolo.upper() in CRIPTO_SIMBOLOS
+    atr_ref = (atr_h1 if (es_cripto and atr_h1 > 0) else atr_actual) or (precio * 0.005)
+    sl_mult = 1.50 if es_cripto else 1.60
+    tp1_r = 2.0
+    tp_r = 6.0 if es_cripto else 3.0
+
+    # Zonas mas cercanas
+    ofertas = [z for z in zonas if z.get("rol") == "OFERTA"]
+    demandas = [z for z in zonas if z.get("rol") == "DEMANDA"]
+    z_ofe = min(ofertas, key=lambda z: abs(float(z["lo"]) - precio)) if ofertas else None
+    z_dem = min(demandas, key=lambda z: abs(precio - float(z["hi"]))) if demandas else None
+
+    shs_up = [float(s["price"]) for s in swings if s["kind"] == "SH" and float(s["price"]) > precio]
+    sls_dn = [float(s["price"]) for s in swings if s["kind"] == "SL" and float(s["price"]) < precio]
+    sh_near = min(shs_up) if shs_up else round(precio + 1.2 * atr_ref, digitos)
+    sl_near = max(sls_dn) if sls_dn else round(precio - 1.2 * atr_ref, digitos)
+
+    # Sesgo direccional combinado
+    bias = 0
+    fuerte = False
+    if sesgo_h1 == "ALCISTA" and (sesgo_m15 == "ALCISTA" or trend > 0):
+        bias, fuerte = 1, (sesgo_m15 == "ALCISTA" and trend > 0)
+    elif sesgo_h1 == "BAJISTA" and (sesgo_m15 == "BAJISTA" or trend < 0):
+        bias, fuerte = -1, (sesgo_m15 == "BAJISTA" and trend < 0)
+    elif sesgo_h1 in ("TRANSICIÓN", "NEUTRO", "—"):
+        if sesgo_m15 == "ALCISTA" and trend > 0:
+            bias = 1
+        elif sesgo_m15 == "BAJISTA" and trend < 0:
+            bias = -1
+
+    ev_txt = f"tras {ultimo_ev['tipo']}" if ultimo_ev else "por estructura"
+
+    if bias == 1:
+        cerca_dem = z_dem is not None and (precio - float(z_dem["hi"])) <= 0.45 * atr_ref
+        entrar_ya = fuerte and (cerca_dem or (ultimo_ev is not None and ultimo_ev.get("dir", 0) > 0))
+        if entrar_ya:
+            accion, semaforo = "ENTRAR COMPRA", "verde"
+            entrada = round(precio, digitos)
+        else:
+            accion, semaforo = "ESPERAR COMPRA", "amarillo"
+            if z_dem is not None and 0 < (precio - float(z_dem["hi"])) <= 2.5 * atr_ref:
+                entrada = round(float(z_dem["hi"]), digitos)
+            else:
+                entrada = round(precio, digitos)
+
+        sl_base = entrada - sl_mult * atr_ref
+        if z_dem is not None:
+            sl_z = float(z_dem["lo"]) - 0.25 * atr_ref
+            if 0.8 * atr_ref <= (entrada - sl_z) <= 2.4 * atr_ref:
+                sl_base = sl_z
+        sl = round(sl_base, digitos)
+        dist = max(entrada - sl, 10 ** (-digitos))
+        tp1 = round(entrada + tp1_r * dist, digitos)
+        tp = round(entrada + tp_r * dist, digitos)
+        rr = round(abs(tp - entrada) / dist, 1)
+        if z_dem is not None:
+            cuando = (
+                f"Entrar COMPRA si vela {tf_real} rechaza {_fmt_px(z_dem['lo'], digitos)}–{_fmt_px(z_dem['hi'], digitos)} "
+                f"o cierra arriba de {_fmt_px(sh_near, digitos)}"
+            )
+        else:
+            cuando = f"Entrar COMPRA al confirmar cierre {tf_real} arriba de {_fmt_px(sh_near, digitos)} con H1 alcista"
+        motivo = f"Sesgo H1 {sesgo_h1} y estructura alcista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
+        return {
+            "accion": accion,
+            "lado": "COMPRA",
+            "semaforo": semaforo,
+            "cuando_entrar": cuando,
+            "motivo": motivo,
+            "entrada": entrada,
+            "sl": sl,
+            "tp1": tp1,
+            "tp": tp,
+            "rr": rr,
+            "riesgo_pct": round(abs(entrada - sl) / entrada * 100.0, 2) if entrada > 0 else None,
+            "beneficio_pct": round(abs(tp - entrada) / entrada * 100.0, 2) if entrada > 0 else None,
+        }
+
+    if bias == -1:
+        cerca_ofe = z_ofe is not None and (float(z_ofe["lo"]) - precio) <= 0.45 * atr_ref
+        entrar_ya = fuerte and (cerca_ofe or (ultimo_ev is not None and ultimo_ev.get("dir", 0) < 0))
+        if entrar_ya:
+            accion, semaforo = "ENTRAR VENTA", "rojo"
+            entrada = round(precio, digitos)
+        else:
+            accion, semaforo = "ESPERAR VENTA", "amarillo"
+            if z_ofe is not None and 0 < (float(z_ofe["lo"]) - precio) <= 2.5 * atr_ref:
+                entrada = round(float(z_ofe["lo"]), digitos)
+            else:
+                entrada = round(precio, digitos)
+
+        sl_base = entrada + sl_mult * atr_ref
+        if z_ofe is not None:
+            sl_z = float(z_ofe["hi"]) + 0.25 * atr_ref
+            if 0.8 * atr_ref <= (sl_z - entrada) <= 2.4 * atr_ref:
+                sl_base = sl_z
+        sl = round(sl_base, digitos)
+        dist = max(sl - entrada, 10 ** (-digitos))
+        tp1 = round(entrada - tp1_r * dist, digitos)
+        tp = round(entrada - tp_r * dist, digitos)
+        rr = round(abs(entrada - tp) / dist, 1)
+        if z_ofe is not None:
+            cuando = (
+                f"Entrar VENTA si vela {tf_real} rechaza {_fmt_px(z_ofe['lo'], digitos)}–{_fmt_px(z_ofe['hi'], digitos)} "
+                f"o cierra debajo de {_fmt_px(sl_near, digitos)}"
+            )
+        else:
+            cuando = f"Entrar VENTA al confirmar cierre {tf_real} debajo de {_fmt_px(sl_near, digitos)} con H1 bajista"
+        motivo = f"Sesgo H1 {sesgo_h1} y estructura bajista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
+        return {
+            "accion": accion,
+            "lado": "VENTA",
+            "semaforo": semaforo,
+            "cuando_entrar": cuando,
+            "motivo": motivo,
+            "entrada": entrada,
+            "sl": sl,
+            "tp1": tp1,
+            "tp": tp,
+            "rr": rr,
+            "riesgo_pct": round(abs(sl - entrada) / entrada * 100.0, 2) if entrada > 0 else None,
+            "beneficio_pct": round(abs(entrada - tp) / entrada * 100.0, 2) if entrada > 0 else None,
+        }
+
+    return {
+        "accion": "ESPERAR",
+        "lado": None,
+        "semaforo": "gris",
+        "cuando_entrar": f"Esperar ruptura clara: COMPRA arriba de {_fmt_px(sh_near, digitos)} o VENTA debajo de {_fmt_px(sl_near, digitos)}",
+        "motivo": f"Sesgo mixto (H1 {sesgo_h1} vs M15 {sesgo_m15}); sin ventaja clara todavía",
+        "entrada": None,
+        "sl": None,
+        "tp1": None,
+        "tp": None,
+        "rr": None,
+        "riesgo_pct": None,
+        "beneficio_pct": None,
+    }
+
+
 def construir_analisis_grafico(
     data_dir: Path,
     simbolo: str = "BTCUSD",
@@ -771,7 +1040,14 @@ def construir_analisis_grafico(
             "eventos": [],
             "tendencias": [],
             "zonas": [],
+            "zonas_historial": [],
             "liquidez": [],
+            "plan_entrada": {
+                "accion": "ESPERAR", "lado": None, "semaforo": "gris",
+                "cuando_entrar": "Sin velas disponibles todavía.", "motivo": "Esperando datos del mercado.",
+                "entrada": None, "sl": None, "tp1": None, "tp": None, "rr": None,
+                "riesgo_pct": None, "beneficio_pct": None,
+            },
             "indicadores": {},
             "operaciones": operaciones,
             "hud": {
@@ -793,7 +1069,7 @@ def construir_analisis_grafico(
     swings = detectar_swings(candles, atrs, pivot_len=3, min_atr_mult=0.35, digitos=dg)
     eventos, trend = detectar_bos_choch(candles, swings, pivot_len=3, digitos=dg)
     tendencias = calcular_lineas_tendencia(candles, swings, tf=tf_real, digitos=dg)
-    zonas, liquidez = detectar_zonas_y_liquidez(candles, swings, eventos, atrs, digitos=dg)
+    zonas, zonas_historial, liquidez = _detectar_zonas_raw(candles, swings, eventos, atrs, digitos=dg)
 
     precio = round(float(candles[-1]["close"]), dg)
     precio_ini = float(candles[0]["open"])
@@ -802,8 +1078,11 @@ def construir_analisis_grafico(
     atr_pct = round((atr_last / precio) * 100.0, 2) if precio > 0 else 0.0
 
     sesgo_tf_actual = _sesgo_rapido(candles)
-    sesgo_h1 = sesgo_tf_actual if tf_real == "H1" else _sesgo_rapido(cargar_velas(data_dir, sym, "H1", 80)[0])
+    velas_h1_aux = candles if tf_real == "H1" else cargar_velas(data_dir, sym, "H1", 80)[0]
+    sesgo_h1 = sesgo_tf_actual if tf_real == "H1" else _sesgo_rapido(velas_h1_aux)
     sesgo_m15 = sesgo_tf_actual if tf_real == "M15" else _sesgo_rapido(cargar_velas(data_dir, sym, "M15", 80)[0])
+    atrs_h1 = calcular_atr(velas_h1_aux, periodo=14) if velas_h1_aux else []
+    atr_h1_last = round(atrs_h1[-1], dg) if atrs_h1 else atr_last
 
     estructura_txt = "ALCISTA" if trend > 0 else ("BAJISTA" if trend < 0 else "RANGO")
     ultimo_ev = eventos[-1] if eventos else None
@@ -815,7 +1094,23 @@ def construir_analisis_grafico(
         "eventos": eventos[-12:],
         "tendencias": tendencias,
         "zonas": zonas,
+        "zonas_historial": zonas_historial,
         "liquidez": liquidez,
+        "plan_entrada": calcular_plan_entrada(
+            simbolo=sym,
+            tf_real=tf_real,
+            precio=precio,
+            digitos=dg,
+            atr_actual=atr_last,
+            atr_h1=atr_h1_last,
+            sesgo_h1=sesgo_h1,
+            sesgo_m15=sesgo_m15,
+            trend=trend,
+            ultimo_ev=ultimo_ev,
+            swings=swings,
+            zonas=zonas,
+            operaciones=operaciones,
+        ),
         "indicadores": indicadores,
         "operaciones": operaciones,
         "hud": {

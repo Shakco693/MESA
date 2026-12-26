@@ -197,3 +197,51 @@ def test_construir_analisis_y_http_panel(tmp_path: Path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_zonas_frescas_filtradas_y_plan_entrada(tmp_path: Path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    velas = _velas_sinteticas()
+    raw_velas = [
+        [v["time"] * 1000, v["open"], v["high"], v["low"], v["close"], None, None]
+        for v in velas
+    ]
+    (data_dir / "grafico_BTCUSD.json").write_text(
+        json.dumps({
+            "simbolo": "BTCUSD",
+            "digitos": 2,
+            "generado": "2026-12-26T04:55:00+00:00",
+            "M15": {"velas": raw_velas, "cruces": []},
+            "H1": {"velas": raw_velas, "cruces": []},
+            "H4": {"velas": raw_velas, "cruces": []},
+        }),
+        encoding="utf-8",
+    )
+    (data_dir / "panel.json").write_text(
+        json.dumps({"simbolo": "BTCUSD", "mt5_ok": True, "posiciones": [], "instrumentos": []}),
+        encoding="utf-8",
+    )
+
+    analisis = construir_analisis_grafico(data_dir, simbolo="BTCUSD", tf="M15", velas=200)
+    zonas = analisis["zonas"]
+    # Ninguna zona activa por defecto debe estar mitigada >= 85%
+    assert all(z["mitigado_pct"] < 85 for z in zonas)
+    # Maximo 2 zonas de OFERTA arriba y maximo 2 de DEMANDA abajo
+    assert sum(1 for z in zonas if z.get("rol") == "OFERTA") <= 2
+    assert sum(1 for z in zonas if z.get("rol") == "DEMANDA") <= 2
+    # Liquidez acotada: max 1 EQH + 1 EQL
+    liq = analisis["liquidez"]
+    assert sum(1 for l in liq if l["tipo"] == "EQH") <= 1
+    assert sum(1 for l in liq if l["tipo"] == "EQL") <= 1
+
+    # Plan de entrada completo y coherente
+    plan = analisis["plan_entrada"]
+    assert plan["accion"] in ("ENTRAR COMPRA", "ENTRAR VENTA", "ESPERAR COMPRA", "ESPERAR VENTA", "POSICIÓN ABIERTA", "ESPERAR")
+    assert plan["semaforo"] in ("verde", "rojo", "amarillo", "gris")
+    assert isinstance(plan["cuando_entrar"], str) and len(plan["cuando_entrar"]) > 10
+    assert isinstance(plan["motivo"], str) and len(plan["motivo"]) > 5
+    # La serie sintetica termina en tendencia bajista clara -> debe proponer venta con SL > entrada > TP
+    assert plan["lado"] == "VENTA"
+    assert plan["sl"] > plan["entrada"] > plan["tp"]
+    assert plan["rr"] >= 2.0
