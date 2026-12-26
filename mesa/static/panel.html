@@ -355,6 +355,101 @@
     .chart-stage{height:340px}
     .setup-float{right:10px;width:190px}
   }
+
+  /* === SALA DE AGENTES (6 MUÑECOS ILUSTRADOS) === */
+  .sala{
+    --wall-1:#0d1424;--wall-2:#070c16;--floor-1:#0a101d;--floor-2:#070b14;
+    --line:rgba(148,163,184,0.14);--good:#00e599;--critical:#ff4d6d;--warning:#f59e0b;--work:#38bdf8;--text-2:#8a9bb5;
+    margin-top:10px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative;
+    background:
+      linear-gradient(var(--wall-1),var(--wall-2)) top/100% 136px no-repeat,
+      repeating-linear-gradient(90deg,var(--floor-1) 0 60px,var(--floor-2) 60px 120px);
+  }
+  .pared{min-height:136px;display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;padding:12px 18px;position:relative}
+  .pared::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:#05080f;box-shadow:0 3px 8px rgba(0,0,0,.55)}
+  .tablero{background:#05080f;border:2px solid rgba(148,163,184,.22);border-radius:8px;padding:9px 15px;min-width:310px;box-shadow:0 0 24px rgba(56,189,248,.1) inset}
+  .tablero .t1{font-size:10.5px;color:#8a9bb5;letter-spacing:1.1px;text-transform:uppercase}
+  .tablero .precio{font-size:25px;font-weight:800;color:#eef2f7;font-family:var(--mono);line-height:1.15}
+  .tablero .t2{font-size:11.5px;color:#9fb0c8;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sello{border:3px solid var(--text-2);color:var(--text-2);border-radius:8px;padding:5px 13px;font-weight:800;font-size:20px;letter-spacing:2px;transform:rotate(-5deg);min-width:142px;text-align:center;background:rgba(5,8,15,.55)}
+  .sello.compra{border-color:var(--good);color:var(--good)} .sello.venta{border-color:var(--critical);color:var(--critical)}
+  .sello small{display:block;font-size:10.5px;letter-spacing:.4px;font-weight:600;color:var(--text-2)}
+  .reloj-pared{width:68px;height:68px;border-radius:50%;background:#e8e3d6;border:4px solid #2b3548;position:relative;flex:none}
+  .reloj-pared i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;background:#18202c;border-radius:2px}
+  .reloj-pared .h{width:3.5px;height:18px;margin-left:-1.75px} .reloj-pared .m{width:2.5px;height:25px;margin-left:-1.25px} .reloj-pared .sg{width:1.5px;height:27px;margin-left:-.75px;background:var(--critical)}
+  .tuberia{display:flex;align-items:center;gap:0;margin-top:7px}
+  .tuberia .n{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:800;background:#1a2233;color:#8a9bb5;border:2px solid #2b364d}
+  .tuberia .l{width:24px;height:3px;background:#2b364d}
+  .tuberia .n.trabajando{background:var(--work);color:#05080f;border-color:#7dd3fc;animation:latir 1s infinite}
+  .tuberia .n.listo{background:var(--good);color:#04110b;border-color:#6ee7b7}
+  .tuberia .n.alerta{background:var(--warning);color:#111;border-color:#fcd34d}
+  .tuberia .n.veto,.tuberia .n.error{background:var(--critical);color:#fff;border-color:#fda4af}
+  @keyframes latir{50%{box-shadow:0 0 0 5px rgba(56,189,248,.25)}}
+
+  .puestos{display:grid;grid-template-columns:repeat(4,1fr);grid-template-areas:"radar noticias sentimiento graficos" ". esceptico jefe .";gap:8px 16px;padding:16px 18px 20px}
+  .agente{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:60px;border-radius:12px}
+  .agente svg{width:100%;max-width:200px;height:auto;display:block;overflow:visible}
+  .agente.jefe svg{max-width:236px}
+  .placa{margin-top:-4px;background:#080d17;border:1px solid var(--border);border-radius:8px;padding:5px 10px;text-align:center;min-width:148px}
+  .placa b{font-size:12.5px} .placa span{display:block;font-size:10.5px;color:var(--text-2)}
+  .estado{display:inline-flex;gap:4px;align-items:center;font-size:11px;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--text-2)}
+  .estado.trabajando{border-color:var(--work);color:#7dd3fc} .estado.listo{border-color:var(--good);color:#6ee7b7}
+  .estado.alerta{border-color:var(--warning);color:#fcd34d} .estado.veto,.estado.error{border-color:var(--critical);color:#fda4af}
+
+  .globo{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(235px,96%);min-height:44px;background:#eef2f7;color:#0f172a;border-radius:11px;padding:6px 9px;font-size:11.5px;line-height:1.28;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .3s,border-color .3s;border:2px solid transparent;z-index:2}
+  .globo::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:#eef2f7;border-bottom:0}
+  .globo.viejo{opacity:.68}
+  .globo.veto,.globo.error{border-color:var(--critical)} .globo.alerta{border-color:var(--warning)}
+  .puntos{display:inline-flex;gap:4px;padding:5px 2px}
+  .puntos i{width:6px;height:6px;border-radius:50%;background:#334155;animation:pt 1s infinite}
+  .puntos i:nth-child(2){animation-delay:.15s} .puntos i:nth-child(3){animation-delay:.3s}
+  @keyframes pt{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  .pin{position:absolute;top:58px;left:calc(50% + 32px);width:24px;height:24px;border-radius:50%;display:none;place-items:center;font-weight:900;font-size:13px;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.5);animation:rebote 1s infinite}
+  .agente.alerta .pin{display:grid;background:var(--warning);color:#111}
+  .agente.veto .pin,.agente.error .pin{display:grid;background:var(--critical);color:#fff}
+  @keyframes rebote{50%{transform:translateY(-5px)}}
+
+  .agente .brazo{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s}
+  .agente.trabajando .brazo.i{animation:teclear .28s infinite alternate}
+  .agente.trabajando .brazo.d{animation:teclear .28s .14s infinite alternate}
+  @keyframes teclear{to{transform:translateY(2.5px)}}
+  .agente.veto .brazo.i{transform:translate(9px,-6px) rotate(-68deg)}
+  .agente.veto .brazo.d{transform:translate(-9px,-6px) rotate(68deg)}
+  .agente.error .brazo.i{transform:translate(4px,-22px) rotate(-150deg)}
+  .agente.error .brazo.d{transform:translate(-4px,-22px) rotate(150deg)}
+  .agente .cuerpo{transform-box:fill-box;transform-origin:50% 100%;animation:respirar 4s ease-in-out infinite}
+  @keyframes respirar{50%{transform:scaleY(1.015)}}
+  .agente.salto .persona{animation:salto .6s ease-out}
+  @keyframes salto{30%{transform:translateY(-12px)}60%{transform:translateY(0)}80%{transform:translateY(-4px)}}
+  .agente .ojos{transform-box:fill-box;transform-origin:50% 50%;animation:parpadeo 5s infinite}
+  @keyframes parpadeo{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  .agente .bombilla{fill:#59606b;transition:fill .3s}
+  .agente.trabajando .bombilla{fill:var(--work);animation:foco .7s infinite alternate}
+  .agente.listo .bombilla{fill:var(--good)} .agente.alerta .bombilla{fill:var(--warning)}
+  .agente.veto .bombilla,.agente.error .bombilla{fill:var(--critical)}
+  @keyframes foco{to{opacity:.35}}
+  .agente .pantalla{fill:#070d19}
+  .agente.trabajando .pantalla{fill:#0d213d}
+  .agente .lineas{opacity:.75;animation:scroll 3.5s linear infinite}
+  .agente.trabajando .lineas{opacity:1;animation:scroll 1.2s linear infinite}
+  @keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+  .agente .cabeza{transform-box:fill-box;transform-origin:50% 95%;animation:mirar 8s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes mirar{0%,28%{transform:rotate(0)}34%,52%{transform:rotate(8deg) translateX(1.5px)}58%,72%{transform:rotate(-4deg)}78%,100%{transform:rotate(0)}}
+  .agente.trabajando .cabeza{animation:asentir .9s ease-in-out infinite}
+  @keyframes asentir{50%{transform:rotate(4deg) translateY(1px)}}
+  .agente:not(.trabajando):not(.veto):not(.error) .brazo.i{animation:teclear-suave 6s infinite;animation-delay:var(--d,0s)}
+  .agente:not(.trabajando):not(.veto):not(.error) .brazo.d{animation:teclear-suave 6s infinite;animation-delay:calc(var(--d,0s) + .15s)}
+  @keyframes teclear-suave{0%,55%,85%,100%{transform:translateY(0)}60%,70%,80%{transform:translateY(2.2px)}65%,75%{transform:translateY(0)}}
+  .agente .silla{transform-box:fill-box;transform-origin:50% 100%;animation:silla 9s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes silla{0%,40%,100%{transform:rotate(0)}50%{transform:rotate(-1.5deg)}60%{transform:rotate(1.5deg)}}
+  .agente .vapor path{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1.3;stroke-linecap:round;animation:vapor 2.6s ease-out infinite;opacity:0}
+  .agente .vapor path:nth-child(2){animation-delay:1.3s}
+  @keyframes vapor{0%{opacity:0;transform:translateY(3px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-7px)}}
+  .agente .precio-vivo{font:700 7px ui-monospace,Consolas,monospace;fill:#7dd3fc}
+  .agente .barrido{transform-origin:131px 86px;animation:barrer 3s linear infinite}
+  @keyframes barrer{to{transform:rotate(360deg)}}
+  @media (max-width:1020px){.puestos{grid-template-columns:repeat(2,1fr);grid-template-areas:"radar noticias" "sentimiento graficos" "esceptico jefe"}}
+  @media (max-width:600px){.puestos{grid-template-columns:1fr;grid-template-areas:"radar" "noticias" "sentimiento" "graficos" "esceptico" "jefe"}}
 </style>
 </head>
 <body>
@@ -559,14 +654,20 @@
       </div>
     </div>
 
-    <!-- Pipeline en vivo de los 6 Agentes de MESA (visible directamente en Terminal) -->
-    <div class="card" style="margin-top:10px">
-      <div class="card-head">
-        <div class="card-title">🤖 Pipeline de los 6 Agentes · MESA en vivo</div>
-        <span class="muted mono" id="main-agents-sub">Último ciclo —</span>
+    <!-- Sala de Agentes con los 6 muñecos ilustrados en sus escritorios (visible directamente en Terminal) -->
+    <section class="sala" aria-label="Sala de agentes">
+      <div class="pared">
+        <div class="reloj-pared" aria-hidden="true"><i class="h" id="rh"></i><i class="m" id="rm"></i><i class="sg" id="rs"></i></div>
+        <div class="tablero">
+          <div class="t1"><span id="tb-sym">—</span> · último ciclo <span id="tb-hora">—</span></div>
+          <div class="precio num" id="tb-precio">—</div>
+          <div class="t2" id="tb-estado">Esperando primer ciclo…</div>
+          <div class="tuberia" id="tuberia" aria-label="Progreso del ciclo"></div>
+        </div>
+        <div class="sello" id="sello">—<small>&nbsp;</small></div>
       </div>
-      <div class="agents-6" id="main-agents-6"></div>
-    </div>
+      <div class="puestos" id="puestos"></div>
+    </section>
   </section>
 
   <!-- ==================== VISTA ATRIBUCIÓN ==================== -->
@@ -699,6 +800,14 @@
     }
     const tfSec = activeTf === "H4" ? 14400 : activeTf === "H1" ? 3600 : 900;
     const rem = tfSec - (Math.floor(now.getTime() / 1000) % tfSec);
+    if ($("rh") && $("rm") && $("rs")) {
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Guatemala", hour: "numeric", minute: "numeric", second: "numeric", hour12: false }).formatToParts(now);
+      const pv = k => Number((parts.find(x => x.type === k) || {}).value || 0);
+      const hh = pv("hour") % 12, mi = pv("minute"), se = pv("second");
+      $("rh").style.transform = "rotate(" + (hh * 30 + mi / 2) + "deg)";
+      $("rm").style.transform = "rotate(" + (mi * 6) + "deg)";
+      $("rs").style.transform = "rotate(" + (se * 6) + "deg)";
+    }
     const mm = String(Math.floor(rem / 60)).padStart(2, "0");
     const ss = String(rem % 60).padStart(2, "0");
     $("st-bar").textContent = mm + ":" + ss;
@@ -787,6 +896,7 @@
       if (b.dataset.fsym) { filterSym = b.dataset.fsym; document.querySelectorAll("#dec-filters [data-fsym]").forEach(x => x.classList.toggle("active", x === b)); }
       if (b.dataset.fact) { filterAct = b.dataset.fact; document.querySelectorAll("#dec-filters [data-fact]").forEach(x => x.classList.toggle("active", x === b)); }
       renderDecisiones();
+      renderSala();
     };
   });
 
@@ -1058,6 +1168,7 @@
           renderHeatmap();
           renderHeroPosition();
           renderRightAgents();
+          renderSala();
           loadGraph();
         }
       };
@@ -1361,7 +1472,8 @@
         renderHeatmap();
         renderHeroPosition();
         renderRightAgents();
-        loadGraph();
+          renderSala();
+          loadGraph();
       };
       grid.append(tile);
     }
@@ -1452,6 +1564,168 @@
     const logArr = (stateData && stateData.log) || [];
     $("log-box").textContent = logArr.length ? logArr.join("\n") : "Sin líneas de log.";
     $("tech-summary").textContent = (vivo.simbolo || "—") + " · " + logArr.length + " líneas";
+  }
+
+
+  // === SALA DE AGENTES (6 MUÑECOS ILUSTRADOS SVG) ===
+  const ESTADOS_SALA = {
+    en_espera: ["⏳","En espera"], trabajando: ["⚙️","Trabajando…"], listo: ["✅","Listo"],
+    alerta: ["⚠️","Alerta"], veto: ["⛔","Veto"], error: ["❌","Error"], omitido: ["➖","Omitido"]
+  };
+  const PIN_SALA = { alerta: "!", veto: "⛔", error: "✖" };
+  const LOOK_SALA = {
+    radar:      { piel:"#e8b48a", pelo:"#2b1d14", camisa:"#3d6fb6", acc:"auriculares", icono:"📡" },
+    noticias:   { piel:"#c98e62", pelo:"#121212", camisa:"#7a5bb0", acc:"periodico",   icono:"📰" },
+    sentimiento:{ piel:"#f1c7a3", pelo:"#b5642c", camisa:"#2f9c8f", acc:"termometro",  icono:"🌡️" },
+    graficos:   { piel:"#8d5a3b", pelo:"#1b1b1b", camisa:"#c27a2c", acc:"velas",       icono:"📈" },
+    esceptico:  { piel:"#e2a87e", pelo:"#8a8a8a", camisa:"#5a6270", acc:"gafas",       icono:"🧐" },
+    jefe:       { piel:"#d59a6e", pelo:"#3a2a1e", camisa:"#e9e9ee", acc:"corbata",     icono:"👔" }
+  };
+  const CORTO_SYM = { BTCUSD:"BTC", US100Cash:"NAS", GOLD:"ORO", ETHUSD:"ETH", EURUSD:"EUR" };
+  let salaBuilt = false;
+  const salaVistos = {};
+
+  function personaSVG(clave){
+    const L = LOOK_SALA[clave] || LOOK_SALA.radar;
+    const accMap = {
+      auriculares: '<path d="M47 50 a17 17 0 0 1 34 0" fill="none" stroke="#222" stroke-width="3.5"/><rect x="43" y="48" width="7" height="11" rx="3" fill="#333"/><rect x="78" y="48" width="7" height="11" rx="3" fill="#333"/>',
+      periodico: '<g transform="translate(14 92) rotate(-8)"><rect width="26" height="17" rx="1.5" fill="#efe9da"/><rect x="3" y="3" width="20" height="3" fill="#444"/><rect x="3" y="8" width="9" height="6" fill="#999"/><rect x="14" y="8" width="9" height="1.6" fill="#999"/><rect x="14" y="11" width="9" height="1.6" fill="#999"/></g>',
+      termometro: '<g transform="translate(22 78)"><rect x="3" width="6" height="22" rx="3" fill="#ddd"/><rect x="4.5" y="8" width="3" height="13" fill="#ff4d6d"/><circle cx="6" cy="24" r="5" fill="#ff4d6d"/></g>',
+      velas: '',
+      gafas: '<g fill="none" stroke="#111" stroke-width="2"><circle cx="58" cy="53" r="5.2"/><circle cx="70" cy="53" r="5.2"/><path d="M63.2 53h1.6"/></g><g transform="translate(14 88) rotate(-25)"><circle cx="7" cy="7" r="6" fill="rgba(180,220,255,.35)" stroke="#888" stroke-width="2.5"/><rect x="11" y="11" width="10" height="3.2" rx="1.5" transform="rotate(45 11 11)" fill="#6b4f36"/></g>',
+      corbata: '<path d="M64 71 l-4 4 l4 20 l4 -20 z" fill="#b8312f"/><path d="M60.5 70 h7 l-3.5 4 z" fill="#8f2422"/>'
+    };
+    const acc = accMap[L.acc] || "";
+    const pantallaExtra = L.acc === "velas"
+      ? '<g class="lineas"><rect x="117" y="76" width="3" height="10" fill="#00e599"/><rect x="123" y="72" width="3" height="12" fill="#ff4d6d"/><rect x="129" y="69" width="3" height="9" fill="#00e599"/><rect x="135" y="66" width="3" height="11" fill="#00e599"/><rect x="141" y="70" width="3" height="8" fill="#ff4d6d"/><rect x="117" y="92" width="3" height="8" fill="#00e599"/><rect x="129" y="90" width="3" height="10" fill="#ff4d6d"/></g>'
+      : '<g class="lineas" fill="#38bdf8"><rect x="115" y="68" width="26" height="2.4" rx="1"/><rect x="115" y="73" width="18" height="2.4" rx="1" opacity=".7"/><rect x="115" y="78" width="30" height="2.4" rx="1"/><rect x="115" y="83" width="14" height="2.4" rx="1" opacity=".7"/><rect x="115" y="88" width="24" height="2.4" rx="1"/><rect x="115" y="93" width="20" height="2.4" rx="1" opacity=".7"/><rect x="115" y="98" width="28" height="2.4" rx="1"/></g>';
+    const headAcc = (L.acc === "auriculares" || L.acc === "gafas") ? acc.split("<g transform")[0] : "";
+    const deskAcc = (L.acc === "periodico" || L.acc === "termometro") ? acc : (L.acc === "gafas" ? ("<g transform" + acc.split("<g transform")[1]) : "");
+    const screenInner = clave === "radar"
+      ? '<g opacity=".55"><circle cx="131" cy="86" r="11" fill="none" stroke="#38bdf8" stroke-width=".8"/><circle cx="131" cy="86" r="5.5" fill="none" stroke="#38bdf8" stroke-width=".8"/><path class="barrido" d="M131 86 L131 75" stroke="#7dd3fc" stroke-width="1.2"/></g><text class="precio-vivo" id="pv-radar" x="131" y="73" text-anchor="middle">BTC —</text>'
+      : pantallaExtra;
+    return '<svg viewBox="0 18 160 132" role="img" aria-label="' + clave + '">' +
+      '<defs><clipPath id="clip-' + clave + '"><rect x="112" y="64" width="38" height="30" rx="2"/></clipPath></defs>' +
+      '<ellipse cx="80" cy="146" rx="74" ry="5" fill="rgba(0,0,0,.35)"/>' +
+      '<rect class="silla" x="44" y="62" width="40" height="46" rx="9" fill="#1e293b"/>' +
+      '<g class="persona">' +
+        '<g class="cuerpo"><rect x="45" y="70" width="38" height="36" rx="13" fill="' + L.camisa + '"/></g>' +
+        (L.acc === "corbata" ? acc : "") +
+        '<g class="cabeza">' +
+          '<line x1="64" y1="30" x2="64" y2="37" stroke="#64748b" stroke-width="2"/>' +
+          '<circle class="bombilla" cx="64" cy="27" r="4.2"/>' +
+          '<circle cx="64" cy="52" r="15" fill="' + L.piel + '"/>' +
+          '<path d="M49 50 a15 15 0 0 1 30 0 q-6 -7 -15 -6 q-9 -1 -15 6z" fill="' + L.pelo + '"/>' +
+          '<g class="ojos"><circle cx="58.5" cy="53" r="1.8" fill="#1a1a1a"/><circle cx="69.5" cy="53" r="1.8" fill="#1a1a1a"/></g>' +
+          '<path d="M60 59 q4 3 8 0" fill="none" stroke="#6b3a2a" stroke-width="1.5" stroke-linecap="round"/>' +
+          headAcc +
+        '</g>' +
+        '<rect class="brazo i" x="45" y="78" width="9" height="24" rx="4.5" fill="' + L.camisa + '" stroke="rgba(0,0,0,.18)"/>' +
+        '<rect class="brazo d" x="74" y="78" width="9" height="24" rx="4.5" fill="' + L.camisa + '" stroke="rgba(0,0,0,.18)"/>' +
+      '</g>' +
+      '<rect x="4" y="104" width="152" height="9" rx="3" fill="#7a5a3c"/>' +
+      '<rect x="10" y="113" width="140" height="28" rx="2" fill="#5b4330"/>' +
+      '<rect x="14" y="117" width="132" height="2" fill="rgba(255,255,255,.06)"/>' +
+      '<path d="M50 104 l4 -14 h20 l4 14 z" fill="#cbd5e1"/><circle cx="64" cy="97" r="2.6" fill="#64748b"/>' +
+      '<rect x="108" y="60" width="46" height="38" rx="4" fill="#1e293b"/>' +
+      '<rect class="pantalla" x="112" y="64" width="38" height="30" rx="2"/>' +
+      '<g clip-path="url(#clip-' + clave + ')">' + screenInner + '</g>' +
+      '<g transform="translate(88 93)"><rect width="9" height="11" rx="2" fill="#d8d2c4"/><path d="M9 3 q4 0 4 3.5 q0 3.5 -4 3.5" fill="none" stroke="#d8d2c4" stroke-width="1.6"/>' +
+        '<g class="vapor"><path d="M3 -1 q-2 -3 0 -6"/><path d="M6.5 -1 q2 -3 0 -6"/></g></g>' +
+      '<rect x="128" y="98" width="6" height="6" fill="#1e293b"/><rect x="120" y="102" width="22" height="3" rx="1.5" fill="#1e293b"/>' +
+      deskAcc +
+    '</svg>';
+  }
+
+  function ensureSalaBuilt(defs){
+    if (salaBuilt || !defs || !defs.length) return;
+    const cont = $("puestos"), tub = $("tuberia");
+    if (!cont || !tub) return;
+    cont.textContent = ""; tub.textContent = "";
+    defs.forEach((r, i) => {
+      const a = el("div", "agente en_espera " + r.clave);
+      a.id = "ag-" + r.clave;
+      a.style.gridArea = r.clave;
+      a.style.setProperty("--d", (-1.37 * i) + "s");
+      const g = el("div", "globo viejo", "Esperando el próximo ciclo…"); g.id = "gl-" + r.clave;
+      const pin = el("div", "pin"); pin.id = "pin-" + r.clave;
+      const fig = el("div"); fig.innerHTML = personaSVG(r.clave);
+      const placa = el("div", "placa");
+      const L = LOOK_SALA[r.clave] || { icono: "🤖" };
+      placa.append(el("b", null, L.icono + " " + r.nombre), el("span", null, r.funcion));
+      const est = el("div", "estado"); est.id = "es-" + r.clave; placa.append(est);
+      a.append(g, pin, fig, placa);
+      cont.append(a);
+      if (i) tub.append(el("span", "l"));
+      const n = el("span", "n", String(i + 1)); n.id = "tb-" + r.clave; n.title = r.nombre; tub.append(n);
+    });
+    salaBuilt = true;
+  }
+
+  function renderSala(){
+    const vivo = (stateData && stateData.vivo) || {};
+    const c = (stateData && stateData.cuenta) || {};
+    const defs = (stateData && stateData.roles_def) || [];
+    ensureSalaBuilt(defs);
+    if (!salaBuilt) return;
+
+    const activo = vivo.estado === "en_curso";
+    const insts = c.instrumentos || [];
+    const curInst = insts.find(x => x.simbolo === activeSym) || insts[0] || {};
+    const dg = curInst.digitos != null ? curInst.digitos : 2;
+
+    // Update Radar screen price
+    const pv = $("pv-radar");
+    if (pv && curInst.bid != null) {
+      pv.textContent = (CORTO_SYM[activeSym] || activeSym.slice(0, 3)) + " " + fmt(curInst.bid, dg);
+    }
+
+    // Update wall board & stamp
+    const symBoard = vivo.simbolo || activeSym;
+    $("tb-sym").textContent = symBoard;
+    $("tb-hora").textContent = vivo.fin ? (fmtTimeGT(vivo.fin) + " UTC-6") : (c.ultimo_ciclo ? String(c.ultimo_ciclo).slice(11, 16) : "—");
+    const pxBoard = (curInst.simbolo === symBoard && curInst.bid != null) ? curInst.bid : (vivo.decision && vivo.decision.precio) || curInst.bid;
+    $("tb-precio").textContent = pxBoard != null ? fmt(pxBoard, dg) : "—";
+    const dec = vivo.decision || {};
+    const motivo = dec.motivo || dec.motivo_ejecucion || (activo ? "Analizando mercado…" : "Ciclo terminado");
+    $("tb-estado").textContent = (activo ? "En curso · " : "Ciclo terminado · ") + motivo;
+
+    const sello = $("sello");
+    const acc = String(dec.accion || "ESPERAR").toUpperCase();
+    const consOff = curInst.consenso_activo === false;
+    sello.className = "sello" + (acc === "COMPRA" ? " compra" : acc === "VENTA" ? " venta" : "");
+    sello.textContent = acc;
+    const subTxt = acc === "ESPERAR"
+      ? (consOff ? "consenso apagado" : "sin gatillo")
+      : ("confianza " + (dec.confianza ?? 0));
+    sello.append(el("small", null, subTxt));
+
+    // Update each illustrated character
+    defs.forEach(r => {
+      const d = (vivo.roles && vivo.roles[r.clave]) || null;
+      const estado = d ? d.estado : "en_espera";
+      const a = $("ag-" + r.clave), g = $("gl-" + r.clave);
+      if (!a || !g) return;
+      const prev = salaVistos[r.clave];
+      a.className = "agente " + r.clave + " " + estado;
+      if (prev === "trabajando" && (estado === "listo" || estado === "alerta")) {
+        a.classList.add("salto");
+        setTimeout(() => a.classList.remove("salto"), 700);
+      }
+      salaVistos[r.clave] = estado;
+      $("pin-" + r.clave).textContent = PIN_SALA[estado] || "";
+      const [ic, et] = ESTADOS_SALA[estado] || ["•", estado];
+      const es = $("es-" + r.clave); es.className = "estado " + estado; es.textContent = ic + " " + et;
+      $("tb-" + r.clave).className = "n " + estado;
+      g.className = "globo " + estado + ((!activo && d && d.resumen) ? " viejo" : "");
+      if (estado === "trabajando") {
+        g.textContent = ""; const p = el("span", "puntos"); p.append(el("i"), el("i"), el("i")); g.append(p);
+      } else if (d && d.resumen) {
+        g.textContent = d.resumen;
+      } else {
+        g.textContent = activo ? "Espero mi turno…" : "Esperando el próximo ciclo…";
+      }
+    });
   }
 
   async function refreshState(){
