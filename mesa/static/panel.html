@@ -485,6 +485,7 @@
 
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" data-view="terminal">Terminal</button>
+      <button class="nav-tab" data-view="agentes">🤖 Sala de agentes</button>
       <button class="nav-tab" data-view="atribucion">Atribución</button>
       <button class="nav-tab" data-view="bitacora">Bitácora</button>
     </nav>
@@ -495,7 +496,6 @@
     <button class="btn" id="b-analizar" type="button" title="Simulacro de análisis (no abre órdenes)">⚡</button>
     <button class="btn" id="b-pausa" type="button" title="Pausar / reanudar órdenes">⏸</button>
     <button class="btn ghost" id="b-sonido" type="button" title="Sonido de alertas">🔔</button>
-    <a class="btn ghost" href="/centro" title="Centro de control">Centro</a>
     <a class="btn ghost" href="/oficina/" title="Sala 3D de agentes">Oficina 3D</a>
   </div>
 </header>
@@ -515,16 +515,19 @@
     <iframe id="tv-panel-frame" title="Gráfico TradingView MESA" loading="lazy"></iframe>
   </section>
 
-  <!-- ==================== VISTA TERMINAL ==================== -->
-  <section class="view-sec" data-views="terminal">
-        <!-- Barra superior de los 4 Instrumentos (Selector principal + Radar vivo) -->
-    <div class="card" style="margin-bottom:10px">
+  <!-- Barra superior de los 4 Instrumentos (visible en Terminal y en Sala de agentes) -->
+  <section class="view-sec" data-views="terminal agentes">
+    <div class="card">
       <div class="card-head" style="padding:5px 11px">
-        <div class="card-title">🔥 Mercados en Vivo · Clic para cambiar gráfico</div>
+        <div class="card-title">🔥 Mercados en Vivo · Clic para cambiar instrumento</div>
         <span class="muted" style="font-size:10.5px">MOM_H1 · DON · AGIL · ORB · Spread vivo</span>
       </div>
       <div class="heatmap-grid" id="heatmap-grid" style="padding:8px 10px"></div>
     </div>
+  </section>
+
+  <!-- ==================== VISTA TERMINAL ==================== -->
+  <section class="view-sec" data-views="terminal">
 
     <div class="workspace">
       <!-- COLUMNA IZQUIERDA (68%): Selector + Velas + RSI -->
@@ -654,8 +657,11 @@
       </div>
     </div>
 
-    <!-- Sala de Agentes con los 6 muñecos ilustrados en sus escritorios (visible directamente en Terminal) -->
-    <section class="sala" aria-label="Sala de agentes">
+  </section>
+
+  <!-- ==================== VISTA SALA DE AGENTES (6 MUÑECOS ILUSTRADOS) ==================== -->
+  <section class="view-sec hidden-view" data-views="agentes">
+    <section class="sala" style="margin-top:0" aria-label="Sala de agentes">
       <div class="pared">
         <div class="reloj-pared" aria-hidden="true"><i class="h" id="rh"></i><i class="m" id="rm"></i><i class="sg" id="rs"></i></div>
         <div class="tablero">
@@ -738,7 +744,7 @@
     </div>
   </section>
 
-  <div class="foot">MESA · QUANT DESK (127.0.0.1:8777) · Datos 100% reales en vivo · Horario America/Guatemala (UTC-6)</div>
+  <div class="foot">MESA · QUANT DESK (127.0.0.1:8777) · Datos 100% reales en vivo · Horario America/Guatemala (UTC-6) · <a href="/centro" style="color:var(--dim);text-decoration:underline">Vista clásica</a></div>
 </main>
 
 <script>
@@ -824,6 +830,7 @@
         const list = (sec.dataset.views || "").split(/s+/);
         sec.classList.toggle("hidden-view", !list.includes(v));
       });
+      if (v === "agentes") renderSala();
       if (v === "terminal" && lwChart) {
         const elC = $("main-chart");
         lwChart.applyOptions({ width: elC.clientWidth, height: elC.clientHeight });
@@ -896,7 +903,6 @@
       if (b.dataset.fsym) { filterSym = b.dataset.fsym; document.querySelectorAll("#dec-filters [data-fsym]").forEach(x => x.classList.toggle("active", x === b)); }
       if (b.dataset.fact) { filterAct = b.dataset.fact; document.querySelectorAll("#dec-filters [data-fact]").forEach(x => x.classList.toggle("active", x === b)); }
       renderDecisiones();
-      renderSala();
     };
   });
 
@@ -1747,6 +1753,7 @@
       renderHeatmap();
       renderAtribucionTab();
       renderDecisiones();
+      renderSala();
 
       // Alert beep on new COMPRA/VENTA
       const d0 = (stateData.decisiones || [])[0];
