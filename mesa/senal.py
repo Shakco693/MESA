@@ -84,8 +84,9 @@ def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0, vela_seg: float = 0
         "F2": "max_edad_f2_min",
         "AGIL": "max_edad_agil_min",
         "MOM_H1": "max_edad_mom_min",
+        "ORB_LON_GOLD": "max_edad_orb_min",
     }.get(origen, "max_edad_consenso_min")
-    default_min = 15.0 if origen == "MOM_H1" else (1.5 if origen == "AGIL" else 0.0)
+    default_min = 15.0 if origen in ("MOM_H1", "ORB_LON_GOLD") else (1.5 if origen == "AGIL" else 0.0)
     cfg = float(getattr(s, tope, default_min)) * 60.0
     vela = float(vela_seg or 0.0)
     base = min(cfg, vela) if (cfg > 0 and vela > 0) else (cfg or vela)

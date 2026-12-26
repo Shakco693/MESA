@@ -24,6 +24,7 @@ from . import estrategia_don as don
 from . import estrategia_dia as diaria
 from . import estrategia_agil as agil
 from . import estrategia_mom as mom
+from . import estrategia_orb_gold as orb_gold
 from . import senal as sn
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
@@ -399,6 +400,12 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 except Exception as e:
                     log.warning("MOM_H1 gestion fallo: %s", e)
             prop, origen, gatillo = _mom_en_esceptico(s, mt, est, h1, prop, origen, gatillo, spread, fila, simulacro)
+            if not simulacro and est.d.get("orb_abiertas"):
+                try:
+                    gestionar_orb(s, mt, est, ahora)
+                except Exception as e:
+                    log.warning("ORB_LON_GOLD gestion fallo: %s", e)
+            prop, origen, gatillo = _orb_en_esceptico(s, mt, est, h1, prop, origen, gatillo, spread, fila, simulacro)
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -468,6 +475,10 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 p_mom = mom.ParamsMOM()
                 fila["estrategia"] = "MOM_H1 ACTIVA"
                 dep = {"estado": "ACTIVA", "familia": mom.FAMILIA, "riesgo_pct": p_mom.riesgo_pct}
+            if origen == orb_gold.FAMILIA:
+                p_orb = orb_gold.ParamsORB()
+                fila["estrategia"] = "ORB_LON_GOLD ACTIVA"
+                dep = {"estado": "ACTIVA", "familia": orb_gold.FAMILIA, "riesgo_pct": p_orb.riesgo_pct}
             if origen == "PA":
                 fila["estrategia"] = f"PA {pa.despliegue()['estado']}"
                 dep = {"estado": "PA_ACTIVA", "familia": "PA", "riesgo_pct": 0.10}
@@ -629,7 +640,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                        f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
                                                        "mesa_don" if dep.get("familia") == "DON" else
                                                        "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
-                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_mom" if dep.get("familia") == mom.FAMILIA else "mesa_btc"))
+                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_mom" if dep.get("familia") == mom.FAMILIA else "mesa_orb" if dep.get("familia") == orb_gold.FAMILIA else "mesa_btc"))
                             fila.update(ticket=res["ticket"], ejecutada=True)
                             instancia.registrar(est, res["ticket"])
                             # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
@@ -702,6 +713,31 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                     f"MOM_H1 {sym}: {dec.accion} Donchian {p_mom.donchian_n} H1 @ {n(res['precio'])} | "
                                     f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_mom.be_r:g}R | "
                                     f"trail {p_mom.trail_atr:g} ATR | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
+                                )
+                            if dep.get("familia") == orb_gold.FAMILIA:
+                                p_orb = orb_gold.ParamsORB()
+                                with est._lock:
+                                    ab = dict(est.d.get("orb_abiertas", {}))
+                                    ab[str(res["ticket"])] = {
+                                        "simbolo": sym,
+                                        "familia": orb_gold.FAMILIA,
+                                        "lado": int(lado),
+                                        "entrada": float(res["precio"]),
+                                        "sl_inicial": float(res["sl"]),
+                                        "tp_inicial": float(res["tp"]),
+                                        "atr_entrada": float(fila.get("orb_atr") or r.atr),
+                                        "dist_sl": float(d_sl),
+                                        "mejor_precio": float(res["precio"]),
+                                        "be_activo": False,
+                                        "ts_entrada": ahora.isoformat(),
+                                        "t": ahora.isoformat(),
+                                        "riesgo_pct": round(riesgo_pct, 4),
+                                    }
+                                    est["orb_abiertas"] = ab
+                                tg.enviar(
+                                    f"ORB_LON_GOLD {sym}: {dec.accion} rango Asia @ {n(res['precio'])} | "
+                                    f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_orb.be_r:g}R | "
+                                    f"trail {p_orb.trail_atr:g} ATR | max {p_orb.max_hold_horas}h | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
                                 )
                             if dep.get("familia") == consenso.FAMILIA:
                                 cu = dict(est.d.get("consenso_ultima", {}))
@@ -828,6 +864,11 @@ def _senal_de(origen: str, sym: str, accion: str, h1, e2, fila: dict, r) -> sn.S
                         float(fila.get("mom_atr") or r.atr),
                         nace_en=_utc(h1.index[-1], timedelta(hours=1)),
                         precio_nace=float(h1.close.iloc[-1]), vela_seg=3600)
+    if origen == orb_gold.FAMILIA and fila.get("orb_t"):
+        return sn.Senal(sym, origen, accion, str(fila["orb_t"]),
+                        float(fila.get("orb_atr") or r.atr),
+                        nace_en=_utc(h1.index[-1], timedelta(hours=1)),
+                        precio_nace=float(h1.close.iloc[-1]), vela_seg=3600)
     if origen == "F2" and e2 is not None:
         return sn.Senal(sym, origen, accion, str(e2.dia), float(e2.atr),
                         nace_en=_utc(e2.dia, timedelta(days=1)), precio_nace=float(e2.cierre),
@@ -854,7 +895,8 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
                      [], r, g)
 
 
-FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA)
+FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA, orb_gold.FAMILIA)
+AGIL_SIMBOLOS_DESACTIVADOS = ("GOLD",)
 
 
 def veta_tendencia(origen: str) -> bool:
@@ -943,7 +985,7 @@ def _don_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, fila: 
 
 
 # Comentarios con los que la Mesa marca cada familia al abrir (ver la llamada a `abrir`).
-FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom", "mesa_btc")
+FAMILIAS_COMENTARIO = ("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom", "mesa_orb", "mesa_btc")
 
 
 def _de_otra_familia(pos, propia: str = "mesa_don") -> bool:
@@ -1192,6 +1234,9 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
     if not getattr(s, "agil", False):
         return prop, origen, gatillo
     sym = mt.symbol
+    if str(sym or "").strip().upper() in AGIL_SIMBOLOS_DESACTIVADOS:
+        fila["agil"] = f"DESACTIVADA en {sym} (reemplazada por tridente DON + MOM_H1 + ORB_LON_GOLD)"
+        return prop, origen, gatillo
     with est._lock:
         usadas = set(est.d.get("agil_usadas", []))
     try:
@@ -1567,7 +1612,7 @@ def _mom_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
 
     usadas = set(est.d.get("mom_usadas", []))
     try:
-        sig, mot = mom.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p)
+        sig, mot = mom.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, tz_velas=TZ_SERVER)
     except Exception as e:
         fila["mom"] = f"error: {str(e)[:70]}"
         log.warning("MOM_H1 %s fallo: %s", sym, str(e)[:160])
@@ -1665,6 +1710,130 @@ def gestionar_mom(s, mt: MT5, est: Estado, ahora: datetime) -> None:
     if cambio:
         with est._lock:
             est["mom_abiertas"] = abiertas
+
+
+
+
+def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
+    """Familia ORB_LON_GOLD: ruptura del rango asiatico (00-06 UTC) en apertura Londres (07-11 UTC) para GOLD (0.10% riesgo)."""
+    sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
+    if not orb_gold.simbolo_activo(sym):
+        return prop, origen, gatillo
+    p = orb_gold.ParamsORB()
+    try:
+        ab_orb = dict(est.d.get("orb_abiertas", {}))
+        vivas_sym = [
+            x for x in (mt.posiciones_propias() or [])
+            if str(getattr(x, "comment", "") or "").startswith("mesa_orb") or str(getattr(x, "ticket", "")) in ab_orb
+        ]
+        if vivas_sym:
+            fila["orb"] = f"ACTIVA: ya hay posicion ORB_LON_GOLD abierta en {sym} (#{getattr(vivas_sym[0], 'ticket', '?')})"
+            return prop, origen, gatillo
+    except Exception:
+        pass
+
+    usadas = set(est.d.get("orb_usadas", []))
+    try:
+        sig, mot = orb_gold.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, tz_velas=TZ_SERVER)
+    except Exception as e:
+        fila["orb"] = f"error: {str(e)[:70]}"
+        log.warning("ORB_LON_GOLD %s fallo: %s", sym, str(e)[:160])
+        return prop, origen, gatillo
+    if sig is None:
+        fila["orb"] = f"ACTIVA: {mot}"
+        return prop, origen, gatillo
+
+    clave_vela = f"{sym.upper()}|{sig.t}"
+    clave_dia = f"{sym.upper()}|{sig.fecha_utc}"
+    if not simulacro:
+        with est._lock:
+            lst = list(est.d.get("orb_usadas", []))
+            for cl in (clave_vela, clave_dia):
+                if cl not in lst:
+                    lst.append(cl)
+            est["orb_usadas"] = lst[-400:]
+
+    if prop.accion != "ESPERAR":
+        fila["orb"] = f"ACTIVA: {mot} (otra familia tiene prioridad)"
+        return prop, origen, gatillo
+
+    accion = "COMPRA"
+    fila.update(
+        orb=f"ACTIVA: {accion} | {sig.motivo}",
+        orb_t=str(sig.t),
+        orb_atr=round(sig.atr, 8),
+    )
+    rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
+    nueva = Propuesta(
+        accion,
+        sig.entrada,
+        sig.stop,
+        sig.tp,
+        confianza=max(s.min_confianza, 80),
+        rr=rr,
+        radar=prop.radar,
+        graficos=prop.graficos,
+        motivos=[f"ORB_LON_GOLD: {sig.motivo}"],
+    )
+    return nueva, orb_gold.FAMILIA, f"ruptura rango Asia en Londres + EMA{p.ema_tendencia}"
+
+
+def gestionar_orb(s, mt: MT5, est: Estado, ahora: datetime) -> None:
+    """Gestiona posiciones ORB_LON_GOLD: BE en +1.5R (+0.10R), trailing 6.0 ATR H1 monotonico y cierre a 24 h."""
+    with est._lock:
+        abiertas = dict(est.d.get("orb_abiertas", {}))
+    if not abiertas:
+        return
+    p = orb_gold.ParamsORB()
+    propias = {str(x.ticket): x for x in mt.posiciones_propias_todas()}
+    vivas = {tk: x for tk, x in propias.items() if tk in abiertas and not _de_otra_familia(x, "mesa_orb")}
+    cambio = False
+    for tk, x in vivas.items():
+        info = dict(abiertas[tk])
+        sym_p = getattr(x, "symbol", None) or info.get("simbolo") or mt.symbol
+        ts_ent = info.get("ts_entrada") or info.get("t")
+        if ts_ent and orb_gold.expiro_tiempo(ts_ent, ahora, p):
+            try:
+                mt.para(sym_p).cerrar(x)
+                log.info("ORB_LON_GOLD: #%s %s cerrada por tiempo (%dh)", tk, sym_p, p.max_hold_horas)
+            except MT5Error as e:
+                log.warning("ORB_LON_GOLD: no pude cerrar #%s por tiempo: %s", tk, str(e)[:120])
+            continue
+
+        lado = int(info.get("lado") or (1 if getattr(x, "type", 0) == 0 else -1))
+        entrada = float(info.get("entrada") or getattr(x, "price_open", 0.0))
+        px_act = float(getattr(x, "price_current", entrada) or entrada)
+        mejor_prev = float(info.get("mejor_precio", entrada))
+        mejor = max(mejor_prev, px_act) if lado > 0 else min(mejor_prev, px_act)
+        if mejor != mejor_prev:
+            info["mejor_precio"] = mejor
+            abiertas[tk] = info
+            cambio = True
+
+        atr_ent = float(info.get("atr_entrada") or 0.0)
+        dist_sl = float(info.get("dist_sl") or abs(entrada - float(info.get("sl_inicial") or getattr(x, "sl", 0.0))))
+        sl_act = float(getattr(x, "sl", 0.0) or 0.0)
+        nuevo_sl, evento = orb_gold.calcular_stop_gestion(entrada, lado, atr_ent, dist_sl, sl_act, mejor, p)
+        if nuevo_sl is not None:
+            try:
+                if mt.para(sym_p).modificar_sl(x, nuevo_sl) is not False:
+                    if "BE" in evento and not info.get("be_activo"):
+                        info["be_activo"] = True
+                        abiertas[tk] = info
+                        cambio = True
+                    log.info(
+                        "ORB_LON_GOLD: #%s %s %s SL %s -> %s (mejor %s)",
+                        tk, sym_p, evento, f"{sl_act:,.5g}", f"{nuevo_sl:,.5g}", f"{mejor:,.5g}",
+                    )
+            except MT5Error as e:
+                log.warning("ORB_LON_GOLD: no pude mover SL de #%s: %s", tk, str(e)[:120])
+
+    for tk in [k for k in list(abiertas.keys()) if k not in propias]:
+        del abiertas[tk]
+        cambio = True
+    if cambio:
+        with est._lock:
+            est["orb_abiertas"] = abiertas
 
 
 def gestionar_consenso(s, mt: MT5) -> None:
@@ -1770,7 +1939,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
                 d_snap = dict(est.d)
         else:
             d_snap = dict(getattr(est, "d", {}) or {})
-        for clave in ("agil_abiertas", "pa_abiertas", "don_abiertas", "dia_abiertas", "lh_abiertas", "mom_abiertas"):
+        for clave in ("agil_abiertas", "pa_abiertas", "don_abiertas", "dia_abiertas", "lh_abiertas", "mom_abiertas", "orb_abiertas"):
             reg = d_snap.get(clave)
             if isinstance(reg, dict):
                 tickets_ajenos_f2.update(str(k) for k in reg.keys())
@@ -1783,7 +1952,7 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
     for p in mt.posiciones_propias():
         tk = str(getattr(p, "ticket", ""))
         com = str(getattr(p, "comment", "") or "")
-        if com.startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom")):
+        if com.startswith(("mesa_consenso", "mesa_pa", "mesa_don", "mesa_lh", "mesa_dia", "mesa_agil", "mesa_mom", "mesa_orb")):
             continue                       # consenso, PA, DON, LH, DIA y AGIL tienen su propia gestión
         if tk in tickets_ajenos_f2:
             continue                       # blindaje por ticket si el broker borró/alteró comment tras parcial
@@ -1889,7 +2058,9 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
          "umbral_consenso": {x: [umbral_consenso(s, x), margen_consenso(s, x)] for x in s.simbolos},
          "min_confianza_simbolo": {x: min_confianza_de(s, x) for x in s.simbolos},
          "umbrales_consenso_texto": texto_umbrales_consenso(s),
-         "mom_h1": {"activo": True, "simbolos": list(mom.SIMBOLOS_ACTIVOS), "riesgo_pct": mom.ParamsMOM().riesgo_pct, "abiertas": len(est.d.get("mom_abiertas") or {})}}
+         "mom_h1": {"activo": True, "simbolos": list(mom.SIMBOLOS_ACTIVOS), "riesgo_pct": mom.ParamsMOM().riesgo_pct, "abiertas": len(est.d.get("mom_abiertas") or {})},
+         "orb_gold": {"activo": True, "simbolos": list(orb_gold.SIMBOLOS_ACTIVOS), "riesgo_pct": orb_gold.ParamsORB().riesgo_pct, "abiertas": len(est.d.get("orb_abiertas") or {})},
+         "agil_desactivados": list(AGIL_SIMBOLOS_DESACTIVADOS)}
     if mt is None:
         return d
     try:
@@ -1954,6 +2125,15 @@ def datos_grafico(mt: MT5, n: int = 250) -> dict:
     dg = int(inf.digits) if inf is not None else 2
     for tf in ("H4", "H1", "M15"):
         df = mt.velas(tf, VENTANA.get(tf, 300))
+        try:
+            df_viva = mt.velas(tf, 1, incluir_actual=True)
+            if df_viva is not None and len(df_viva) > 0:
+                df = pd.concat([df, df_viva])
+                df = df[~df.index.duplicated(keep="last")].sort_index()
+        except TypeError:
+            pass
+        except Exception:
+            pass
         e20, e80 = _ema(df["close"], 20), _ema(df["close"], 80)
         diff = (e20 - e80).to_numpy()
         utc = df.index.tz_localize(TZ_SERVER, ambiguous="NaT", nonexistent="shift_forward").tz_convert("UTC")

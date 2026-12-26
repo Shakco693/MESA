@@ -65,7 +65,7 @@ def test_venta_valida_donchian30_y_ema100():
 def test_bloqueos_ema100_chase_spread_usadas_y_simbolo():
     # 1. Símbolo fuera de BTCUSD/ETHUSD
     df = _velas_base(140, base=3_000.0, paso=1.0, amp=10.0)
-    sig, mot = mom.evaluar(df, spread_px=0.5, simbolo="GOLD")
+    sig, mot = mom.evaluar(df, spread_px=0.5, simbolo="US100Cash")
     assert sig is None and "fuera de MOM_H1" in mot
 
     # 2. Ruptura alcista bloqueada contra EMA100 (precio muy debajo de EMA100 por caída previa)
@@ -212,3 +212,47 @@ def test_gestionar_mom_y_atribucion_y_anti_cobertura(tmp_path, monkeypatch):
     assert modificados[0][1] == pytest.approx(50_022.0)
     assert est.d["mom_abiertas"]["9001"]["be_activo"] is True
     assert cerrados == [9002]
+
+
+def test_mom_gold_activo_solo_compras_y_bloquea_20_23_utc():
+    from zoneinfo import ZoneInfo
+
+    assert mom.simbolo_activo("GOLD") is True
+
+    # Compra valida en 10:00 UTC
+    idx_ok = pd.date_range("2026-12-10 00:00", periods=131, freq="1h")  # termina 2026-12-15 10:00 UTC
+    assert idx_ok[-1].hour == 10
+    precios = np.linspace(3900.0, 4050.0, 131)
+    df_buy = pd.DataFrame(
+        {"open": precios - 1.0, "high": precios + 2.0, "low": precios - 2.0, "close": precios},
+        index=idx_ok,
+    )
+    df_buy.iloc[-1, df_buy.columns.get_loc("close")] = float(df_buy["high"].iloc[-31:-1].max()) + 3.0
+    df_buy.iloc[-1, df_buy.columns.get_loc("high")] = df_buy["close"].iloc[-1] + 1.0
+    sig_ok, mot_ok = mom.evaluar(df_buy, 0.55, "GOLD")
+    assert sig_ok is not None and sig_ok.lado == 1, mot_ok
+
+    # Bloquea venta en GOLD (solo compras)
+    precios_dn = np.linspace(4100.0, 3950.0, 131)
+    df_sell = pd.DataFrame(
+        {"open": precios_dn + 1.0, "high": precios_dn + 2.0, "low": precios_dn - 2.0, "close": precios_dn},
+        index=idx_ok,
+    )
+    df_sell.iloc[-1, df_sell.columns.get_loc("close")] = float(df_sell["low"].iloc[-31:-1].min()) - 3.0
+    df_sell.iloc[-1, df_sell.columns.get_loc("low")] = df_sell["close"].iloc[-1] - 1.0
+    sig_s, mot_s = mom.evaluar(df_sell, 0.55, "GOLD")
+    assert sig_s is None and "solo compras" in mot_s
+
+    # Bloquea horas muertas 20-23 UTC en GOLD (tambien con TZ_SERVER XM = UTC+2 -> 22:00 EET = 20:00 UTC)
+    tz_xm = ZoneInfo("Europe/Athens")
+    idx_dead = pd.date_range("2026-12-10 12:00", periods=131, freq="1h")  # termina 22:00 EET = 20:00 UTC
+    df_dead = df_buy.copy()
+    df_dead.index = idx_dead
+    sig_d, mot_d = mom.evaluar(df_dead, 0.55, "GOLD", tz_velas=tz_xm)
+    assert sig_d is None and "hora muerta GOLD" in mot_d
+
+    # BTCUSD sigue operando normalmente en 20 UTC (sin bloqueo horario)
+    sig_btc, mot_btc = mom.evaluar(df_dead, 30.0, "BTCUSD", tz_velas=tz_xm)
+    # (con precios ~4050, ATR ~4, 30*4 > dist_sl -> usar spread proporcional para BTCUSD)
+    sig_btc, mot_btc = mom.evaluar(df_dead, 0.5, "BTCUSD", tz_velas=tz_xm)
+    assert sig_btc is not None and sig_btc.lado == 1, mot_btc

@@ -19,6 +19,7 @@ COLUMNAS = [
     "pa_patron", "pa_t", "pa_confirm", "pa_atr", "pa_precio",
     "agil", "agil_patron", "agil_t", "agil_regimen", "agil_calidad",
     "mom", "mom_t", "mom_atr",
+    "orb", "orb_t", "orb_atr",
 ]
 # Si una familia escribe en `fila` una clave que no está aquí, el DictWriter la tira EN SILENCIO
 # (`extrasaction="ignore"`): el registro parece correcto y falta información. Paso el 13-dic-2026 al

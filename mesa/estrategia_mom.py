@@ -15,7 +15,9 @@ from datetime import datetime, timezone
 import pandas as pd
 
 FAMILIA = "MOM_H1"
-SIMBOLOS_ACTIVOS = ("BTCUSD", "ETHUSD")
+SIMBOLOS_ACTIVOS = ("BTCUSD", "ETHUSD", "GOLD")
+SOLO_COMPRAS_SIMBOLOS = ("GOLD",)
+HORAS_BLOQUEADAS_UTC: dict[str, tuple[int, ...]] = {"GOLD": (20, 21, 22, 23)}
 VELAS_H1_MIN = 150
 
 
@@ -62,6 +64,17 @@ def _a_utc(ts: datetime | str) -> datetime:
     return dt.astimezone(timezone.utc) if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
+def _hora_utc(ts, tz_velas=None) -> int:
+    t = pd.Timestamp(ts)
+    if t.tzinfo is not None:
+        return int(t.tz_convert("UTC").hour)
+    if tz_velas is not None:
+        loc = t.tz_localize(tz_velas, ambiguous="NaT", nonexistent="shift_forward")
+        if not pd.isna(loc):
+            return int(loc.tz_convert("UTC").hour)
+    return int(t.hour)
+
+
 def simbolo_activo(simbolo: str | None) -> bool:
     return str(simbolo or "").strip().upper() in SIMBOLOS_ACTIVOS
 
@@ -79,6 +92,7 @@ def evaluar(
     simbolo: str,
     usadas: set | None = None,
     p: ParamsMOM | None = None,
+    tz_velas=None,
 ) -> tuple[SenalMOM | None, str]:
     """Evalúa la última vela H1 CERRADA sin lookahead.
 
@@ -99,6 +113,12 @@ def evaluar(
     clave_sym = f"{sym}|{t}"
     if str(t) in usadas_set or clave_sym in usadas_set:
         return None, f"vela H1 {t} ya evaluada (1 señal = 1 trade)"
+
+    horas_bloq = HORAS_BLOQUEADAS_UTC.get(sym, ())
+    if horas_bloq:
+        hora_utc = _hora_utc(t, tz_velas=tz_velas)
+        if hora_utc in horas_bloq:
+            return None, f"hora muerta {sym} ({hora_utc:02d} UTC bloqueada en {FAMILIA})"
 
     c = h1["close"]
     cierre = float(c.iloc[-1])
@@ -158,6 +178,11 @@ def evaluar(
 
     # Ruptura bajista
     if cierre < minimo:
+        if sym in SOLO_COMPRAS_SIMBOLOS:
+            return (
+                None,
+                f"{sym} solo compras en {FAMILIA} (ruptura bajista {cierre:,.5g} < {minimo:,.5g} ignorada)",
+            )
         if cierre >= ema:
             return (
                 None,

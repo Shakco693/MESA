@@ -108,7 +108,7 @@ def test_origen_desconocido_tambien_lleva_el_veto_de_tendencia():
 
 
 def test_la_exencion_de_tendencia_es_de_tres_familias():
-    assert set(FAMILIAS_SIN_VETO_DE_TENDENCIA) == {"F2", "DON", consenso.FAMILIA, "AGIL", "MOM_H1"}
+    assert set(FAMILIAS_SIN_VETO_DE_TENDENCIA) == {"F2", "DON", consenso.FAMILIA, "AGIL", "MOM_H1", "ORB_LON_GOLD"}
 
 
 def test_la_senal_de_us100_del_17_dic_hoy_pasaria():
