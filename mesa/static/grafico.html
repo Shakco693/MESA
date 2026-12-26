@@ -8,14 +8,14 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root{
-    --bg:#0b0f17;
-    --panel:#111827;
-    --panel2:#161e2e;
-    --border:#1f2937;
+    --bg:#05080f;
+    --panel:#0b101b;
+    --panel2:#0f1626;
+    --border:rgba(148,163,184,0.14);
     --text:#e6edf7;
     --muted:#8b9bb4;
-    --bull:#26a69a;
-    --bear:#ef5350;
+    --bull:#00e599;
+    --bear:#ff4d6d;
     --gold:#f5b942;
     --cyan:#38bdf8;
     --blue:#4f8cff;
@@ -82,7 +82,7 @@
     background:rgba(245,185,66,.1);color:#f7d07a;border-bottom:1px solid rgba(245,185,66,.25);
   }
 
-  .stage{position:relative;flex:1;min-height:360px;width:100%;background:#0b0f17;overflow:hidden}
+  .stage{position:relative;flex:1;min-height:360px;width:100%;background:#05080f;overflow:hidden}
   #tv-chart{position:absolute;inset:0;width:100%;height:100%}
   #smc-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
   .ohlc-legend{
@@ -333,7 +333,7 @@
     }
     chart = LightweightCharts.createChart(tvEl, {
       layout: {
-        background: { type: "solid", color: "#0b0f17" },
+        background: { type: "solid", color: "#05080f" },
         textColor: "#94a3b8",
         fontSize: 11,
       },
