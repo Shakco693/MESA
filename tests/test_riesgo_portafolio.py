@@ -81,6 +81,43 @@ def test_correlacion_crypto_bloquea_eth_si_hay_btc_propio_o_ajeno():
     assert not ok3 and "correlacion_grupo:CRYPTO" in mot3 and "ETHUSD" in mot3
 
 
+def test_correlacion_cuenta_simbolos_distintos_y_no_tickets():
+    """2 tickets manuales en ETHUSD cuentan como 1 símbolo activo en CRYPTO, no como 2."""
+    eth_manual_1 = _pos("ETHUSD", tipo=0, magic=0, ticket=657541164)
+    eth_manual_2 = _pos("ETHUSD", tipo=0, magic=0, ticket=657541176)
+
+    # Con tope 2 en CRYPTO, 2 tickets en ETHUSD (1 símbolo) permiten abrir BTCUSD
+    ok_btc, mot_btc = verificar_conflicto_cuenta(
+        "BTCUSD", 1, [eth_manual_1, eth_manual_2],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert ok_btc and mot_btc == "ok"
+
+    # Anti-apilamiento por símbolo sigue bloqueando abrir otro ETHUSD
+    ok_eth, mot_eth = verificar_conflicto_cuenta(
+        "ETHUSD", 1, [eth_manual_1, eth_manual_2],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert not ok_eth and "BLOQUEADO_APILAMIENTO_SIMBOLO" in mot_eth
+
+    # Con 2 símbolos distintos activos (ETHUSD + BTCUSD) y tope 2, bloquea un 3er símbolo del grupo
+    btc_pos = _pos("BTCUSD", tipo=0, magic=7700000, ticket=657541200)
+    ok_sol, mot_sol = verificar_conflicto_cuenta(
+        "SOLUSD", 1, [eth_manual_1, eth_manual_2, btc_pos],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD", "SOLUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert not ok_sol
+    assert "correlacion_grupo:CRYPTO" in mot_sol
+    assert "2 símbolos activos" in mot_sol
+    assert "BTCUSD" in mot_sol and "ETHUSD" in mot_sol
+
+
 def test_correlacion_permite_activos_no_correlacionados():
     pos_btc = _pos("BTCUSD", tipo=0, magic=7700000, ticket=10)
     ok_gold, _ = verificar_conflicto_cuenta("GOLD", 1, [pos_btc], magic_propio=7700000)

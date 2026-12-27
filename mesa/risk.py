@@ -253,7 +253,7 @@ def verificar_conflicto_cuenta(
     """Verifica conflictos a nivel CUENTA completa (todos los magics/EAs y manual):
     1. Anti-cobertura: jamás permite compra y venta simultáneas en el mismo símbolo.
     2. Anti-apilamiento: bloquea abrir misma dirección si ya existe posición abierta en el símbolo (propia o ajena).
-    3. Correlación por grupo: limita el máximo de posiciones simultáneas en activos correlacionados (p. ej. CRYPTO).
+    3. Correlación por grupo: limita el máximo de símbolos distintos activos simultáneamente en activos correlacionados (p. ej. CRYPTO).
     """
     vistas: list = []
     tickets: set = set()
@@ -291,10 +291,17 @@ def verificar_conflicto_cuenta(
         if grupo is not None:
             miembros = {(m or "").strip().upper() for m in mapa[grupo]}
             en_grupo = [p for p in vistas if (getattr(p, "symbol", "") or "").strip().upper() in miembros]
-            if len(en_grupo) >= max_posiciones_por_grupo:
+            simbolos_en_grupo = {
+                (getattr(p, "symbol", "") or "").strip().upper()
+                for p in en_grupo
+                if (getattr(p, "symbol", "") or "").strip()
+            }
+            if sym_u not in simbolos_en_grupo and len(simbolos_en_grupo) >= max_posiciones_por_grupo:
                 activos = sorted({str(getattr(p, "symbol", "") or "") for p in en_grupo})
+                n_sym = len(simbolos_en_grupo)
+                etiqueta = "símbolo activo" if n_sym == 1 else "símbolos activos"
                 return False, (
-                    f"correlacion_grupo:{grupo} — ya hay {len(en_grupo)} posición activa en el grupo {grupo} "
+                    f"correlacion_grupo:{grupo} — ya hay {n_sym} {etiqueta} en el grupo {grupo} "
                     f"({', '.join(activos)}; máx {max_posiciones_por_grupo})"
                 )
 
