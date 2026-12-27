@@ -2557,6 +2557,7 @@ def servicio(s) -> None:
     est = Estado(s.data_dir / "state.json")
     tg = Telegram(s.tg_token, s.tg_chat_id)
     mt: MT5 | None = None
+    mt_ref: list[MT5 | None] = [None]
     alertas = Alertas()
     intentado = ""          # hora cuyo ciclo falló al menos una vez
     omitido_avisado = ""
@@ -2577,9 +2578,22 @@ def servicio(s) -> None:
     topes = texto_limites(s)
     log.info("Límites de cantidad: %s", topes)
     log.info("Umbral consenso por instrumento: %s", texto_umbrales_consenso(s))
-    tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
-              f"Análisis {cada}, {horario} (El Salvador).\nLímites: {topes}."
-              + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
+    from .telegram_control import ControlTelegram, ControlTelegramPoller, teclado_principal
+    poller_tg: ControlTelegramPoller | None = None
+    if s.tg_comandos and tg.activo:
+        ctrl_tg = ControlTelegram(s, tg, est, lambda: mt_ref[0])
+        poller_tg = ControlTelegramPoller(ctrl_tg)
+        poller_tg.iniciar()
+        ctrl_tg._enviar(
+            f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
+            f"Análisis {cada}, {horario} (El Salvador).\nLímites: {topes}.\n"
+            "Control interactivo por Telegram ACTIVO.",
+            reply_markup=teclado_principal(),
+        )
+    else:
+        tg.enviar(f"🏦 Mesa iniciada. MODO={s.modo}. Estrategias: {estr} (ninguna con ventaja demostrada). "
+                  f"Análisis {cada}, {horario} (El Salvador).\nLímites: {topes}."
+                  + ("" if s.tg_comandos else " Comandos de Telegram desactivados (TELEGRAM_COMANDOS=0)."))
     while True:
         toca, clave = False, ""
         try:
@@ -2593,6 +2607,7 @@ def servicio(s) -> None:
                 log.info("Conectando con MT5...")
                 mt = MT5(s)
                 mt.conectar()
+                mt_ref[0] = mt
             if mt is not None and time.time() - ultima_instancia >= 600:
                 ultima_instancia = time.time()
                 try:
@@ -2645,12 +2660,7 @@ def servicio(s) -> None:
             if time.time() - ultima_foto >= 10:
                 escribir_json(s.data_dir / "panel.json", foto_cuenta(s, mt, est))
                 ultima_foto = time.time()
-            if s.tg_comandos and tg.activo:
-                cmds, off = tg.leer_comandos(est["tg_offset"])
-                if off != est["tg_offset"]:
-                    est["tg_offset"] = off
-                for c in cmds:
-                    tg.enviar(procesar_comando(c, s, mt, est))
+            # El control interactivo de Telegram corre en hilo daemon (ControlTelegramPoller)
             aviso = alertas.ok(time.time())
             if aviso:
                 tg.enviar(aviso)
@@ -2662,6 +2672,7 @@ def servicio(s) -> None:
                 intentado = clave
             if isinstance(e, MT5Error):
                 mt = None          # reconectar en la próxima vuelta; el ciclo se reintenta hasta el minuto 15
+                mt_ref[0] = None
                 try:
                     escribir_json(s.data_dir / "panel.json", foto_cuenta(s, None, est))
                 except Exception:
