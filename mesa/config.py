@@ -190,6 +190,9 @@ class Settings:
     max_edad_f2_min: float = 1440.0       # su vela D1 entera (el filtro de movimiento es el que protege)
     max_edad_agil_min: float = 1.5        # AGIL M15: máximo 90 s desde el cierre de vela (anti-tarde)
     max_mov_atr: float = 0.25             # si el precio ya se movió más que esto A FAVOR, se entraría tarde
+    agil_max_mov_atr: float = 0.75        # AGIL M15: tope anti-tarde propio (igual a agil.MAX_MOV_ATR)
+    squeeze_h1: bool = True               # SQUEEZE_H1: compresión BB + ruptura Donchian 12 H1
+    squeeze_simbolos: tuple[str, ...] = ("BTCUSD", "ETHUSD")
     # Horario (hora El Salvador)
     hora_inicio: int = 7
     ciclo_min: int = 60               # cada cuántos minutos analizan los agentes (5..60, divisor de 60)
@@ -323,6 +326,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_edad_f2_min=_f("MAX_EDAD_F2_MIN", 1440.0),
         max_edad_agil_min=_f("MAX_EDAD_AGIL_MIN", 1.5),
         max_mov_atr=_f("MAX_MOV_ATR", 0.25),
+        agil_max_mov_atr=_f("AGIL_MAX_MOV_ATR", 0.75),
+        squeeze_h1=_b("SQUEEZE_H1", True),
+        squeeze_simbolos=tuple(x.strip().upper() for x in os.getenv("SQUEEZE_SIMBOLOS", "BTCUSD,ETHUSD").split(",") if x.strip()),
         hora_inicio=_i("HORA_INICIO", 7),
         hora_fin=_i("HORA_FIN", 22),
         ciclo_min=_i("CICLO_MIN", 60),
@@ -398,6 +404,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     s.max_perdidas_simbolo_dia = max(0, s.max_perdidas_simbolo_dia)
     s.racha_riesgo_mitad = max(0, s.racha_riesgo_mitad)
     s.max_mov_atr = max(0.0, min(s.max_mov_atr, 0.25))
+    s.agil_max_mov_atr = max(0.0, min(s.agil_max_mov_atr, 0.75))
     s.ciclo_min = s.ciclo_min if s.ciclo_min in (5, 10, 15, 20, 30, 60) else 60
     s.ciclo_seg = s.ciclo_seg if s.ciclo_seg in (10, 15, 20, 30) else 0
     pedidos = [x.strip() for x in os.getenv("SIMBOLOS", ",".join(TOPE_SPREAD)).split(",") if x.strip()]

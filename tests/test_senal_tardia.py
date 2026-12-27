@@ -326,3 +326,49 @@ def test_vetada_al_nacer_no_entra_cuando_se_levanta_el_veto(est, s):
     sn.quemar(est, "EURUSD", "vetada al nacer: spread 0.0009 > 0.0006")
     v = sn.revisar(est, s, sen, 1.08203, t + timedelta(minutes=2), 30)
     assert not v.ok and "spread 0.0009" in v.motivo
+
+
+# ---------------------------------------------------------------- AGIL anti-tarde (0.75 ATR M15)
+def test_agil_permite_movimiento_fresco_entre_038_y_072_atr_m15(est, s):
+    """En cripto M15, 0.25 ATR equivale casi al spread; AGIL usa su tope propio de 0.75 ATR M15."""
+    for idx, mov_objetivo in enumerate((0.38, 0.55, 0.72)):
+        sen = sn.Senal(
+            "BTCUSD", "AGIL", "COMPRA", f"PULLBACK_M15|2026-12-26 20:{idx:02d}",
+            atr=100.0, nace_en=T0, precio_nace=49_000.0, vela_seg=15 * 60,
+        )
+        v = sn.revisar(est, s, sen, 49_000.0 + mov_objetivo * 100.0, T0 + timedelta(seconds=15), 30)
+        assert v.ok, f"AGIL +{mov_objetivo:.2f} ATR debería pasar, recibió: {v.motivo}"
+        assert v.mov_atr == pytest.approx(mov_objetivo)
+
+
+def test_agil_rechaza_movimiento_mayor_a_075_atr_y_mantiene_una_senal_un_trade(est, s):
+    sen_tarde = sn.Senal(
+        "ETHUSD", "AGIL", "COMPRA", "RUPTURA_M15|2026-12-26 21:00",
+        atr=10.0, nace_en=T0, precio_nace=1_580.0, vela_seg=15 * 60,
+    )
+    v_tarde = sn.revisar(est, s, sen_tarde, 1_587.6, T0 + timedelta(seconds=10), 30)  # +0.76 ATR > 0.75
+    assert not v_tarde.ok
+    assert v_tarde.motivo.startswith("descartada: tarde")
+    assert sn.registro(est, "ETHUSD")["estado"] == sn.ESTADO_TARDE
+
+    # 1 señal = 1 trade sigue intacto para AGIL
+    sen_ok = sn.Senal(
+        "BTCUSD", "AGIL", "VENTA", "PULLBACK_M15|2026-12-26 21:15",
+        atr=100.0, nace_en=T0, precio_nace=49_500.0, vela_seg=15 * 60,
+    )
+    assert sn.revisar(est, s, sen_ok, 49_450.0, T0 + timedelta(seconds=10), 30).ok  # +0.50 ATR
+    sn.marcar_ejecutada(est, sen_ok, ticket=12345)
+    v_dup = sn.revisar(est, s, sen_ok, 49_450.0, T0 + timedelta(seconds=20), 30)
+    assert not v_dup.ok and "ya ejecutada" in v_dup.motivo
+
+
+def test_no_agil_mantiene_tope_estricto_025_atr(est, s):
+    """CONSENSO, MOM_H1, SQUEEZE_H1 y PA siguen estrictamente limitados a 0.25 ATR."""
+    for origen in ("CONSENSO", "MOM_H1", "SQUEEZE_H1", "PA"):
+        sen = sn.Senal(
+            f"SYM_{origen}", origen, "COMPRA", "2026-12-26 21:00",
+            atr=100.0, nace_en=T0, precio_nace=50_000.0, vela_seg=3600,
+        )
+        v = sn.revisar(est, s, sen, 50_038.0, T0 + timedelta(seconds=10), 30)  # +0.38 ATR > 0.25
+        assert not v.ok, f"{origen} no debería permitir +0.38 ATR"
+        assert v.motivo.startswith("descartada: tarde")

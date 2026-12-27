@@ -143,10 +143,10 @@ def test_agil_anti_tarde_90s_y_precio_vivo(tmp_path):
     est_ok = Estado(tmp_path / "st_ok.json")
     v_ok = sn.revisar(est_ok, s, sen, 28000.0, t_nace + timedelta(seconds=60), 30)
     assert v_ok.ok
-    # Precio vivo movido a favor > 0.25 ATR (para VENTA, bid bajó 20 pts = +0.40 ATR) -> rechazada por movimiento
+    # Precio vivo movido a favor > 0.75 ATR (para VENTA, bid bajó 40 pts = +0.80 ATR) -> rechazada por movimiento
     est_mov = Estado(tmp_path / "st_mov.json")
-    v_mov = sn.revisar(est_mov, s, sen, 27980.0, t_nace + timedelta(seconds=30), 30)
-    assert not v_mov.ok and v_mov.mov_atr >= 0.39
+    v_mov = sn.revisar(est_mov, s, sen, 27960.0, t_nace + timedelta(seconds=30), 30)
+    assert not v_mov.ok and v_mov.mov_atr >= 0.79
 
 
 def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_path, monkeypatch):
@@ -337,7 +337,7 @@ def test_runner_agil_usa_cierre_m15_y_bid_vivo_no_h1_rezagado(tmp_path, monkeypa
     assert len(opened_ok) == 1, f"Esperaba apertura fresca, fila={fila_ok}"
     assert est_ok.d["senales"]["BTCUSD"]["precio"] == round(cierre_m15, 8)
 
-    # 2) BID vivo ya corrio +0.50 ATR M15 a favor tras cierre M15: anti-tarde SI debe bloquearla
+    # 2) BID vivo ya corrio +0.85 ATR M15 a favor tras cierre M15 (> 0.75 ATR): anti-tarde SI debe bloquearla
     atr_m15 = float(agil.calc_atr(m15, 14).iloc[-1])
-    opened_late, fila_late, _ = correr_con_bid(cierre_m15 + 0.50 * atr_m15, "tarde")
+    opened_late, fila_late, _ = correr_con_bid(cierre_m15 + 0.85 * atr_m15, "tarde")
     assert len(opened_late) == 0, f"Debio bloquear entrada perseguida, fila={fila_late}"

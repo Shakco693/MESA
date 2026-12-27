@@ -85,12 +85,24 @@ def edad_maxima_seg(s, origen: str, segundos_ciclo: int = 0, vela_seg: float = 0
         "AGIL": "max_edad_agil_min",
         "MOM_H1": "max_edad_mom_min",
         "ORB_LON_GOLD": "max_edad_orb_min",
+        "SQUEEZE_H1": "max_edad_sqz_min",
     }.get(origen, "max_edad_consenso_min")
-    default_min = 15.0 if origen in ("MOM_H1", "ORB_LON_GOLD") else (1.5 if origen == "AGIL" else 0.0)
+    default_min = 15.0 if origen in ("MOM_H1", "ORB_LON_GOLD", "SQUEEZE_H1") else (1.5 if origen == "AGIL" else 0.0)
     cfg = float(getattr(s, tope, default_min)) * 60.0
     vela = float(vela_seg or 0.0)
     base = min(cfg, vela) if (cfg > 0 and vela > 0) else (cfg or vela)
     return max(base, float(segundos_ciclo or 0))
+
+
+def movimiento_maximo_atr(s, origen: str) -> float:
+    """Tope de movimiento a favor (en ATR del marco de la señal) antes de descartarla como tarde.
+
+    AGIL M15 usa su propio límite (agil_max_mov_atr, por defecto 0.75 ATR M15, igual a agil.MAX_MOV_ATR)
+    porque en cripto M15 0.25 ATR equivale casi al spread del broker; las demás familias mantienen 0.25 ATR.
+    """
+    if origen == "AGIL":
+        return float(getattr(s, "agil_max_mov_atr", 0.75))
+    return float(getattr(s, "max_mov_atr", 0.25))
 
 
 def movimiento_atr(lado: int, precio_senal: float, precio: float, atr: float) -> float:
@@ -188,7 +200,7 @@ def revisar(est, s, sen: Senal, precio: float, ahora: datetime, segundos_ciclo: 
         quemar(est, sen.sym, f"edad {edad_min:.1f} min > {tope_min:.0f} min de {sen.origen}", anotar)
         return Veredicto(False, f"descartada: tarde ({det})", edad_min, mov, nueva)
 
-    tope_mov = float(getattr(s, "max_mov_atr", 0.25))
+    tope_mov = movimiento_maximo_atr(s, sen.origen)
     if mov > tope_mov:
         quemar(est, sen.sym, f"movimiento {mov:+.2f} ATR > {tope_mov:g} ATR desde la señal", anotar)
         return Veredicto(False, f"descartada: tarde ({det})", edad_min, mov, nueva)
