@@ -329,3 +329,25 @@ def test_poller_offset_y_backoff_409(tmp_path):
     poller._stop.wait = lambda t: None  # no dormir en test
     poller._bucle()
     assert poller._backoff >= 5.0
+
+
+def test_telegram_permite_comprar_junto_a_manual_y_bloquea_opuesta(tmp_path):
+    """Con una compra manual (magic=0) abierta en ETHUSD, Telegram permite otra COMPRA en ETHUSD
+    pero mantiene el bloqueo anti-cobertura ante una VENTA."""
+    manual_eth = _pos(ticket=701, symbol="ETHUSD", side=0, magic=0)
+    mt = _make_mt([manual_eth])
+    ctrl, _, _, _ = _make_ctrl(tmp_path, mt=mt)
+
+    # Misma dirección (BUY) -> preview + confirmar -> ejecuta abrir()
+    txt_prev, kb_prev = ctrl.manejar_callback("ord_prev:BUY:ETHUSD")
+    assert "Preview COMPRA — ETHUSD" in txt_prev
+    exec_cb = kb_prev["inline_keyboard"][0][0]["callback_data"]
+    txt_exec, _ = ctrl.manejar_callback(exec_cb)
+    assert "COMPRA ejecutada en ETHUSD" in txt_exec
+    mt.abrir.assert_called_once()
+
+    # Dirección opuesta (SELL) -> bloqueada por anti-cobertura
+    txt_blk, _ = ctrl.manejar_callback("ord_prev:SELL:ETHUSD")
+    assert "bloqueada" in txt_blk.lower()
+    assert "anti-cobertura" in txt_blk.lower()
+    assert mt.abrir.call_count == 1

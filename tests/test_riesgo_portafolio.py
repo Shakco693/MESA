@@ -82,32 +82,32 @@ def test_correlacion_crypto_bloquea_eth_si_hay_btc_propio_o_ajeno():
 
 
 def test_correlacion_cuenta_simbolos_distintos_y_no_tickets():
-    """2 tickets manuales en ETHUSD cuentan como 1 símbolo activo en CRYPTO, no como 2."""
-    eth_manual_1 = _pos("ETHUSD", tipo=0, magic=0, ticket=657541164)
-    eth_manual_2 = _pos("ETHUSD", tipo=0, magic=0, ticket=657541176)
+    """2 tickets de bot en ETHUSD cuentan como 1 símbolo activo en CRYPTO, no como 2."""
+    eth_bot_1 = _pos("ETHUSD", tipo=0, magic=2026122608, ticket=657541164)
+    eth_bot_2 = _pos("ETHUSD", tipo=0, magic=2026122608, ticket=657541176)
 
     # Con tope 2 en CRYPTO, 2 tickets en ETHUSD (1 símbolo) permiten abrir BTCUSD
     ok_btc, mot_btc = verificar_conflicto_cuenta(
-        "BTCUSD", 1, [eth_manual_1, eth_manual_2],
+        "BTCUSD", 1, [eth_bot_1, eth_bot_2],
         grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
         max_posiciones_por_grupo=2,
         magic_propio=7700000,
     )
     assert ok_btc and mot_btc == "ok"
 
-    # Anti-apilamiento por símbolo sigue bloqueando abrir otro ETHUSD
+    # Anti-apilamiento por símbolo sigue bloqueando abrir otro ETHUSD frente a otro bot
     ok_eth, mot_eth = verificar_conflicto_cuenta(
-        "ETHUSD", 1, [eth_manual_1, eth_manual_2],
+        "ETHUSD", 1, [eth_bot_1, eth_bot_2],
         grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
         max_posiciones_por_grupo=2,
         magic_propio=7700000,
     )
     assert not ok_eth and "BLOQUEADO_APILAMIENTO_SIMBOLO" in mot_eth
 
-    # Con 2 símbolos distintos activos (ETHUSD + BTCUSD) y tope 2, bloquea un 3er símbolo del grupo
+    # Con 2 símbolos distintos activos por bots (ETHUSD + BTCUSD) y tope 2, bloquea un 3er símbolo del grupo
     btc_pos = _pos("BTCUSD", tipo=0, magic=7700000, ticket=657541200)
     ok_sol, mot_sol = verificar_conflicto_cuenta(
-        "SOLUSD", 1, [eth_manual_1, eth_manual_2, btc_pos],
+        "SOLUSD", 1, [eth_bot_1, eth_bot_2, btc_pos],
         grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD", "SOLUSD")},
         max_posiciones_por_grupo=2,
         magic_propio=7700000,
@@ -116,6 +116,59 @@ def test_correlacion_cuenta_simbolos_distintos_y_no_tickets():
     assert "correlacion_grupo:CRYPTO" in mot_sol
     assert "2 símbolos activos" in mot_sol
     assert "BTCUSD" in mot_sol and "ETHUSD" in mot_sol
+
+
+def test_manual_permite_misma_direccion_y_bloquea_opuesta():
+    """Operación manual (magic=0) permite abrir misma dirección en el mismo símbolo y no bloquea correlación,
+    pero MANTIENE el candado estricto anti-cobertura contra dirección opuesta y el bloqueo frente a otros bots."""
+    eth_manual = _pos("ETHUSD", tipo=0, magic=0, ticket=657541164)
+
+    # 1. Manual BUY en ETHUSD + bot BUY en ETHUSD -> PERMITIDO
+    ok_same, mot_same = verificar_conflicto_cuenta(
+        "ETHUSD", 1, [eth_manual],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=1,
+        magic_propio=7700000,
+    )
+    assert ok_same and mot_same == "ok"
+
+    # 2. Manual BUY en ETHUSD + bot SELL en ETHUSD -> BLOQUEADO (anti-cobertura estricta)
+    ok_opp, mot_opp = verificar_conflicto_cuenta(
+        "ETHUSD", -1, [eth_manual],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert not ok_opp and "anti-cobertura" in mot_opp
+
+    # 3. Manual BUY en ETHUSD no consume cupo correlacion_grupo:CRYPTO
+    ok_btc, mot_btc = verificar_conflicto_cuenta(
+        "BTCUSD", 1, [eth_manual],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=1,
+        magic_propio=7700000,
+    )
+    assert ok_btc and mot_btc == "ok"
+
+    # 4. Manual BUY + MESA BUY en ETHUSD -> otra MESA BUY sigue bloqueada (MESA no se duplica)
+    eth_mesa = _pos("ETHUSD", tipo=0, magic=7700000, ticket=657541199)
+    ok_dup, mot_dup = verificar_conflicto_cuenta(
+        "ETHUSD", 1, [eth_manual, eth_mesa],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert not ok_dup and "BLOQUEADO_APILAMIENTO_SIMBOLO" in mot_dup
+
+    # 5. Bot BUY (NEXUS_ETH, magic=2026122608) en ETHUSD + MESA BUY -> SIGUE BLOQUEADO
+    eth_nexus = _pos("ETHUSD", tipo=0, magic=2026122608, ticket=657541201)
+    ok_bot, mot_bot = verificar_conflicto_cuenta(
+        "ETHUSD", 1, [eth_nexus],
+        grupos_correlacion={"CRYPTO": ("BTCUSD", "ETHUSD")},
+        max_posiciones_por_grupo=2,
+        magic_propio=7700000,
+    )
+    assert not ok_bot and "BLOQUEADO_APILAMIENTO_SIMBOLO" in mot_bot and "2026122608" in mot_bot
 
 
 def test_correlacion_permite_activos_no_correlacionados():
