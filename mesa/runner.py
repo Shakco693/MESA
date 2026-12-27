@@ -31,7 +31,13 @@ from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 
 F2_OPERA = ("ACTIVA", "VALIDADA", "INCUBACION", "EXPERIMENTAL")   # estados en los que F2 puede abrir
-from .telegram import Telegram, formatear_senal
+from .telegram import (
+    Telegram,
+    es_plan_entrada_accionable,
+    formatear_alerta_telegram_operacion,
+    formatear_plan_entrada_telegram,
+    formatear_senal,
+)
 
 log = logging.getLogger("mesa.runner")
 PARAMS = Params()      # variante E (ver README: ventaja NO demostrada)
@@ -644,6 +650,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     if simulacro:
                         ok, motivo = False, "simulacro desde el panel (no opera)"
                     ejecucion = f"NO ejecutada ({motivo})"
+                    alerta_estrategia_enviada = False
+                    msg_id_est = None
                     if ok:
                         try:
                             res = mt.abrir(lado, vol, d_sl, d_tp,
@@ -662,27 +670,32 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                           "tp": res["tp"], "riesgo_usd": round(riesgo_usd, 2), "lado": lado,
                                                           "t": ahora.isoformat()}
                                 est["pa_abiertas"] = ab
-                                tg.enviar(f"🟢 PA entrada BTCUSD {fila.get('pa_patron')} {'COMPRA' if lado > 0 else 'VENTA'} "
-                                          f"@ {n(res['precio'])} · SL {n(res['sl'])} · TP {n(res['tp'])} · riesgo {riesgo_usd:.2f} USD "
-                                          f"(1 R) · ticket {res['ticket']}")
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, lado, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
+                                    fuente=f"Motor: PA ({fila.get('pa_patron', '')}) · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == "DON":
                                 ab = dict(est.d.get("don_abiertas", {}))
                                 ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
                                                           "pico": res["precio"], "t": ahora.isoformat()}
                                 est["don_abiertas"] = ab
-                                tg.enviar(f"🟢 DON {sym}: ruptura Donchian COMPRA @ {n(res['precio'])} · "
-                                          f"SL {n(res['sl'])} · trailing {don.params_desplegados().trail_atr:g} ATR · "
-                                          f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res.get("tp"), digitos=dg,
+                                    fuente=f"Motor: DON (trailing {don.params_desplegados().trail_atr:g} ATR) · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == diaria.FAMILIA:
                                 ab = dict(est.d.get("dia_abiertas", {}))
                                 ab[str(res["ticket"])] = {"entrada": res["precio"], "atr": round(r.atr, 8),
                                                           "extremo": res["precio"], "lado": lado,
                                                           "t": ahora.isoformat()}
                                 est["dia_abiertas"] = ab
-                                tg.enviar(f"🟢 DIA {sym}: {dec.accion} por cierre diario fuera del canal @ "
-                                          f"{n(res['precio'])} · SL {n(res['sl'])} · "
-                                          f"trailing {diaria.params_desplegados(sym).trail_atr:g} ATR · "
-                                          f"riesgo {riesgo_usd:.2f} USD · ticket {res['ticket']}")
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res.get("tp"), digitos=dg,
+                                    fuente=f"Motor: DIA (trailing {diaria.params_desplegados(sym).trail_atr:g} ATR) · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == agil.FAMILIA:
                                 with est._lock:
                                     ab = dict(est.d.get("agil_abiertas", {}))
@@ -699,7 +712,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "perfil": ("h1_golazo" if (str(sym).upper() in {s.upper() for s in agil.PERFIL_H1_SIMBOLOS} and float(fila.get("agil_atr_h1") or 0.0) > 0) else "m15"),
                                     }
                                     est["agil_abiertas"] = ab
-                                tg.enviar(f"AGIL {sym} ({fila.get('agil_patron', '')}): {dec.accion} @ {n(res['precio'])} | SL {n(res['sl'])} | TP {n(res['tp'])} | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}")
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
+                                    fuente=f"Motor: AGIL ({fila.get('agil_patron', '')}) · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == mom.FAMILIA:
                                 p_mom = mom.ParamsMOM()
                                 with est._lock:
@@ -720,11 +737,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "riesgo_pct": round(riesgo_pct, 4),
                                     }
                                     est["mom_abiertas"] = ab
-                                tg.enviar(
-                                    f"MOM_H1 {sym}: {dec.accion} Donchian {p_mom.donchian_n} H1 @ {n(res['precio'])} | "
-                                    f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_mom.be_r:g}R | "
-                                    f"trail {p_mom.trail_atr:g} ATR | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
-                                )
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
+                                    fuente=f"Motor: MOM_H1 · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == orb_gold.FAMILIA:
                                 p_orb = orb_gold.ParamsORB()
                                 with est._lock:
@@ -745,11 +762,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "riesgo_pct": round(riesgo_pct, 4),
                                     }
                                     est["orb_abiertas"] = ab
-                                tg.enviar(
-                                    f"ORB_LON_GOLD {sym}: {dec.accion} rango Asia @ {n(res['precio'])} | "
-                                    f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_orb.be_r:g}R | "
-                                    f"trail {p_orb.trail_atr:g} ATR | max {p_orb.max_hold_horas}h | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
-                                )
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
+                                    fuente=f"Motor: ORB_LON_GOLD · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == sqz.FAMILIA:
                                 p_sqz = sqz.ParamsSQZ()
                                 with est._lock:
@@ -770,11 +787,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "riesgo_pct": round(riesgo_pct, 4),
                                     }
                                     est["sqz_abiertas"] = ab
-                                tg.enviar(
-                                    f"SQUEEZE_H1 {sym}: {dec.accion} compresión BB + Donchian {p_sqz.donchian_n} @ {n(res['precio'])} | "
-                                    f"SL {n(res['sl'])} | TP {n(res['tp'])} | BE +{p_sqz.be_r:g}R | "
-                                    f"trail {p_sqz.trail_atr:g} ATR | max {p_sqz.max_hold_horas}h | riesgo {riesgo_usd:.2f} USD | ticket {res['ticket']}"
-                                )
+                                msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
+                                    sym, dec.accion, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
+                                    fuente=f"Motor: SQUEEZE_H1 · Ticket #{res['ticket']} · Riesgo {riesgo_usd:.2f} USD",
+                                ))
+                                alerta_estrategia_enviada = True
                             if dep.get("familia") == consenso.FAMILIA:
                                 cu = dict(est.d.get("consenso_ultima", {}))
                                 cu[sym] = ahora.isoformat()
@@ -799,7 +816,11 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
                         clave_av = f"{dec.accion}|{h4.index[-1]}"
                         avisos = dict(est.d.get("avisos", {}))
-                        if fila.get("ejecutada") or avisos.get(sym) != clave_av:
+                        if alerta_estrategia_enviada:
+                            avisos[sym] = clave_av
+                            est["avisos"] = avisos
+                            fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id_est else 'fallo'}"
+                        elif fila.get("ejecutada") or avisos.get(sym) != clave_av:
                             msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
                                                                inf_n.resumen, inf_s.resumen, digitos=dg))
                             avisos[sym] = clave_av
@@ -2415,6 +2436,123 @@ class Alertas:
         return msg
 
 
+
+PLAN_TELEGRAM_COOLDOWN_SEG = 1800.0
+
+
+def _tolerancia_plan_telegram(simbolo: str) -> float:
+    u = str(simbolo or "").strip().upper()
+    if u == "BTCUSD":
+        return 25.0
+    if u == "US100CASH":
+        return 5.0
+    if u == "ETHUSD":
+        return 3.0
+    if u in ("GOLD", "XAUUSD"):
+        return 1.0
+    return 0.001
+
+
+def _clave_plan_telegram(simbolo: str, plan: dict) -> str:
+    u = str(simbolo or "").strip().upper()
+    paso = 10.0 if u == "BTCUSD" else (1.0 if u in ("GOLD", "XAUUSD", "ETHUSD", "US100CASH") else 0.0005)
+    def _q(val) -> str:
+        if val is None:
+            return "-"
+        return f"{round(float(val) / paso) * paso:.4f}"
+    zona = plan.get("entrada_zona")
+    if isinstance(zona, (list, tuple)) and len(zona) >= 2 and zona[0] is not None and zona[1] is not None:
+        ent_txt = f"{_q(zona[0])}:{_q(zona[1])}"
+    else:
+        ent_txt = _q(plan.get("entrada"))
+    tp_ref = plan.get("tp") if plan.get("tp") is not None else plan.get("tp1")
+    return f"{u}|{str(plan.get('accion') or '').upper()}|{str(plan.get('lado') or '').upper()}|{ent_txt}|{_q(plan.get('sl'))}|{_q(tp_ref)}"
+
+
+def notificar_plan_entrada_desde_plan(
+    plan: dict | None,
+    simbolo: str,
+    tg: Telegram,
+    est,
+    *,
+    tf: str = "M15",
+    digitos: int = 2,
+    cooldown_seg: float = PLAN_TELEGRAM_COOLDOWN_SEG,
+    ahora_ts: float | None = None,
+) -> int | None:
+    """Envía por Telegram un Plan de Entrada SMC accionable con deduplicación y cooldown anti-spam."""
+    if not tg.activo or not es_plan_entrada_accionable(plan):
+        return None
+    assert plan is not None
+    ts = float(time.time() if ahora_ts is None else ahora_ts)
+    clave = _clave_plan_telegram(simbolo, plan)
+    accion = str(plan.get("accion") or "").upper()
+    lado = str(plan.get("lado") or "").upper()
+    entrada = float(plan["entrada"])
+    sl = float(plan["sl"])
+    tp_ref = float(plan["tp"]) if plan.get("tp") is not None else float(plan["tp1"])
+
+    planes = dict(est.d.get("planes_tg_enviados", {}))
+    prev = planes.get(simbolo)
+    if isinstance(prev, dict):
+        if prev.get("clave") == clave:
+            return None
+        tol = _tolerancia_plan_telegram(simbolo)
+        if (
+            prev.get("lado") == lado
+            and prev.get("accion") == accion
+            and (ts - float(prev.get("ts") or 0.0)) < cooldown_seg
+            and abs(entrada - float(prev.get("entrada") or 0.0)) <= tol
+            and abs(sl - float(prev.get("sl") or 0.0)) <= tol
+        ):
+            return None
+
+    texto = formatear_plan_entrada_telegram(plan, simbolo, tf=tf, digitos=digitos)
+    if not texto:
+        return None
+    msg_id = tg.enviar(texto)
+    if msg_id is not None:
+        planes[simbolo] = {
+            "clave": clave,
+            "ts": ts,
+            "accion": accion,
+            "lado": lado,
+            "entrada": entrada,
+            "sl": sl,
+            "tp": tp_ref,
+        }
+        est["planes_tg_enviados"] = planes
+    return msg_id
+
+
+def notificar_plan_entrada_grafico(
+    data_dir: Path,
+    simbolo: str,
+    tg: Telegram,
+    est,
+    *,
+    tf: str = "M15",
+    velas: int = 250,
+    cooldown_seg: float = PLAN_TELEGRAM_COOLDOWN_SEG,
+    ahora_ts: float | None = None,
+) -> int | None:
+    """Evalúa el Plan de Entrada SMC del gráfico (/grafico) y lo envía por Telegram si es accionable y nuevo."""
+    if not tg.activo:
+        return None
+    from .estructura_grafico import construir_analisis_grafico
+    analisis = construir_analisis_grafico(data_dir, simbolo=simbolo, tf=tf, velas=velas)
+    return notificar_plan_entrada_desde_plan(
+        analisis.get("plan_entrada"),
+        simbolo,
+        tg,
+        est,
+        tf=tf,
+        digitos=int(analisis.get("digitos") or 2),
+        cooldown_seg=cooldown_seg,
+        ahora_ts=ahora_ts,
+    )
+
+
 def servicio(s) -> None:
     est = Estado(s.data_dir / "state.json")
     tg = Telegram(s.tg_token, s.tg_chat_id)
@@ -2481,10 +2619,13 @@ def servicio(s) -> None:
                 ultimo_grafico = time.time()
                 for i, sym in enumerate(s.simbolos):
                     try:
-                        g = datos_grafico(mt.para(sym))
+                        m_sym = mt.para(sym)
+                        g = datos_grafico(m_sym)
                         escribir_json(s.data_dir / f"grafico_{sym}.json", g)
                         if i == 0:
                             escribir_json(s.data_dir / "grafico.json", g)
+                        if tg.activo and m_sym.mercado_abierto():
+                            notificar_plan_entrada_grafico(s.data_dir, sym, tg, est)
                     except Exception as e:
                         log.warning("Gráfico %s no actualizado: %s", sym, e)
             if time.time() - ultimo_recorte >= 3600:

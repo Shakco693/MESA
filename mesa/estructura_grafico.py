@@ -876,6 +876,7 @@ def calcular_plan_entrada(
             "tp1": tp1,
             "tp": round(tp, digitos) if tp is not None else None,
             "rr": rr,
+            "entrada_zona": None,
             "riesgo_pct": riesgo_pct,
             "beneficio_pct": beneficio_pct,
         }
@@ -943,6 +944,11 @@ def calcular_plan_entrada(
         else:
             cuando = f"Entrar COMPRA al confirmar cierre {tf_real} arriba de {_fmt_px(sh_near, digitos)} con H1 alcista"
         motivo = f"Sesgo H1 {sesgo_h1} y estructura alcista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
+        entrada_zona = None
+        if z_dem is not None and abs(entrada - float(z_dem["hi"])) <= 2.5 * atr_ref:
+            z_hi, z_lo = round(float(z_dem["hi"]), digitos), round(float(z_dem["lo"]), digitos)
+            if z_hi != z_lo:
+                entrada_zona = [z_hi, z_lo]
         return {
             "accion": accion,
             "lado": "COMPRA",
@@ -950,6 +956,7 @@ def calcular_plan_entrada(
             "cuando_entrar": cuando,
             "motivo": motivo,
             "entrada": entrada,
+            "entrada_zona": entrada_zona,
             "sl": sl,
             "tp1": tp1,
             "tp": tp,
@@ -989,6 +996,11 @@ def calcular_plan_entrada(
         else:
             cuando = f"Entrar VENTA al confirmar cierre {tf_real} debajo de {_fmt_px(sl_near, digitos)} con H1 bajista"
         motivo = f"Sesgo H1 {sesgo_h1} y estructura bajista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
+        entrada_zona = None
+        if z_ofe is not None and abs(float(z_ofe["lo"]) - entrada) <= 2.5 * atr_ref:
+            z_lo, z_hi = round(float(z_ofe["lo"]), digitos), round(float(z_ofe["hi"]), digitos)
+            if z_lo != z_hi:
+                entrada_zona = [z_lo, z_hi]
         return {
             "accion": accion,
             "lado": "VENTA",
@@ -996,6 +1008,7 @@ def calcular_plan_entrada(
             "cuando_entrar": cuando,
             "motivo": motivo,
             "entrada": entrada,
+            "entrada_zona": entrada_zona,
             "sl": sl,
             "tp1": tp1,
             "tp": tp,
@@ -1011,6 +1024,7 @@ def calcular_plan_entrada(
         "cuando_entrar": f"Esperar ruptura clara: COMPRA arriba de {_fmt_px(sh_near, digitos)} o VENTA debajo de {_fmt_px(sl_near, digitos)}",
         "motivo": f"Sesgo mixto (H1 {sesgo_h1} vs M15 {sesgo_m15}); sin ventaja clara todavía",
         "entrada": None,
+        "entrada_zona": None,
         "sl": None,
         "tp1": None,
         "tp": None,
