@@ -1358,6 +1358,21 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
     return nueva, agil.FAMILIA, f"AGIL {sig.patron} M15/H1"
 
 
+TIMESTOP_HUECO_MIN = 30.0            # hueco sin observar la posicion (mercado cerrado / servicio caido)
+TIMESTOP_GRACIA_REAPERTURA_MIN = 15  # sin time-stop los primeros 15 min tras reabrir (gap + spread de apertura)
+TIMESTOP_VISTO_CADA_SEG = 300.0      # frecuencia de guardado de la ultima observacion
+
+
+def _parse_utc(v) -> datetime | None:
+    if not v:
+        return None
+    try:
+        d = datetime.fromisoformat(str(v))
+    except Exception:
+        return None
+    return d if d.tzinfo is not None else d.replace(tzinfo=timezone.utc)
+
+
 def _edad_posicion_min(meta: dict, pos, ahora: datetime | None) -> float | None:
     """Edad en minutos de una posición abierta usando est['agil_abiertas'][tk]['t'] o pos.time."""
     t_ab = None
@@ -1490,14 +1505,36 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                     log.warning("AGIL CRIPTO: no pude mover SL #%s: %s", x.ticket, str(e)[:120])
             continue
 
+        # Tiempo de mercado: el time-stop solo cuenta minutos observados con mercado abierto.
+        # Un hueco sin observar (fin de semana, feriado, cierre diario o servicio caido) se descuenta,
+        # y tras la reapertura hay una gracia para no cerrar contra el gap y el spread de apertura.
+        pausa_min = float(meta.get("pausa_min", 0.0) or 0.0)
+        visto = _parse_utc(meta.get("visto_utc"))
+        if visto is not None:
+            hueco_min = (ref_utc - visto).total_seconds() / 60.0
+            if hueco_min >= TIMESTOP_HUECO_MIN:
+                pausa_min += hueco_min
+                meta["pausa_min"] = round(pausa_min, 2)
+                meta["reapertura_utc"] = ref_utc.isoformat()
+                log.info("AGIL: #%s %s hueco de mercado %.0f min descontado del time-stop (gracia %d min)",
+                         x.ticket, x.symbol, hueco_min, TIMESTOP_GRACIA_REAPERTURA_MIN)
+        if visto is None or (ref_utc - visto).total_seconds() >= TIMESTOP_VISTO_CADA_SEG:
+            meta["visto_utc"] = ref_utc.isoformat()
+            abiertas[tk] = meta
+            estado_modificado = True
+        reap = _parse_utc(meta.get("reapertura_utc"))
+        en_gracia_reapertura = reap is not None and (ref_utc - reap).total_seconds() < TIMESTOP_GRACIA_REAPERTURA_MIN * 60.0
+
         # 1) Time-stop por estancamiento (solo sin parcial y sin progreso suficiente)
         if timestop_velas > 0 and not parcial_tomado and r_actual < timestop_min_r and r_actual < be_r:
             edad_min = _edad_posicion_min(meta, x, ahora)
-            if edad_min is not None and edad_min >= timestop_velas * 15.0 and hasattr(mt, "cerrar"):
+            edad_mercado = (edad_min - pausa_min) if edad_min is not None else None
+            if (edad_mercado is not None and edad_mercado >= timestop_velas * 15.0 and not en_gracia_reapertura
+                    and hasattr(mt, "cerrar")):
                 try:
                     mt.cerrar(x)
-                    log.info("AGIL: #%s %s cerrada por TIMESTOP_ESTANCAMIENTO (%.0f min >= %d velas M15, %.2f R < %.2f R)",
-                             x.ticket, x.symbol, edad_min, timestop_velas, r_actual, timestop_min_r)
+                    log.info("AGIL: #%s %s cerrada por TIMESTOP_ESTANCAMIENTO (%.0f min de mercado >= %d velas M15, %.2f R < %.2f R)",
+                             x.ticket, x.symbol, edad_mercado, timestop_velas, r_actual, timestop_min_r)
                     abiertas.pop(tk, None)
                     vivas_tks.discard(tk)
                     estado_modificado = True

@@ -658,3 +658,36 @@ def test_anti_salto_ejecucion_bloquea_656851263_y_permite_fills_normales():
         lado=-1, precio_senal=1566.56, precio_ejec=1561.56, dist_sl=12.50
     )
     assert ok_lim is True
+
+
+def test_timestop_descuenta_mercado_cerrado_y_gracia_reapertura(tmp_path):
+    """Caso real GOLD #656960535: tras feriado el time-stop cerro en la reapertura (4757 min) contra el gap."""
+    s = Settings(agil=True)
+    est = Estado(tmp_path / "state.json")
+    t0 = datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc)
+    p = SimpleNamespace(ticket=601, symbol="GOLD", comment="mesa_agil", type=1,
+                        price_open=100.0, sl=105.0, tp=90.0, price_current=99.9, volume=0.10, magic=s.magic)
+    est["agil_abiertas"] = {"601": {"simbolo": "GOLD", "entrada": 100.0, "sl_inicial": 105.0,
+                                    "t": t0.isoformat(), "parcial_tomado": False}}
+    cerradas = []
+
+    class FakeMT:
+        symbol = "GOLD"
+        def posiciones_propias(self): return [p]
+        def cerrar(self, pos):
+            cerradas.append(pos.ticket)
+            return {"ticket": pos.ticket}
+        def modificar_sl(self, pos, sl): return True
+
+    mt = FakeMT()
+    gestionar_agil(s, mt, est, t0 + timedelta(minutes=110))  # 110 min de mercado, antes del cierre
+    assert cerradas == []
+    reab = t0 + timedelta(minutes=110 + 3000)                  # reabre tras 50 h cerrado
+    gestionar_agil(s, mt, est, reab)
+    assert cerradas == []
+    assert est.d["agil_abiertas"]["601"]["pausa_min"] >= 3000
+    gestionar_agil(s, mt, est, reab + timedelta(minutes=12))   # 122 min de mercado pero en gracia
+    assert cerradas == []
+    gestionar_agil(s, mt, est, reab + timedelta(minutes=16))   # fuera de gracia y estancada
+    assert cerradas == [601]
+
