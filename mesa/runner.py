@@ -822,21 +822,25 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         sn.quemar(est, sym, motivo)
                     fila.update(volumen=vol, riesgo_usd=round(riesgo_usd, 2), motivo_ejecucion=motivo)
                     if not simulacro:
-                        # la misma señal (instrumento + lado + vela H4) se avisa una sola vez, aunque se analice cada pocos min
                         clave_av = f"{dec.accion}|{h4.index[-1]}"
-                        avisos = dict(est.d.get("avisos", {}))
-                        if alerta_estrategia_enviada:
-                            avisos[sym] = clave_av
-                            est["avisos"] = avisos
-                            fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id_est else 'fallo'}"
-                        elif fila.get("ejecutada") or avisos.get(sym) != clave_av:
-                            msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, s.modo, ejecucion,
-                                                               inf_n.resumen, inf_s.resumen, digitos=dg))
-                            avisos[sym] = clave_av
-                            est["avisos"] = avisos
-                            fila["motivo_ejecucion"] = f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
-                        else:
-                            fila["motivo_ejecucion"] = f"{motivo}; telegram=ya avisada"
+                        _, fila["motivo_ejecucion"] = notificar_senal_ejecutada(
+                            ejecutada=bool(fila.get("ejecutada")),
+                            alerta_estrategia_enviada=alerta_estrategia_enviada,
+                            msg_id_est=msg_id_est,
+                            tg=tg,
+                            est=est,
+                            sym=sym,
+                            clave_av=clave_av,
+                            motivo=motivo,
+                            dec=dec,
+                            riesgo_usd=riesgo_usd,
+                            vol=vol,
+                            modo=s.modo,
+                            ejecucion=ejecucion,
+                            noticias=inf_n.resumen,
+                            sentimiento=inf_s.resumen,
+                            digitos=dg,
+                        )
                     b["estado_final"] = "alerta"
                     b["tipo_alerta"], b["causa"] = "senal", f"{dec.accion} {sym}: {ejecucion}"
             elif hubo:
@@ -2486,7 +2490,44 @@ class Alertas:
 
 
 
+# Alertas automáticas de Plan de Entrada SMC desactivadas: Telegram solo avisa cuando MESA abre
+# una operación real. El gráfico (/grafico) y el botón bajo demanda 🎯 Plan siguen 100% activos.
+PLAN_TELEGRAM_AUTO = False
 PLAN_TELEGRAM_COOLDOWN_SEG = 1800.0
+
+
+def notificar_senal_ejecutada(
+    *,
+    ejecutada: bool,
+    alerta_estrategia_enviada: bool,
+    msg_id_est: int | None,
+    tg: Telegram,
+    est,
+    sym: str,
+    clave_av: str,
+    motivo: str,
+    dec,
+    riesgo_usd: float,
+    vol: float,
+    modo: str,
+    ejecucion: str,
+    noticias: str,
+    sentimiento: str,
+    digitos: int = 2,
+) -> tuple[int | None, str]:
+    """Envía alerta de entrada por Telegram SOLO cuando MESA realmente abrió una operación en MT5."""
+    avisos = dict(est.d.get("avisos", {}))
+    if alerta_estrategia_enviada:
+        avisos[sym] = clave_av
+        est["avisos"] = avisos
+        return msg_id_est, f"{motivo}; telegram={'ok' if msg_id_est else 'fallo'}"
+    if not ejecutada:
+        return None, f"{motivo}; telegram=omitida (no ejecutada)"
+    msg_id = tg.enviar(formatear_senal(dec, sym, riesgo_usd, vol, modo, ejecucion,
+                                       noticias, sentimiento, digitos=digitos))
+    avisos[sym] = clave_av
+    est["avisos"] = avisos
+    return msg_id, f"{motivo}; telegram={'ok' if msg_id else 'fallo'}"
 
 
 def _tolerancia_plan_telegram(simbolo: str) -> float:
@@ -2528,9 +2569,10 @@ def notificar_plan_entrada_desde_plan(
     digitos: int = 2,
     cooldown_seg: float = PLAN_TELEGRAM_COOLDOWN_SEG,
     ahora_ts: float | None = None,
+    permitir_auto: bool = PLAN_TELEGRAM_AUTO,
 ) -> int | None:
-    """Envía por Telegram un Plan de Entrada SMC accionable con deduplicación y cooldown anti-spam."""
-    if not tg.activo or not es_plan_entrada_accionable(plan):
+    """Envía por Telegram un Plan de Entrada SMC accionable (desactivado por defecto: solo bajo demanda en 🎯 Plan)."""
+    if not permitir_auto or not tg.activo or not es_plan_entrada_accionable(plan):
         return None
     assert plan is not None
     ts = float(time.time() if ahora_ts is None else ahora_ts)
@@ -2584,9 +2626,10 @@ def notificar_plan_entrada_grafico(
     velas: int = 250,
     cooldown_seg: float = PLAN_TELEGRAM_COOLDOWN_SEG,
     ahora_ts: float | None = None,
+    permitir_auto: bool = PLAN_TELEGRAM_AUTO,
 ) -> int | None:
-    """Evalúa el Plan de Entrada SMC del gráfico (/grafico) y lo envía por Telegram si es accionable y nuevo."""
-    if not tg.activo:
+    """Evalúa el Plan de Entrada SMC del gráfico (/grafico); el envío automático está desactivado por defecto."""
+    if not permitir_auto or not tg.activo:
         return None
     from .estructura_grafico import construir_analisis_grafico
     analisis = construir_analisis_grafico(data_dir, simbolo=simbolo, tf=tf, velas=velas)
@@ -2599,6 +2642,7 @@ def notificar_plan_entrada_grafico(
         digitos=int(analisis.get("digitos") or 2),
         cooldown_seg=cooldown_seg,
         ahora_ts=ahora_ts,
+        permitir_auto=permitir_auto,
     )
 
 
@@ -2688,8 +2732,10 @@ def servicio(s) -> None:
                         escribir_json(s.data_dir / f"grafico_{sym}.json", g)
                         if i == 0:
                             escribir_json(s.data_dir / "grafico.json", g)
-                        if tg.activo and m_sym.mercado_abierto():
-                            notificar_plan_entrada_grafico(s.data_dir, sym, tg, est)
+                        # Plan de Entrada SMC es solo guía visual del gráfico y consulta bajo demanda (botón 🎯 Plan);
+                        # no se envía automáticamente por Telegram para avisar únicamente operaciones reales abiertas.
+                        if PLAN_TELEGRAM_AUTO and tg.activo and m_sym.mercado_abierto():
+                            notificar_plan_entrada_grafico(s.data_dir, sym, tg, est, permitir_auto=True)
                     except Exception as e:
                         log.warning("Gráfico %s no actualizado: %s", sym, e)
             if time.time() - ultimo_recorte >= 3600:

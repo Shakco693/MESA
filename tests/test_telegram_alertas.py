@@ -6,8 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from mesa.runner import (
+    PLAN_TELEGRAM_AUTO,
     notificar_plan_entrada_desde_plan,
     notificar_plan_entrada_grafico,
+    notificar_senal_ejecutada,
 )
 from mesa.telegram import (
     calcular_pips,
@@ -193,26 +195,31 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
 
     plan1 = {**plan_esperar, "accion": "ENTRAR COMPRA"}
 
-    # 1. Primer envío ENTRAR COMPRA: debe enviarse
-    m1 = notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=1000.0)
+    # 0b. Envío automático desactivado por defecto: NO envía aunque sea ENTRAR COMPRA
+    assert PLAN_TELEGRAM_AUTO is False
+    assert notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=990.0) is None
+    assert len(tg.mensajes) == 0
+
+    # 1. Con permitir_auto=True explícito, primer envío ENTRAR COMPRA: debe enviarse
+    m1 = notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=1000.0, permitir_auto=True)
     assert m1 == 1
     assert len(tg.mensajes) == 1
 
     # 2. Mismo plan 30 segundos después: NO debe reenviar
-    m2 = notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=1030.0)
+    m2 = notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=1030.0, permitir_auto=True)
     assert m2 is None
     assert len(tg.mensajes) == 1
 
     # 3. Micro-ruido de precio (+0.40 USD en GOLD) dentro del cooldown: NO debe reenviar
     plan1_ruido = {**plan1, "entrada": 4274.4, "entrada_zona": None, "sl": 4255.3}
-    m3 = notificar_plan_entrada_desde_plan(plan1_ruido, "GOLD", tg, est, ahora_ts=1060.0)
+    m3 = notificar_plan_entrada_desde_plan(plan1_ruido, "GOLD", tg, est, ahora_ts=1060.0, permitir_auto=True)
     assert m3 is None
     assert len(tg.mensajes) == 1
 
     # 4. Plan nuevo con distinto entry/SL (desplazamiento real): SÍ debe enviar
     plan_entrar = plan1
     plan_nuevo_nivel = {**plan_entrar, "entrada": 4295.0, "entrada_zona": [4295.0, 4288.0], "sl": 4272.0, "tp": 4330.0}
-    m5 = notificar_plan_entrada_desde_plan(plan_nuevo_nivel, "GOLD", tg, est, ahora_ts=1180.0)
+    m5 = notificar_plan_entrada_desde_plan(plan_nuevo_nivel, "GOLD", tg, est, ahora_ts=1180.0, permitir_auto=True)
     assert m5 == 2
     assert len(tg.mensajes) == 2
 
@@ -226,7 +233,7 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
         "tp1": 4260.0,
         "tp": 4230.0,
     }
-    m6 = notificar_plan_entrada_desde_plan(plan_venta, "GOLD", tg, est, ahora_ts=1240.0)
+    m6 = notificar_plan_entrada_desde_plan(plan_venta, "GOLD", tg, est, ahora_ts=1240.0, permitir_auto=True)
     assert m6 == 3
     assert len(tg.mensajes) == 3
     assert "operación: Venta" in tg.mensajes[-1]
@@ -262,7 +269,11 @@ def test_notificar_plan_entrada_grafico_e2e_con_velas(tmp_path: Path):
     tg = _FakeTg()
     est = _FakeEstado()
 
-    first = notificar_plan_entrada_grafico(tmp_path, "GOLD", tg, est, tf="M15", ahora_ts=5000.0)
+    # Por defecto el envío automático del Plan de Entrada SMC está apagado (solo gráfico + botón 🎯 Plan)
+    assert notificar_plan_entrada_grafico(tmp_path, "GOLD", tg, est, tf="M15", ahora_ts=4950.0) is None
+    assert len(tg.mensajes) == 0
+
+    first = notificar_plan_entrada_grafico(tmp_path, "GOLD", tg, est, tf="M15", ahora_ts=5000.0, permitir_auto=True)
     assert first == 1
     assert len(tg.mensajes) == 1
     assert "Par: XAUUSD 📊" in tg.mensajes[0]
@@ -270,6 +281,105 @@ def test_notificar_plan_entrada_grafico_e2e_con_velas(tmp_path: Path):
     assert "Plan de Entrada SMC (M15)" in tg.mensajes[0]
 
     # Llamada repetida sobre el mismo gráfico: deduplicada
-    second = notificar_plan_entrada_grafico(tmp_path, "GOLD", tg, est, tf="M15", ahora_ts=5060.0)
+    second = notificar_plan_entrada_grafico(tmp_path, "GOLD", tg, est, tf="M15", ahora_ts=5060.0, permitir_auto=True)
     assert second is None
     assert len(tg.mensajes) == 1
+
+
+def test_notificar_senal_solo_envia_cuando_operacion_se_ejecuta():
+    tg = _FakeTg()
+    est = _FakeEstado()
+    dec = SimpleNamespace(
+        accion="VENTA",
+        entrada=27600.0,
+        sl=27660.0,
+        tp=27420.0,
+        rr=3.0,
+        confianza=85,
+        confianza_det=85,
+        llm="ok",
+        motivo="pullback M15",
+    )
+
+    # 1. Señales bloqueadas o descartadas (NO ejecutadas): NO envían Telegram
+    for mot in (
+        "BLOQUEADO_APILAMIENTO_SIMBOLO",
+        "DESCARTADA_TARDE",
+        "DESVIACION_PRECIO (0.31R > 0.25R)",
+        "ERROR al abrir: Market closed",
+    ):
+        mid, det = notificar_senal_ejecutada(
+            ejecutada=False,
+            alerta_estrategia_enviada=False,
+            msg_id_est=None,
+            tg=tg,
+            est=est,
+            sym="US100Cash",
+            clave_av="VENTA|2026-12-28T18:00:00",
+            motivo=mot,
+            dec=dec,
+            riesgo_usd=200.0,
+            vol=0.33,
+            modo="REAL",
+            ejecucion=f"NO ejecutada ({mot})",
+            noticias="sin eventos",
+            sentimiento="neutro",
+            digitos=2,
+        )
+        assert mid is None
+        assert "telegram=omitida (no ejecutada)" in det
+    assert len(tg.mensajes) == 0
+    assert est.d.get("avisos") is None
+
+    # 2. Operación realmente ejecutada (sin alerta específica previa): SÍ envía formato compacto
+    mid_ok, det_ok = notificar_senal_ejecutada(
+        ejecutada=True,
+        alerta_estrategia_enviada=False,
+        msg_id_est=None,
+        tg=tg,
+        est=est,
+        sym="US100Cash",
+        clave_av="VENTA|2026-12-28T18:00:00",
+        motivo="ok",
+        dec=dec,
+        riesgo_usd=200.0,
+        vol=0.33,
+        modo="REAL",
+        ejecucion="ORDEN ABIERTA US100Cash ticket 999111 @ 27600.00 SL 27660.00 TP 27420.00",
+        noticias="sin eventos",
+        sentimiento="neutro",
+        digitos=2,
+    )
+    assert mid_ok == 1
+    assert det_ok == "ok; telegram=ok"
+    assert len(tg.mensajes) == 1
+    assert "Par: US100Cash 📊" in tg.mensajes[0]
+    assert "operación: Venta" in tg.mensajes[0]
+    assert "Entry: 27600" in tg.mensajes[0]
+    assert "SL: 27660" in tg.mensajes[0]
+    assert "TP 27420 180pips ✅" in tg.mensajes[0]
+    assert est.d["avisos"]["US100Cash"] == "VENTA|2026-12-28T18:00:00"
+
+    # 3. Operación ya avisada por su motor específico (AGIL/MOM/ORB/SQZ/PA/DON/DIA): no duplica
+    mid_est, det_est = notificar_senal_ejecutada(
+        ejecutada=True,
+        alerta_estrategia_enviada=True,
+        msg_id_est=42,
+        tg=tg,
+        est=est,
+        sym="GOLD",
+        clave_av="COMPRA|2026-12-28T18:00:00",
+        motivo="ok",
+        dec=dec,
+        riesgo_usd=200.0,
+        vol=0.20,
+        modo="REAL",
+        ejecucion="ORDEN ABIERTA GOLD ticket 999222 @ 3590.00 SL 3580.00 TP 3620.00",
+        noticias="sin eventos",
+        sentimiento="neutro",
+        digitos=2,
+    )
+    assert mid_est == 42
+    assert det_est == "ok; telegram=ok"
+    assert len(tg.mensajes) == 1
+
