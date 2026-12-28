@@ -418,7 +418,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     gestionar_sqz(s, mt, est, ahora)
                 except Exception as e:
                     log.warning("SQUEEZE_H1 gestion fallo: %s", e)
-            prop, origen, gatillo = _sqz_en_esceptico(s, mt, est, h1, prop, origen, gatillo, spread, fila, simulacro)
+            prop, origen, gatillo = _sqz_en_esceptico(s, mt, est, h1, prop, origen, gatillo, spread, fila, simulacro, h4=h4)
             u_cons, m_cons = umbral_consenso(s, sym), margen_consenso(s, sym)
             cons_info = {"activo": consenso_activo(s, sym), "umbral": u_cons, "margen": m_cons,
                          "motivo": ("la estrategia del instrumento ya dio señal" if prop.accion != "ESPERAR" else
@@ -1934,7 +1934,7 @@ def gestionar_orb(s, mt: MT5, est: Estado, ahora: datetime) -> None:
         with est._lock:
             est["orb_abiertas"] = abiertas
 
-def _sqz_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
+def _sqz_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False, h4=None):
     """Familia SQUEEZE_H1: compresión Bollinger + ruptura Donchian 12 H1 para BTCUSD y ETHUSD (0.10% riesgo)."""
     if not getattr(s, "squeeze_h1", True):
         return prop, origen, gatillo
@@ -1957,7 +1957,7 @@ def _sqz_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
 
     usadas = set(est.d.get("sqz_usadas", []))
     try:
-        sig, mot = sqz.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, simbolos_activos=simbolos_cfg)
+        sig, mot = sqz.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, simbolos_activos=simbolos_cfg, h4=h4)
     except Exception as e:
         fila["sqz"] = f"error: {str(e)[:70]}"
         log.warning("SQUEEZE_H1 %s fallo: %s", sym, str(e)[:160])

@@ -37,6 +37,11 @@ class ParamsSQZ:
     max_hold_horas: int = 168
     riesgo_pct: float = 0.10
     max_edad_min: float = 15.0
+    bloquear_contratendencia_h4: bool = True
+    h4_adx_min: float = 20.0
+    h4_ema_rapida: int = 20
+    h4_ema_lenta: int = 50
+    h4_adx_n: int = 14
 
 
 @dataclass
@@ -85,6 +90,47 @@ def atr(h1: pd.DataFrame, n: int = 14) -> float:
     return v if np.isfinite(v) and v > 0 else 0.0
 
 
+def direccion_h4(h4: pd.DataFrame | None, p: ParamsSQZ | None = None) -> tuple[int, float]:
+    """Dirección tendencial H4 (idéntica a lab_intradia_4fam.py):
+    +1 si ADX14 >= h4_adx_min y EMA20 > EMA50; -1 si ADX14 >= h4_adx_min y EMA20 < EMA50; 0 si lateral/sin datos.
+    """
+    p = p or ParamsSQZ()
+    min_h4 = max(p.h4_ema_lenta, p.h4_adx_n * 2)
+    if h4 is None or len(h4) < min_h4:
+        return 0, 0.0
+    h = h4["high"].astype(float).to_numpy()
+    l = h4["low"].astype(float).to_numpy()
+    c = h4["close"].astype(float).to_numpy()
+    prev_c = np.roll(c, 1)
+    prev_c[0] = c[0]
+    tr = np.maximum(h - l, np.maximum(np.abs(h - prev_c), np.abs(l - prev_c)))
+    up = h - np.roll(h, 1)
+    up[0] = 0.0
+    dn = np.roll(l, 1) - l
+    dn[0] = 0.0
+    pdm = np.where((up > dn) & (up > 0), up, 0.0)
+    mdm = np.where((dn > up) & (dn > 0), dn, 0.0)
+    alpha = 1.0 / float(p.h4_adx_n)
+    str_ = pd.Series(tr).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+    sp_ = pd.Series(pdm).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+    sm_ = pd.Series(mdm).ewm(alpha=alpha, adjust=False).mean().to_numpy()
+    pdi = 100.0 * sp_ / np.where(str_ > 0, str_, 1e-9)
+    mdi = 100.0 * sm_ / np.where(str_ > 0, str_, 1e-9)
+    dx = 100.0 * np.abs(pdi - mdi) / np.where((pdi + mdi) > 0, pdi + mdi, 1e-9)
+    adx_val = float(pd.Series(dx).ewm(alpha=alpha, adjust=False).mean().iloc[-1])
+    if not np.isfinite(adx_val):
+        return 0, 0.0
+    sc = pd.Series(c)
+    ema_r = float(sc.ewm(span=p.h4_ema_rapida, adjust=False).mean().iloc[-1])
+    ema_l = float(sc.ewm(span=p.h4_ema_lenta, adjust=False).mean().iloc[-1])
+    if adx_val >= p.h4_adx_min:
+        if ema_r > ema_l:
+            return 1, adx_val
+        if ema_r < ema_l:
+            return -1, adx_val
+    return 0, adx_val
+
+
 def evaluar(
     h1: pd.DataFrame,
     spread_px: float,
@@ -92,6 +138,7 @@ def evaluar(
     usadas: set | None = None,
     p: ParamsSQZ | None = None,
     simbolos_activos: tuple[str, ...] | list[str] | None = None,
+    h4: pd.DataFrame | None = None,
 ) -> tuple[SenalSQZ | None, str]:
     """Evalúa la última vela H1 CERRADA sin lookahead.
 
@@ -150,6 +197,13 @@ def evaluar(
                 None,
                 f"anti-chase alcista: exceso {chase:.2f} ATR > {p.max_chase_atr:g} ATR",
             )
+        if p.bloquear_contratendencia_h4 and h4 is not None:
+            dir_h4, adx_h4 = direccion_h4(h4, p)
+            if dir_h4 == -1:
+                return (
+                    None,
+                    f"veto contratendencia H4: compra contra H4 bajista (ADX14={adx_h4:.1f}>={p.h4_adx_min:g})",
+                )
         stop = cierre - dist_sl
         tp = cierre + p.tp_r * dist_sl
         mot = (
@@ -183,6 +237,13 @@ def evaluar(
                 None,
                 f"anti-chase bajista: exceso {chase:.2f} ATR > {p.max_chase_atr:g} ATR",
             )
+        if p.bloquear_contratendencia_h4 and h4 is not None:
+            dir_h4, adx_h4 = direccion_h4(h4, p)
+            if dir_h4 == 1:
+                return (
+                    None,
+                    f"veto contratendencia H4: venta contra H4 alcista (ADX14={adx_h4:.1f}>={p.h4_adx_min:g})",
+                )
         stop = cierre + dist_sl
         tp = cierre - p.tp_r * dist_sl
         mot = (

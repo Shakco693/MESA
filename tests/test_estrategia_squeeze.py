@@ -246,3 +246,73 @@ def test_integracion_runner_no_duplica_si_otra_familia_ya_disparo_y_atribucion(t
     # Atribución reconoce comentario mesa_sqz y nombre SQUEEZE_H1
     assert atribucion.clasificar_estrategia(comentario="mesa_sqz") == "SQUEEZE_H1"
     assert atribucion.clasificar_estrategia(estrategia="SQUEEZE_H1") == "SQUEEZE_H1"
+
+
+
+def _velas_h4_tendencia(direccion: int, n: int = 120) -> pd.DataFrame:
+    idx = pd.date_range("2026-10-01 00:00", periods=n, freq="4h")
+    if direccion == 0:
+        c = [50_000.0 + (40.0 if i % 2 == 0 else -40.0) for i in range(n)]
+        o = [50_000.0 for _ in range(n)]
+        h = [x + 60.0 for x in c]
+        l = [x - 60.0 for x in c]
+    else:
+        step = 180.0 * direccion
+        c = [50_000.0 + i * step for i in range(n)]
+        o = [x - step * 0.6 for x in c]
+        h = [max(oi, ci) + 40.0 for oi, ci in zip(o, c)]
+        l = [min(oi, ci) - 40.0 for oi, ci in zip(o, c)]
+    return pd.DataFrame({"open": o, "high": h, "low": l, "close": c}, index=idx)
+
+
+def test_direccion_h4_clasifica_tendencia_y_lateral():
+    d_up, adx_up = sqz.direccion_h4(_velas_h4_tendencia(1))
+    d_dn, adx_dn = sqz.direccion_h4(_velas_h4_tendencia(-1))
+    d_lat, adx_lat = sqz.direccion_h4(_velas_h4_tendencia(0))
+    d_none, adx_none = sqz.direccion_h4(None)
+    assert d_up == 1 and adx_up >= 20.0
+    assert d_dn == -1 and adx_dn >= 20.0
+    assert d_lat == 0 and adx_lat < 20.0
+    assert d_none == 0 and adx_none == 0.0
+
+
+def test_squeeze_veta_compra_contratendencia_h4_pero_permite_lateral_y_alineada():
+    h1 = _velas_comprimidas()
+    max_prev = float(h1["high"].iloc[-13:-1].max())
+    h1.iloc[-1, h1.columns.get_loc("open")] = max_prev - 10.0
+    h1.iloc[-1, h1.columns.get_loc("close")] = max_prev + 80.0
+    h1.iloc[-1, h1.columns.get_loc("high")] = max_prev + 90.0
+    h1.iloc[-1, h1.columns.get_loc("low")] = max_prev - 20.0
+
+    sig_ctr, mot_ctr = sqz.evaluar(h1, 30.0, "BTCUSD", h4=_velas_h4_tendencia(-1))
+    assert sig_ctr is None
+    assert "contratendencia H4" in mot_ctr
+
+    sig_lat, _ = sqz.evaluar(h1, 30.0, "BTCUSD", h4=_velas_h4_tendencia(0))
+    assert sig_lat is not None and sig_lat.lado == 1
+
+    sig_al, _ = sqz.evaluar(h1, 30.0, "BTCUSD", h4=_velas_h4_tendencia(1))
+    assert sig_al is not None and sig_al.lado == 1
+
+    sig_off, _ = sqz.evaluar(
+        h1, 30.0, "BTCUSD",
+        p=sqz.ParamsSQZ(bloquear_contratendencia_h4=False),
+        h4=_velas_h4_tendencia(-1),
+    )
+    assert sig_off is not None and sig_off.lado == 1
+
+
+def test_squeeze_veta_venta_contratendencia_h4():
+    h1 = _velas_comprimidas()
+    min_prev = float(h1["low"].iloc[-13:-1].min())
+    h1.iloc[-1, h1.columns.get_loc("open")] = min_prev + 10.0
+    h1.iloc[-1, h1.columns.get_loc("close")] = min_prev - 80.0
+    h1.iloc[-1, h1.columns.get_loc("low")] = min_prev - 90.0
+    h1.iloc[-1, h1.columns.get_loc("high")] = min_prev + 20.0
+
+    sig_ctr, mot_ctr = sqz.evaluar(h1, 30.0, "BTCUSD", h4=_velas_h4_tendencia(1))
+    assert sig_ctr is None
+    assert "contratendencia H4" in mot_ctr
+
+    sig_ok, _ = sqz.evaluar(h1, 30.0, "BTCUSD", h4=_velas_h4_tendencia(-1))
+    assert sig_ok is not None and sig_ok.lado == -1
