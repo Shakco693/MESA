@@ -104,7 +104,7 @@ def _mk_m15_pullback(trend: int = 1, base: float = 3600.0, step: float = 0.5, n:
 ])
 def test_gold_y_us100_usan_perfil_h1_golazos(sym, base, step, step_m15, spr, trend):
     h1 = _mk_h1(trend=trend, base=base, step=step)
-    if sym == "GOLD":
+    if sym in ("GOLD", "US100Cash"):
         m15 = _mk_m15_pullback(trend=trend, base=float(h1["close"].iloc[-1]), step=step_m15)
     else:
         m15 = _mk_m15_ruptura(trend=trend, base=float(h1["close"].iloc[-1]), step=step_m15)
@@ -126,7 +126,7 @@ def test_gold_y_us100_usan_perfil_h1_golazos(sym, base, step, step_m15, spr, tre
 
 def test_us100_bloquea_ventas_agil_solo_compras():
     h1 = _mk_h1(trend=-1, base=27000.0, step=15.0)
-    m15 = _mk_m15_ruptura(trend=-1, base=float(h1["close"].iloc[-1]), step=4.0)
+    m15 = _mk_m15_pullback(trend=-1, base=float(h1["close"].iloc[-1]), step=4.0)
     c = float(m15["close"].iloc[-1])
     sig, mot = agil.evaluar(m15, h1, c, 0.5, "US100Cash", set(), us100_bloqueo_horas_utc=(), tend_h1=-1, tend_h4=-1)
     assert sig is None and "solo compras" in mot

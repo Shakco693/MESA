@@ -23,7 +23,7 @@ BE_BUFFER_R = 0.15          # colchon positivo (+0.15R) al mover a BE para cubri
 PARCIAL_R = 1.40            # toma parcial en +1.40R del riesgo inicial
 PARCIAL_FRACCION = 0.40     # cerrar 40% del volumen en +1.40R y dejar 60% runner
 RUNNER_TP_R = 4.5           # expandir TP del runner a 4.5R al tomar parcial
-MAX_SALTO_EJECUCION_R = 0.40  # rechazo anti-salto si precio vivo se despega > 40% de dist_sl de la senal
+MAX_SALTO_EJECUCION_R = 0.25  # rechazo anti-slippage si precio vivo se desvia adversamente > 25% de dist_sl de la senal
 TRAIL_EMA_ATR = 0.30        # colchon ATR bajo/sobre EMA20 M15 para trailing estructural
 TRAIL_SWING_ATR = 0.15      # colchon ATR bajo/sobre swing de ultimas 3 velas M15 cerradas
 TRAIL_SWING_VELAS = 3       # velas M15 cerradas para calcular el swing estructural
@@ -57,6 +57,9 @@ AGIL_SOLO_COMPRAS_SIMBOLOS = ("US100Cash",)
 # habilitar AGIL PULLBACK_M15 bidireccional (BUY+SELL) con RUPTURA_M15 y GIRO_M15 apagadas sube el portafolio
 # de +47.9R (PF OOS 0.810, DD 15.9R, 13 golazos >=4R) a +78.5R (PF IS 1.553 / OOS 1.164, DD 14.1R, 26 golazos >=4R).
 AGIL_SOLO_PULLBACK_SIMBOLOS = ("GOLD",)
+# US100Cash: RUPTURA_M15 acumula perdidas historicas (-$421.71, ej. #658550508 pre-apertura NY -$111.32),
+# mientras PULLBACK_M15 suma +$600.85 (PF 2.31). Se desactiva RUPTURA_M15 manteniendo PULLBACK_M15 activo.
+AGIL_SIN_RUPTURA_SIMBOLOS = ("US100Cash",)
 CRIPTO_SL_ATR_H1 = 1.50
 CRIPTO_RR_OBJETIVO = 12.0
 CRIPTO_BE_R = 2.00
@@ -216,6 +219,7 @@ def evaluar(
 
     sym_u = str(sym or "").strip().upper()
     solo_pullback = sym_u in {s.upper() for s in AGIL_SOLO_PULLBACK_SIMBOLOS}
+    sin_ruptura = sym_u in {s.upper() for s in AGIL_SIN_RUPTURA_SIMBOLOS}
 
     es_pb_alc = (
         ((tend_clara and bias_h1 > 0) or tend_m15_alc)
@@ -259,6 +263,24 @@ def evaluar(
             return None, f"{sym} solo PULLBACK_M15 en AGIL: RUPTURA_M15 bloqueada (validado IS/OOS 2024-2026)"
         elif es_giro_alc or es_giro_baj:
             return None, f"{sym} solo PULLBACK_M15 en AGIL: GIRO_M15 bloqueada (validado IS/OOS 2024-2026)"
+    elif sin_ruptura:
+        # En simbolos sin RUPTURA_M15 (US100Cash), priorizar PULLBACK_M15 y bloquear RUPTURA_M15.
+        if es_pb_alc:
+            lado, patron = 1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        elif es_pb_baj:
+            lado, patron = -1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        elif es_giro_alc:
+            lado, patron = 1, "GIRO_M15"
+            motivo = f"giro alcista M15 sobre EMA20 ({ema20_m15:,.5g})"
+        elif es_giro_baj:
+            lado, patron = -1, "GIRO_M15"
+            motivo = f"giro bajista M15 bajo EMA20 ({ema20_m15:,.5g})"
+        elif es_rup_alc or es_rup_baj:
+            return None, f"{sym} sin RUPTURA_M15 en AGIL: RUPTURA_M15 bloqueada (PULLBACK_M15 activo)"
     else:
         # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada; exige cierre fuerte)
         if es_rup_alc:
@@ -390,18 +412,25 @@ def verificar_anti_salto_ejecucion(
     precio_ejec: float,
     dist_sl: float,
     max_salto_r: float = MAX_SALTO_EJECUCION_R,
+    spread_usd: float = 0.0,
 ) -> tuple[bool, str]:
-    """Rechaza aperturas a mercado si el precio vivo (Ask/Bid) se despego mas de max_salto_r * dist_sl
-    respecto al precio de evaluacion de la senal (evita regalar media distancia de SL en el fill)."""
+    """Rechaza aperturas a mercado solo si el precio vivo (Ask en COMPRA, Bid en VENTA) se desvio
+    ADVERSAMENTE mas de max_salto_r * dist_sl respecto al precio de la senal (descontando el spread
+    normal en COMPRA porque las velas/senal usan BID). Nunca bloquea un precio mejor (favorable)."""
     if max_salto_r <= 0 or dist_sl <= 0 or precio_senal <= 0 or precio_ejec <= 0:
         return True, ""
-    salto = abs(float(precio_ejec) - float(precio_senal))
-    ratio = salto / float(dist_sl)
+    spr = max(0.0, float(spread_usd or 0.0))
+    if lado > 0:
+        desv_adversa = max(0.0, (float(precio_ejec) - float(precio_senal)) - spr)
+    else:
+        desv_adversa = max(0.0, float(precio_senal) - float(precio_ejec))
+    ratio = desv_adversa / float(dist_sl)
     if ratio > float(max_salto_r):
         dir_txt = "COMPRA" if lado > 0 else "VENTA"
         return False, (
-            f"anti-salto ejecucion ({dir_txt}: senal {precio_senal:,.5g} vs vivo {precio_ejec:,.5g}, "
-            f"salto {salto:,.5g} = {ratio * 100:.0f}% dist_sl > {max_salto_r * 100:.0f}%)"
+            f"desviacion precio señal->vivo / anti-salto ejecucion ({dir_txt}: señal {precio_senal:,.5g} "
+            f"vs vivo {precio_ejec:,.5g}, desv adversa {desv_adversa:,.5g} = {ratio * 100:.0f}% dist_sl > "
+            f"{max_salto_r * 100:.0f}%)"
         )
     return True, ""
 

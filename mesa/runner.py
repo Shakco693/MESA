@@ -631,22 +631,31 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
                     if ok and vol <= 0:
                         ok, motivo = False, "el lote mínimo excede el riesgo permitido"
-                    if ok and not simulacro and dep.get("familia") == agil.FAMILIA and hasattr(mt, "tick"):
+                    if ok and not simulacro and hasattr(mt, "tick"):
                         try:
                             tk_vivo = mt.tick()
-                            px_vivo = float(tk_vivo.ask) if lado > 0 else float(tk_vivo.bid)
+                            ask_v = float(getattr(tk_vivo, "ask", 0.0) or 0.0)
+                            bid_v = float(getattr(tk_vivo, "bid", 0.0) or 0.0)
+                            px_vivo = ask_v if lado > 0 else bid_v
+                            spread_vivo = (ask_v - bid_v) if (ask_v > 0 and bid_v > 0 and ask_v >= bid_v) else float(spread or 0.0)
+                            max_desv_r = float(getattr(s, "max_desviacion_r", agil.MAX_SALTO_EJECUCION_R))
+                            if dep.get("familia") == agil.FAMILIA:
+                                agil_tope = float(getattr(s, "agil_max_salto_ejecucion_r", max_desv_r))
+                                if agil_tope != agil.MAX_SALTO_EJECUCION_R:
+                                    max_desv_r = agil_tope
                             ok_salto, mot_salto = agil.verificar_anti_salto_ejecucion(
                                 lado,
                                 float(dec.entrada),
                                 px_vivo,
                                 float(d_sl),
-                                max_salto_r=float(getattr(s, "agil_max_salto_ejecucion_r", agil.MAX_SALTO_EJECUCION_R)),
+                                max_salto_r=max_desv_r,
+                                spread_usd=spread_vivo,
                             )
                             if not ok_salto:
                                 ok, motivo = False, mot_salto
-                                log.warning("AGIL %s: bloqueada por %s", sym, mot_salto)
+                                log.warning("%s %s: bloqueada por %s", dep.get("familia", "MESA"), sym, mot_salto)
                         except Exception as e:
-                            log.debug("AGIL %s: sin tick para anti-salto: %s", sym, str(e)[:120])
+                            log.debug("%s %s: sin tick para anti-slippage: %s", dep.get("familia", "MESA"), sym, str(e)[:120])
                     if simulacro:
                         ok, motivo = False, "simulacro desde el panel (no opera)"
                     ejecucion = f"NO ejecutada ({motivo})"

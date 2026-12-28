@@ -639,23 +639,23 @@ def test_giro_m15_bloqueado_contra_h1_h4_alcistas_y_permitido_en_rango(monkeypat
 
 
 def test_anti_salto_ejecucion_bloquea_656851263_y_permite_fills_normales():
-    """Caso #656851263 (ETHUSD COMPRA): senal 1566.56 vs Ask 1572.95 con dist_sl 12.50 -> 51% > 40% (bloqueado).
-    Fills normales <= 40% dist_sl se permiten sin bloquear."""
+    """Caso #656851263 (ETHUSD COMPRA): senal 1566.56 vs Ask 1572.95 con dist_sl 12.50 -> 51% > 25% (bloqueado).
+    Fills normales <= 25% dist_sl se permiten sin bloquear."""
     ok_blk, mot_blk = agil.verificar_anti_salto_ejecucion(
         lado=1, precio_senal=1566.56, precio_ejec=1572.95, dist_sl=12.50
     )
     assert ok_blk is False
     assert "anti-salto ejecucion" in mot_blk and "51%" in mot_blk
 
-    # Fill normal dentro de 40% (salto 3.44 / 12.50 = 27.5%) -> permitido
+    # Fill normal dentro de 25% (desv 2.44 / 12.50 = 19.5%) -> permitido
     ok_norm, mot_norm = agil.verificar_anti_salto_ejecucion(
-        lado=1, precio_senal=1566.56, precio_ejec=1570.00, dist_sl=12.50
+        lado=1, precio_senal=1566.56, precio_ejec=1569.00, dist_sl=12.50
     )
     assert ok_norm is True and mot_norm == ""
 
-    # Frontera exacta 40% (salto 5.0 / 12.50 = 40%) -> permitido
+    # Frontera exacta 25% (desv 3.125 / 12.50 = 25%) -> permitido
     ok_lim, _ = agil.verificar_anti_salto_ejecucion(
-        lado=-1, precio_senal=1566.56, precio_ejec=1561.56, dist_sl=12.50
+        lado=-1, precio_senal=1566.56, precio_ejec=1563.435, dist_sl=12.50
     )
     assert ok_lim is True
 
