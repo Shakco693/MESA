@@ -84,17 +84,37 @@ GUARDAR_PAUSA_S = 0.05
 
 
 class Estado:
-    """JSON pequeño: pausado, offset de Telegram, último ciclo. Escritura atómica."""
+    """JSON pequeño: pausado, offset de Telegram, último ciclo. Escritura atómica con fsync y respaldo .bak."""
 
     def __init__(self, path: Path):
         self.path = path
+        self.backup_path = path.with_suffix(path.suffix + ".bak")
         self._lock = threading.RLock()
         self.d = {"pausado": False, "tg_offset": 0, "ultimo_ciclo": ""}
-        if path.exists():
-            try:
-                self.d.update(json.loads(path.read_text(encoding="utf-8")))
-            except Exception:
+        cargado = self._cargar_json(path)
+        if cargado is not None:
+            self.d.update(cargado)
+        elif path.exists() or self.backup_path.exists():
+            respaldo = self._cargar_json(self.backup_path)
+            if respaldo is not None:
+                self.d.update(respaldo)
+                logging.getLogger("mesa").warning("estado corrupto; recuperado desde respaldo .bak")
+                try:
+                    self.guardar()
+                except Exception:
+                    pass
+            elif path.exists():
                 logging.getLogger("mesa").warning("estado corrupto; se reinicia")
+
+    @staticmethod
+    def _cargar_json(p: Path) -> dict | None:
+        if not p.exists():
+            return None
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
 
     def __getitem__(self, k):
         return self.d[k]
@@ -117,17 +137,34 @@ class Estado:
         with self._lock:
             self._guardar_unlocked()
 
-    def _guardar_unlocked(self) -> None:
-        tmp = self.path.with_suffix(f".{threading.get_ident()}.tmp")
-        tmp.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
+    @staticmethod
+    def _escribir_atomico(destino: Path, payload: str, intentos: int = GUARDAR_INTENTOS) -> None:
+        tmp = destino.with_suffix(f"{destino.suffix}.{threading.get_ident()}.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(payload)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass
         # En Windows os.replace falla con PermissionError (WinError 5/32) si otro proceso o hilo (panel,
         # miniapp, antivirus) tiene state.json abierto en ese instante. El 8-dic a las 01:33 eso tumbó un
         # ciclo con "Error en servicio". Se reintenta unos milisegundos, como bitacora.escribir_json.
-        for i in range(GUARDAR_INTENTOS):
+        for i in range(intentos):
             try:
-                os.replace(tmp, self.path)
+                os.replace(tmp, destino)
                 return
             except PermissionError:
-                if i == GUARDAR_INTENTOS - 1:
+                if i == intentos - 1:
                     raise
                 time.sleep(GUARDAR_PAUSA_S)
+
+    def _guardar_unlocked(self) -> None:
+        payload = json.dumps(self.d, ensure_ascii=False, indent=1)
+        self._escribir_atomico(self.path, payload, intentos=GUARDAR_INTENTOS)
+        # Respaldo .bak en doble ranura: si un apagado/suspensión corrompe state.json,
+        # el siguiente arranque recupera agil_abiertas y demás metadatos sin perder posiciones vivas.
+        try:
+            self._escribir_atomico(self.backup_path, payload, intentos=3)
+        except OSError:
+            pass

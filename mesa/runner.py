@@ -1460,6 +1460,7 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
     for x in posiciones:
         tk = str(x.ticket)
         lado = 1 if x.type == 0 else -1
+        adoptada = tk not in abiertas
         meta = dict(abiertas.get(tk) or {})
         sl_actual = float(getattr(x, "sl", 0.0) or 0.0)
         tp_actual = float(getattr(x, "tp", 0.0) or 0.0)
@@ -1501,8 +1502,22 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
             abiertas[tk] = meta
             estado_modificado = True
 
-        # Perfil cripto H1 (BTCUSD/ETHUSD): sin time-stop 2h ni parcial temprano; BE en +2.0R + trailing 5.0 ATR H1
+        # Perfil H1 golazos (BTCUSD/ETHUSD/GOLD/US100Cash): sin time-stop 2h ni parcial temprano; BE +2.0R + trailing 5.0 ATR H1.
+        # Si una posición viva fue adoptada tras reinicio/corrupción de state.json, reconstruimos perfil y atr_h1
+        # desde el SL inicial (dist_r / CRIPTO_SL_ATR_H1) para no aplicar jamás el time-stop M15 de 2h por error.
+        sym_pos_u = str(getattr(x, "symbol", "") or "").upper()
+        es_perfil_h1 = sym_pos_u in {sym_h1.upper() for sym_h1 in agil.PERFIL_H1_SIMBOLOS}
+        rr_tp_pos = ((tp_actual - float(x.price_open)) * lado / dist_r) if (tp_actual > 0 and dist_r > 0) else 0.0
+        if adoptada and es_perfil_h1 and "perfil" not in meta and rr_tp_pos >= agil.CRIPTO_RR_OBJETIVO * 0.75:
+            meta["perfil"] = "h1_golazo"
         atr_h1_meta = float(meta.get("atr_h1") or 0.0)
+        if meta.get("perfil") in ("cripto_h1", "h1_golazo") and atr_h1_meta <= 0 and dist_r > 0:
+            atr_h1_meta = round(dist_r / agil.CRIPTO_SL_ATR_H1, 8)
+            meta["atr_h1"] = atr_h1_meta
+            abiertas[tk] = meta
+            estado_modificado = True
+            log.warning("AGIL: #%s %s metadatos recuperados tras reinicio (perfil=%s, atr_h1=%.5g)",
+                        x.ticket, x.symbol, meta["perfil"], atr_h1_meta)
         if meta.get("perfil") in ("cripto_h1", "h1_golazo") and atr_h1_meta > 0:
             info = mt.info() if hasattr(mt, "info") else None
             point = float(getattr(info, "point", 0.0) or 0.0)
@@ -1534,6 +1549,10 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
                 meta["reapertura_utc"] = ref_utc.isoformat()
                 log.info("AGIL: #%s %s hueco de mercado %.0f min descontado del time-stop (gracia %d min)",
                          x.ticket, x.symbol, hueco_min, TIMESTOP_GRACIA_REAPERTURA_MIN)
+        if adoptada and visto is None and "reapertura_utc" not in meta:
+            meta["reapertura_utc"] = ref_utc.isoformat()
+            log.warning("AGIL: #%s %s adoptada sin historial de observación; gracia %d min antes de time-stop",
+                        x.ticket, x.symbol, TIMESTOP_GRACIA_REAPERTURA_MIN)
         if visto is None or (ref_utc - visto).total_seconds() >= TIMESTOP_VISTO_CADA_SEG:
             meta["visto_utc"] = ref_utc.isoformat()
             abiertas[tk] = meta

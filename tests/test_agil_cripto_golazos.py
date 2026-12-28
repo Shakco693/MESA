@@ -195,3 +195,61 @@ def test_gestionar_agil_cripto_h1_no_corta_por_timestop_ni_parcial_temprano(tmp_
     gestionar_agil(Settings(agil=True), FakeMT(), est, ahora=t0 + timedelta(hours=8))
     assert len(movs) == 2 and movs[1][1] == pytest.approx(51600.0)
 
+def test_estado_recupera_desde_backup_si_state_json_corrupto(tmp_path):
+    st_path = tmp_path / 'state.json'
+    est = Estado(st_path)
+    est['agil_abiertas'] = {
+        '658568748': {'simbolo': 'ETHUSD', 'perfil': 'h1_golazo', 'atr_h1': 12.95, 'sl_inicial': 1555.36}
+    }
+    assert st_path.with_suffix('.json.bak').exists()
+    st_path.write_bytes(bytes(64))
+    est_rec = Estado(st_path)
+    assert '658568748' in est_rec.d['agil_abiertas']
+    assert est_rec.d['agil_abiertas']['658568748']['perfil'] == 'h1_golazo'
+    assert est_rec.d['agil_abiertas']['658568748']['atr_h1'] == pytest.approx(12.95)
+
+
+def test_gestionar_agil_recupera_perfil_h1_golazo_tras_perdida_estado_caso_658568748(tmp_path):
+    est = Estado(tmp_path / 'state.json')
+    t_open = datetime(2026, 12, 28, 14, 30, 1, tzinfo=timezone.utc)
+    t_boot = datetime(2026, 12, 28, 19, 23, 50, tzinfo=timezone.utc)
+    pos = SimpleNamespace(
+        ticket=658568748, symbol='ETHUSD', comment='mesa_agil', type=1, volume=6.31,
+        price_open=1535.98, sl=1555.36, tp=1302.81, price_current=1548.50,
+        time=int(t_open.timestamp()),
+    )
+    cerrados, parciales, movs = [], [], []
+    class FakeMT:
+        symbol = 'ETHUSD'
+        def posiciones_propias(self): return [pos]
+        def cerrar(self, p): cerrados.append(p.ticket)
+        def cerrar_parcial(self, p, v): parciales.append((p.ticket, v)); return {'precio': p.price_current}
+        def modificar_sl(self, p, sl): movs.append((p.ticket, sl)); p.sl = sl
+        def info(self): return SimpleNamespace(point=0.01, trade_stops_level=10)
+    gestionar_agil(Settings(agil=True), FakeMT(), est, ahora=t_boot)
+    assert cerrados == []
+    assert parciales == []
+    meta_rec = est.d['agil_abiertas']['658568748']
+    assert meta_rec['perfil'] == 'h1_golazo'
+    assert meta_rec['atr_h1'] == pytest.approx((1555.36 - 1535.98) / agil.CRIPTO_SL_ATR_H1, rel=1e-4)
+
+
+def test_gestionar_agil_adoptada_m15_recibe_gracia_reapertura(tmp_path):
+    est = Estado(tmp_path / 'state.json')
+    t_open = datetime(2026, 12, 28, 10, 0, tzinfo=timezone.utc)
+    t_boot = datetime(2026, 12, 28, 14, 0, tzinfo=timezone.utc)
+    pos = SimpleNamespace(
+        ticket=999001, symbol='EURUSD', comment='mesa_agil', type=0, volume=0.50,
+        price_open=1.1000, sl=1.0950, tp=1.1150, price_current=1.0980,
+        time=int(t_open.timestamp()),
+    )
+    cerrados = []
+    class FakeMT:
+        symbol = 'EURUSD'
+        def posiciones_propias(self): return [pos]
+        def cerrar(self, p): cerrados.append(p.ticket)
+        def modificar_sl(self, p, sl): p.sl = sl
+        def info(self): return SimpleNamespace(point=0.00001, trade_stops_level=10)
+    gestionar_agil(Settings(agil=True), FakeMT(), est, ahora=t_boot)
+    assert cerrados == []
+    assert 'reapertura_utc' in est.d['agil_abiertas']['999001']
