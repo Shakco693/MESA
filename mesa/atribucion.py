@@ -482,7 +482,29 @@ def registrar_operaciones_cerradas(data_dir: Path, operaciones: Iterable[dict]) 
     if not nuevas:
         return 0
     data_dir.mkdir(parents=True, exist_ok=True)
-    with jsonl_path.open("a", encoding="utf-8") as f:
-        for reg in nuevas:
+    existentes: list[dict] = []
+    if jsonl_path.exists():
+        try:
+            for linea in jsonl_path.read_text(encoding="utf-8").splitlines():
+                linea = linea.strip()
+                if not linea:
+                    continue
+                try:
+                    existentes.append(json.loads(linea))
+                except Exception:
+                    continue
+        except Exception:
+            existentes = []
+    combinadas = existentes + nuevas
+    def _clave_reciente(r: dict) -> tuple[str, int]:
+        ts = str(r.get("ts_utc") or "")
+        try:
+            tk_num = int(str(r.get("ticket") or 0))
+        except Exception:
+            tk_num = 0
+        return (ts, tk_num)
+    combinadas.sort(key=_clave_reciente, reverse=True)
+    with jsonl_path.open("w", encoding="utf-8") as f:
+        for reg in combinadas:
             f.write(json.dumps(reg, ensure_ascii=False) + "\n")
     return len(nuevas)

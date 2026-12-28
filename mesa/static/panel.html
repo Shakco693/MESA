@@ -1357,7 +1357,13 @@
 
     const items = [];
     pos.forEach(p => items.push({ t: "VIVO", sym: p.simbolo, lado: p.lado, pnl: Number(p.pnl || 0), live: true }));
-    ops.slice(-10).reverse().forEach(o => items.push({ t: fmtTimeGT(o.hora || o.ts || o.tiempo).slice(0, 5), sym: o.simbolo || "—", lado: o.lado || o.tipo || "—", pnl: Number(o.pnl ?? o.profit ?? 0), live: false }));
+    const opsRecientes = [...ops].sort((a, b) => {
+      const ta = String(a.ts_utc || a.hora || "");
+      const tb = String(b.ts_utc || b.hora || "");
+      if (ta !== tb) return tb.localeCompare(ta);
+      return Number(b.ticket || 0) - Number(a.ticket || 0);
+    });
+    opsRecientes.slice(0, 10).forEach(o => items.push({ t: o.hora || fmtTimeGT(o.ts_utc || o.ts || o.tiempo).slice(0, 5), sym: o.simbolo || "—", lado: o.lado || o.tipo || "—", pnl: Number(o.resultado ?? o.pnl ?? o.profit ?? 0), live: false }));
 
     if (!items.length) {
       list.innerHTML = '<div class="muted" style="padding:10px;font-size:11px">Sin ejecuciones activas o cerradas hoy todavía.</div>';
@@ -1404,7 +1410,7 @@
     if (opsHoy.length) {
       let cur = bal - Number(c.realizado_hoy || 0);
       eqPts[0] = cur;
-      opsHoy.forEach(o => { cur += Number(o.pnl ?? o.profit ?? 0); eqPts.push(cur); });
+      opsHoy.forEach(o => { cur += Number(o.resultado ?? o.pnl ?? o.profit ?? 0); eqPts.push(cur); });
     }
     eqPts.push(eq);
     const mnE = Math.min(...eqPts) - 10, mxE = Math.max(...eqPts) + 10, spE = mxE - mnE || 1;

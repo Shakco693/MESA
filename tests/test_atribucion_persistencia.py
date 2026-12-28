@@ -56,10 +56,10 @@ def test_registrar_y_deduplicar_operaciones_cerradas(tmp_path: Path):
     jsonl = tmp_path / ARCHIVO_OPERACIONES_CERRADAS
     lineas = [json.loads(x) for x in jsonl.read_text(encoding="utf-8").splitlines() if x.strip()]
     assert len(lineas) == 2
-    assert [x["ticket"] for x in lineas] == ["1001", "1002"]
-    assert lineas[0]["estrategia"] == "AGIL_PULLBACK_M15"
-    assert lineas[0]["riesgo_usd"] == 80.0
-    assert lineas[1]["estrategia"] == "DON"
+    assert [x["ticket"] for x in lineas] == ["1002", "1001"]
+    assert lineas[0]["estrategia"] == "DON"
+    assert lineas[1]["estrategia"] == "AGIL_PULLBACK_M15"
+    assert lineas[1]["riesgo_usd"] == 80.0
 
 
 def test_atribucion_conserva_historial_tras_reinicio_diario_de_panel(tmp_path: Path):

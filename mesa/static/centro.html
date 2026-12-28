@@ -680,7 +680,13 @@ function pintarOpsHoy(c, box){
   const t = el("table"); const h = el("tr");
   ["Hora","Ticket","Instr.","Lado","Vol.","Entrada","Estado","Cerró","Resultado"].forEach(x=>h.append(el("th",null,x)));
   const th = el("thead"); th.append(h); t.append(th); const tb = el("tbody");
-  ops.forEach(o=>{ const r = el("tr"); const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
+  const opsOrdenadas = [...ops].sort((a, b) => {
+    const ta = String(a.ts_utc || a.hora || "");
+    const tb = String(b.ts_utc || b.hora || "");
+    if (ta !== tb) return tb.localeCompare(ta);
+    return Number(b.ticket || 0) - Number(a.ticket || 0);
+  });
+  opsOrdenadas.forEach(o=>{ const r = el("tr"); const dg = (typeof digitosDe==="function") ? digitosDe(o.simbolo) : 2;
     [o.hora, o.ticket, o.simbolo, o.lado + (o.prueba?" (prueba)":""), o.volumen, fmt(o.precio,dg), o.estado,
      o.cerrada_por || "—", (o.resultado>0?"+":"")+fmt(o.resultado)].forEach(v=>r.append(el("td","num",String(v))));
     tb.append(r); });
