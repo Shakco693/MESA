@@ -150,3 +150,26 @@ def test_filtro_fxstreet_eurusd_no_toma_otros_dolares():
     f = news.FILTRO_FUENTE[("EURUSD", "FXStreet")]
     assert not re.search(f, "australian dollar flatlines near 0.6600")
     assert re.search(f, "us dollar index climbs") and re.search(f, "eur/usd holds gains")
+
+def test_recopilaciones_y_digests_no_disparan_alto_impacto():
+    """Caso real 2026-12-27 20:00 UTC-6: un resumen semanal (Hodler's Digest) que mencionaba un exploit
+    de Navidad de días atrás vetó MOM_H1|BTCUSD|VENTA pese a no haber ningún hecho nuevo ni dato macro."""
+    T = lambda s: news.Titular(s, "Cointelegraph", AHORA - timedelta(minutes=15))  # noqa: E731
+    imp = lambda s, sym="BTCUSD": news.impacto_por_reglas([T(s)], 2, AHORA, sym)[0]  # noqa: E731
+    # Caso exacto del 27-dic-2026 (comilla tipográfica y recta)
+    assert not imp("Coinbase’s Christmas exploit, Bitcoin’s Santa rally: Hodler’s Digest")
+    assert not imp("Coinbase's Christmas exploit, Bitcoin's Santa rally: Hodler's Digest")
+    # Otras recopilaciones/resúmenes editoriales con palabras clave de alto impacto
+    assert not imp("Weekly Crypto Recap: DeFi Hack and SEC Lawsuit Lessons")
+    assert not imp("Crypto Roundup: Exchange Bankruptcy Retrospective")
+    assert not imp("This Week in Crypto: Flash Crash Memories")
+    assert not imp("Market Wrap: Fed Cuts Rates Explained", "GOLD")
+    assert not imp("Bitcoin Podcast: Exchange Exploit Postmortem")
+    # Opiniones/especulación dentro de patrones cripto
+    assert not imp("SEC could approve spot Bitcoin ETF next month")
+    assert not imp("ETF may see outflows ahead of FOMC meeting")
+    # Hechos reales de última hora SÍ siguen vetando
+    assert imp("Coinbase hacked for $200M in hot wallet exploit")
+    assert imp("Exchange halts withdrawals after hack")
+    assert imp("SEC sues major crypto exchange over unregistered securities")
+    assert imp("SEC approves spot Bitcoin ETF")

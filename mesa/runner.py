@@ -837,6 +837,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 ver = sn.revisar(est, s, sen, r.precio, ahora, segundos_ciclo(s), anotar=not simulacro)
                 fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
                 vetos = "; ".join(dec.vetos) or dec.motivo[:80] or "sin confianza"
+                if inf_n.alto_impacto and any("noticia" in v for v in dec.vetos) and inf_n.motivo_impacto:
+                    vetos = f"{vetos} [{inf_n.motivo_impacto[:100]}]"
                 if not simulacro:
                     sn.quemar(est, sym, f"vetada al nacer: {vetos}")
                 fila["motivo_ejecucion"] = (ver.motivo if not ver.ok else

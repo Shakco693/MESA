@@ -73,6 +73,13 @@ PATRONES_ALTO_IMPACTO = PATRONES_CRIPTO + PATRONES_MACRO          # BTCUSD
 # Si el titular es una opinión o una expectativa, no es un hecho de alto impacto
 OPINION = (r"\b(says?|said|sees|expects?|expected|likely|could|may|might|would|should|needs? to|demands?|calls? for|"
            r"urges?|wants?|bets?|odds|preview|ahead of|awaits?|await|eyes|signals?|hints?|warns?|forecast|outlook|if)\b|\?")
+# Resúmenes editoriales, compilaciones semanales, podcasts y newsletters recopilan hechos pasados:
+# no son un shock de última hora (caso real 27-dic-2026: "Coinbase’s Christmas exploit, Bitcoin’s Santa
+# rally: Hodler’s Digest" vetó MOM_H1 BTCUSD días después del hecho).
+RECOPILACION = (
+    r"\b(digest|round-?up|recap|newsletter|podcast|year in review|week in review|"
+    r"this week in|weekly wrap|market wrap|daily wrap|top stories|magazine)\b"
+)
 
 
 @dataclass
@@ -314,10 +321,12 @@ def impacto_por_reglas(titulares: list[Titular], horas: float = 2.0, ahora: date
         if t.fecha < lim:
             continue
         low = t.titulo.lower().replace("’", "'")
+        if re.search(RECOPILACION, low):
+            continue
         for pat in patrones:
             m = re.search(pat, low)
-            # opinión/expectativa DENTRO de la frase del hecho ("fed could cut rates") => no es un hecho
-            if m and not (pat in PATRONES_MACRO and re.search(OPINION, m.group(0))):
+            # opinión/expectativa DENTRO de la frase del hecho ("fed could cut rates", "sec could approve etf") => no es un hecho
+            if m and not re.search(OPINION, m.group(0)):
                 return True, f"{t.fuente}: {t.titulo[:110]}"
     return False, ""
 
@@ -329,7 +338,7 @@ SISTEMA = (
     "Responde SOLO un JSON: {\"alto_impacto\": bool, \"motivo\": str, \"sesgo\": número entre -1 y 1, "
     "\"resumen\": str (máx 200 caracteres, español)}. alto_impacto=true solo si en las últimas 2 horas hay un evento "
     "capaz de mover BTC más de 2% de forma brusca (hackeo grande, decisión de tipos/FOMC, CPI, decisión SEC/ETF, "
-    "quiebra de exchange, prohibición estatal). Opiniones, análisis de precio y predicciones NO son alto impacto."
+    "quiebra de exchange, prohibición estatal). Opiniones, análisis de precio, predicciones y recopilaciones/resúmenes (digest, recap, roundup) NO son alto impacto."
 )
 
 
