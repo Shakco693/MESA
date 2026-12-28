@@ -52,9 +52,7 @@ def teclado_principal() -> dict[str, Any]:
     return {
         "keyboard": [
             [{"text": "🟢 Comprar"}, {"text": "🔴 Vender"}],
-            [{"text": "📈 Grafico"}, {"text": "📊 Estado"}, {"text": "💼 Posiciones"}],
-            [{"text": "🏠 Menu"}],
-            [{"text": "💰 Ganancias"}, {"text": "🏆 Winner"}, {"text": "🛡️ BE todo"}],
+            [{"text": "📊 Estado"}, {"text": "💼 Posiciones"}, {"text": "💰 Ganancias"}],
             [{"text": "🎯 Plan"}, {"text": "⏯️ Robot ON/OFF"}],
         ],
         "resize_keyboard": True,

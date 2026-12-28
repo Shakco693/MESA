@@ -141,9 +141,10 @@ def test_menu_y_teclado_5_filas(tmp_path):
     assert res is not None
     assert "Control MESA" in res["texto"]
     kb = res["reply_markup"]["keyboard"]
-    assert len(kb) == 5
+    assert len(kb) == 3
     assert [b["text"] for b in kb[0]] == ["🟢 Comprar", "🔴 Vender"]
-    assert [b["text"] for b in kb[4]] == ["🎯 Plan", "⏯️ Robot ON/OFF"]
+    assert [b["text"] for b in kb[1]] == ["📊 Estado", "💼 Posiciones", "💰 Ganancias"]
+    assert [b["text"] for b in kb[2]] == ["🎯 Plan", "⏯️ Robot ON/OFF"]
 
 
 def test_estado_ganancias_grafico_plan(tmp_path, monkeypatch):

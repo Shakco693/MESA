@@ -177,7 +177,7 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
     tg = _FakeTg()
     est = _FakeEstado()
 
-    plan1 = {
+    plan_esperar = {
         "accion": "ESPERAR COMPRA",
         "lado": "COMPRA",
         "entrada": 4274.0,
@@ -186,8 +186,14 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
         "tp1": 4279.0,
         "tp": 4284.0,
     }
+    # 0. ESPERAR COMPRA y ESPERAR VENTA NO deben enviarse a Telegram
+    assert notificar_plan_entrada_desde_plan(plan_esperar, "GOLD", tg, est, ahora_ts=950.0) is None
+    assert notificar_plan_entrada_desde_plan({**plan_esperar, "accion": "ESPERAR VENTA", "lado": "VENTA"}, "GOLD", tg, est, ahora_ts=960.0) is None
+    assert len(tg.mensajes) == 0
 
-    # 1. Primer envío: debe enviarse
+    plan1 = {**plan_esperar, "accion": "ENTRAR COMPRA"}
+
+    # 1. Primer envío ENTRAR COMPRA: debe enviarse
     m1 = notificar_plan_entrada_desde_plan(plan1, "GOLD", tg, est, ahora_ts=1000.0)
     assert m1 == 1
     assert len(tg.mensajes) == 1
@@ -203,19 +209,14 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
     assert m3 is None
     assert len(tg.mensajes) == 1
 
-    # 4. Escalación ESPERAR COMPRA -> ENTRAR COMPRA: SÍ debe enviar
-    plan_entrar = {**plan1, "accion": "ENTRAR COMPRA"}
-    m4 = notificar_plan_entrada_desde_plan(plan_entrar, "GOLD", tg, est, ahora_ts=1120.0)
-    assert m4 == 2
-    assert len(tg.mensajes) == 2
-
-    # 5. Plan nuevo con distinto entry/SL (desplazamiento real): SÍ debe enviar
+    # 4. Plan nuevo con distinto entry/SL (desplazamiento real): SÍ debe enviar
+    plan_entrar = plan1
     plan_nuevo_nivel = {**plan_entrar, "entrada": 4295.0, "entrada_zona": [4295.0, 4288.0], "sl": 4272.0, "tp": 4330.0}
     m5 = notificar_plan_entrada_desde_plan(plan_nuevo_nivel, "GOLD", tg, est, ahora_ts=1180.0)
-    assert m5 == 3
-    assert len(tg.mensajes) == 3
+    assert m5 == 2
+    assert len(tg.mensajes) == 2
 
-    # 6. Cambio de dirección COMPRA -> VENTA: SÍ debe enviar
+    # 5. Cambio de dirección COMPRA -> VENTA: SÍ debe enviar
     plan_venta = {
         "accion": "ENTRAR VENTA",
         "lado": "VENTA",
@@ -226,8 +227,8 @@ def test_deduplicacion_plan_entrada_mismo_plan_vs_plan_nuevo():
         "tp": 4230.0,
     }
     m6 = notificar_plan_entrada_desde_plan(plan_venta, "GOLD", tg, est, ahora_ts=1240.0)
-    assert m6 == 4
-    assert len(tg.mensajes) == 4
+    assert m6 == 3
+    assert len(tg.mensajes) == 3
     assert "operación: Venta" in tg.mensajes[-1]
 
 
