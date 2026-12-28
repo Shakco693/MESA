@@ -53,6 +53,10 @@ GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN = 21 * 60 + 58
 CRIPTO_SIMBOLOS = ("BTCUSD", "ETHUSD")
 PERFIL_H1_SIMBOLOS = ("BTCUSD", "ETHUSD", "GOLD", "US100Cash")
 AGIL_SOLO_COMPRAS_SIMBOLOS = ("US100Cash",)
+# GOLD: backtest IS/OOS 2024-2026 (50k velas M15 + 1.5x spread, bloqueo 1 pos/simbolo con tridente H1):
+# habilitar AGIL PULLBACK_M15 bidireccional (BUY+SELL) con RUPTURA_M15 y GIRO_M15 apagadas sube el portafolio
+# de +47.9R (PF OOS 0.810, DD 15.9R, 13 golazos >=4R) a +78.5R (PF IS 1.553 / OOS 1.164, DD 14.1R, 26 golazos >=4R).
+AGIL_SOLO_PULLBACK_SIMBOLOS = ("GOLD",)
 CRIPTO_SL_ATR_H1 = 1.50
 CRIPTO_RR_OBJETIVO = 12.0
 CRIPTO_BE_R = 2.00
@@ -210,35 +214,76 @@ def evaluar(
     cierre_fuerte_alc = (h - c) <= MAX_MECHA_CONTRA * rango
     cierre_fuerte_baj = (c - l) <= MAX_MECHA_CONTRA * rango
 
+    sym_u = str(sym or "").strip().upper()
+    solo_pullback = sym_u in {s.upper() for s in AGIL_SOLO_PULLBACK_SIMBOLOS}
+
+    es_pb_alc = (
+        ((tend_clara and bias_h1 > 0) or tend_m15_alc)
+        and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o
+        and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_alc
+    )
+    es_pb_baj = (
+        ((tend_clara and bias_h1 < 0) or tend_m15_baj)
+        and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o
+        and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_baj
+    )
+    es_rup_alc = (
+        c > prev_high and c > o and cuerpo >= 0.30 * atr_m15
+        and cierre_fuerte_alc and (bias_h1 >= 0 or h1_plano or bias_m15 > 0)
+    )
+    es_rup_baj = (
+        c < prev_low and c < o and cuerpo >= 0.30 * atr_m15
+        and cierre_fuerte_baj and (bias_h1 <= 0 or h1_plano or bias_m15 < 0)
+    )
+    es_giro_alc = (
+        c > o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_alc and c > ema8_m15 and c > ema20_m15
+        and ((ema8_prev <= ema20_prev and ema8_m15 > ema20_m15) or (prev_c <= ema20_prev and c > ema20_m15))
+    )
+    es_giro_baj = (
+        c < o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_baj and c < ema8_m15 and c < ema20_m15
+        and ((ema8_prev >= ema20_prev and ema8_m15 < ema20_m15) or (prev_c >= ema20_prev and c < ema20_m15))
+    )
+
     lado, patron, motivo = 0, "", ""
-    # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada; exige cierre fuerte)
-    if c > prev_high and c > o and cuerpo >= 0.30 * atr_m15 and cierre_fuerte_alc and (bias_h1 >= 0 or h1_plano or bias_m15 > 0):
-        lado, patron = 1, "RUPTURA_M15"
-        motivo = f"ruptura alcista canal {DONCHIAN_M15} M15 ({prev_high:,.5g}) sesgo {'H1 alcista' if bias_h1 > 0 else 'M15 alcista'}"
-    elif c < prev_low and c < o and cuerpo >= 0.30 * atr_m15 and cierre_fuerte_baj and (bias_h1 <= 0 or h1_plano or bias_m15 < 0):
-        lado, patron = -1, "RUPTURA_M15"
-        motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo {'H1 bajista' if bias_h1 < 0 else 'M15 bajista'}"
-    # 2. Pullback a EMA20 M15: permite giro intradia M15 con H1 rezagado (riesgo ESTANDAR 0.15%)
-    #    y reserva riesgo A+ (0.25%) para cuando H1 acompaña en TENDENCIA_FUERTE; exige cierre fuerte.
-    elif (((tend_clara and bias_h1 > 0) or tend_m15_alc)
-          and l <= ema20_m15 + 0.35 * atr_m15 and c > ema20_m15 and c > o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_alc):
-        lado, patron = 1, "PULLBACK_M15"
-        h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
-        motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
-    elif (((tend_clara and bias_h1 < 0) or tend_m15_baj)
-          and h >= ema20_m15 - 0.35 * atr_m15 and c < ema20_m15 and c < o and cuerpo >= 0.20 * atr_m15 and cierre_fuerte_baj):
-        lado, patron = -1, "PULLBACK_M15"
-        h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
-        motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
-    # 3. Giro / cambio de impulso M15 (cruce EMA8/20 o quiebre limpio de EMA20 con cuerpo fuerte)
-    elif (c > o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_alc and c > ema8_m15 and c > ema20_m15
-          and ((ema8_prev <= ema20_prev and ema8_m15 > ema20_m15) or (prev_c <= ema20_prev and c > ema20_m15))):
-        lado, patron = 1, "GIRO_M15"
-        motivo = f"giro alcista M15 sobre EMA20 ({ema20_m15:,.5g})"
-    elif (c < o and cuerpo >= 0.35 * atr_m15 and cierre_fuerte_baj and c < ema8_m15 and c < ema20_m15
-          and ((ema8_prev >= ema20_prev and ema8_m15 < ema20_m15) or (prev_c >= ema20_prev and c < ema20_m15))):
-        lado, patron = -1, "GIRO_M15"
-        motivo = f"giro bajista M15 bajo EMA20 ({ema20_m15:,.5g})"
+    if solo_pullback:
+        # En simbolos solo-pullback (GOLD), priorizar PULLBACK_M15 para que RUPTURA_M15 nunca lo opaque.
+        if es_pb_alc:
+            lado, patron = 1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        elif es_pb_baj:
+            lado, patron = -1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        elif es_rup_alc or es_rup_baj:
+            return None, f"{sym} solo PULLBACK_M15 en AGIL: RUPTURA_M15 bloqueada (validado IS/OOS 2024-2026)"
+        elif es_giro_alc or es_giro_baj:
+            return None, f"{sym} solo PULLBACK_M15 en AGIL: GIRO_M15 bloqueada (validado IS/OOS 2024-2026)"
+    else:
+        # 1. Ruptura de canal M15 (acepta sesgo H1 alineado, H1 plano o estructura M15 ya girada; exige cierre fuerte)
+        if es_rup_alc:
+            lado, patron = 1, "RUPTURA_M15"
+            motivo = f"ruptura alcista canal {DONCHIAN_M15} M15 ({prev_high:,.5g}) sesgo {'H1 alcista' if bias_h1 > 0 else 'M15 alcista'}"
+        elif es_rup_baj:
+            lado, patron = -1, "RUPTURA_M15"
+            motivo = f"ruptura bajista canal {DONCHIAN_M15} M15 ({prev_low:,.5g}) sesgo {'H1 bajista' if bias_h1 < 0 else 'M15 bajista'}"
+        # 2. Pullback a EMA20 M15: permite giro intradia M15 con H1 rezagado (riesgo ESTANDAR 0.15%)
+        #    y reserva riesgo A+ (0.25%) para cuando H1 acompaña en TENDENCIA_FUERTE; exige cierre fuerte.
+        elif es_pb_alc:
+            lado, patron = 1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        elif es_pb_baj:
+            lado, patron = -1, "PULLBACK_M15"
+            h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
+            motivo = f"pullback bajista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+        # 3. Giro / cambio de impulso M15 (cruce EMA8/20 o quiebre limpio de EMA20 con cuerpo fuerte)
+        elif es_giro_alc:
+            lado, patron = 1, "GIRO_M15"
+            motivo = f"giro alcista M15 sobre EMA20 ({ema20_m15:,.5g})"
+        elif es_giro_baj:
+            lado, patron = -1, "GIRO_M15"
+            motivo = f"giro bajista M15 bajo EMA20 ({ema20_m15:,.5g})"
 
     if lado == 0:
         stxt = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]

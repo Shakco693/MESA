@@ -166,18 +166,12 @@ def test_orb_atribucion_y_edad_maxima():
     assert orb.FAMILIA in runner.FAMILIAS_SIN_VETO_DE_TENDENCIA
 
 
-def test_agil_desactivada_en_gold_pero_no_en_btcusd(tmp_path):
-    s = Settings(agil=True, data_dir=tmp_path)
-    est = Estado(tmp_path / "state.json")
-    prop0 = Propuesta("ESPERAR", 0, 0, 0, 0, 0, [], [], [])
-    fila = {}
-    mt_gold = SimpleNamespace(symbol="GOLD")
-    r = SimpleNamespace(precio=4060.0, atr=10.0, tend_h1=1, tend_h4=1, reg_h4=1)
-    p_out, orig_out, _ = runner._agil_en_esceptico(s, mt_gold, est, None, r, prop0, "ESPERAR", "", 0.55, fila)
-    assert p_out.accion == "ESPERAR" and orig_out == "ESPERAR"
-    assert "DESACTIVADA en GOLD" in fila.get("agil", "")
-    assert "GOLD" in runner.AGIL_SIMBOLOS_DESACTIVADOS
+def test_agil_activa_en_gold_solo_pullback_bidireccional(tmp_path):
+    from mesa import estrategia_agil as agil
+    assert "GOLD" not in runner.AGIL_SIMBOLOS_DESACTIVADOS
     assert "BTCUSD" not in runner.AGIL_SIMBOLOS_DESACTIVADOS
+    assert "GOLD" in agil.AGIL_SOLO_PULLBACK_SIMBOLOS
+    assert "GOLD" not in agil.AGIL_SOLO_COMPRAS_SIMBOLOS
 
 
 def test_datos_grafico_incluye_vela_viva_sin_tocar_cerradas():

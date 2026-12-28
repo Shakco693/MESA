@@ -68,20 +68,55 @@ def test_cripto_bloquea_desalineacion_h1_o_h4():
     assert sig_h1 is None and ("H1" in mot_h1 or "contratendencia" in mot_h1)
 
 
-@pytest.mark.parametrize("sym,base,step,step_m15,spr", [
-    ("GOLD", 3600.0, 2.0, 0.5, 0.05),
-    ("US100Cash", 27000.0, 15.0, 4.0, 0.5),
+def _mk_m15_pullback(trend: int = 1, base: float = 3600.0, step: float = 0.5, n: int = 80) -> pd.DataFrame:
+    idx = pd.date_range("2026-12-10 12:00", periods=n, freq="15min", tz="UTC")
+    drift = step * 0.15
+    closes = [base + trend * drift * i for i in range(n)]
+    df = pd.DataFrame(
+        {
+            "open": [c - trend * drift * 0.4 for c in closes],
+            "high": [c + step * 0.8 for c in closes],
+            "low": [c - step * 0.8 for c in closes],
+            "close": closes,
+        },
+        index=idx,
+    )
+    ema20 = float(df["close"].ewm(span=20, adjust=False).mean().iloc[-2])
+    if trend > 0:
+        df.iloc[-3, df.columns.get_loc("high")] = df["high"].iloc[-3] + step * 8.0
+        df.iloc[-1, df.columns.get_loc("open")] = ema20 - step * 0.1
+        df.iloc[-1, df.columns.get_loc("low")] = ema20 - step * 0.4
+        df.iloc[-1, df.columns.get_loc("close")] = ema20 + step * 1.1
+        df.iloc[-1, df.columns.get_loc("high")] = ema20 + step * 1.25
+    else:
+        df.iloc[-3, df.columns.get_loc("low")] = df["low"].iloc[-3] - step * 8.0
+        df.iloc[-1, df.columns.get_loc("open")] = ema20 + step * 0.1
+        df.iloc[-1, df.columns.get_loc("high")] = ema20 + step * 0.4
+        df.iloc[-1, df.columns.get_loc("close")] = ema20 - step * 1.1
+        df.iloc[-1, df.columns.get_loc("low")] = ema20 - step * 1.25
+    return df
+
+
+@pytest.mark.parametrize("sym,base,step,step_m15,spr,trend", [
+    ("GOLD", 3600.0, 2.0, 0.5, 0.05, 1),
+    ("GOLD", 3600.0, 2.0, 0.5, 0.05, -1),
+    ("US100Cash", 27000.0, 15.0, 4.0, 0.5, 1),
 ])
-def test_gold_y_us100_usan_perfil_h1_golazos(sym, base, step, step_m15, spr):
-    h1 = _mk_h1(trend=1, base=base, step=step)
-    m15 = _mk_m15_ruptura(trend=1, base=float(h1["close"].iloc[-1]), step=step_m15)
+def test_gold_y_us100_usan_perfil_h1_golazos(sym, base, step, step_m15, spr, trend):
+    h1 = _mk_h1(trend=trend, base=base, step=step)
+    if sym == "GOLD":
+        m15 = _mk_m15_pullback(trend=trend, base=float(h1["close"].iloc[-1]), step=step_m15)
+    else:
+        m15 = _mk_m15_ruptura(trend=trend, base=float(h1["close"].iloc[-1]), step=step_m15)
     c = float(m15["close"].iloc[-1])
     # H4 en contra bloquea perfil H1
-    sig_blk, mot_blk = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=1, tend_h4=-1)
+    sig_blk, mot_blk = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=trend, tend_h4=-trend)
     assert sig_blk is None and "H4" in mot_blk
     # H1+H4 alineados -> usa SL 1.5*ATR_H1 y TP 12R
-    sig, mot = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=1, tend_h4=1)
-    assert sig is not None, mot
+    sig, mot = agil.evaluar(m15, h1, c, spr, sym, set(), us100_bloqueo_horas_utc=(), gold_ruptura_asia_horas_utc=(), tend_h1=trend, tend_h4=trend)
+    assert sig is not None and sig.lado == trend, mot
+    if sym == "GOLD":
+        assert sig.patron == "PULLBACK_M15"
     assert sig.atr_h1 > 0
     dist_sl = abs(sig.entrada - sig.stop)
     dist_tp = abs(sig.tp - sig.entrada)

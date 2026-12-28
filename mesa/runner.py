@@ -960,7 +960,8 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
 
 
 FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA, orb_gold.FAMILIA, sqz.FAMILIA)
-AGIL_SIMBOLOS_DESACTIVADOS = ("GOLD",)
+# GOLD reactivado en AGIL solo con PULLBACK_M15 bidireccional (ver AGIL_SOLO_PULLBACK_SIMBOLOS y research/gold_lab/).
+AGIL_SIMBOLOS_DESACTIVADOS: tuple[str, ...] = ()
 
 
 def veta_tendencia(origen: str) -> bool:
