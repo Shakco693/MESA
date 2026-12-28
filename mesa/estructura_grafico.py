@@ -945,9 +945,9 @@ def calcular_plan_entrada(
             cuando = f"Entrar COMPRA al confirmar cierre {tf_real} arriba de {_fmt_px(sh_near, digitos)} con H1 alcista"
         motivo = f"Sesgo H1 {sesgo_h1} y estructura alcista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
         entrada_zona = None
-        if z_dem is not None and abs(entrada - float(z_dem["hi"])) <= 2.5 * atr_ref:
+        if z_dem is not None:
             z_hi, z_lo = round(float(z_dem["hi"]), digitos), round(float(z_dem["lo"]), digitos)
-            if z_hi != z_lo:
+            if z_hi > z_lo and sl < z_lo and (z_lo <= entrada <= z_hi + 0.45 * atr_ref):
                 entrada_zona = [z_hi, z_lo]
         return {
             "accion": accion,
@@ -997,9 +997,9 @@ def calcular_plan_entrada(
             cuando = f"Entrar VENTA al confirmar cierre {tf_real} debajo de {_fmt_px(sl_near, digitos)} con H1 bajista"
         motivo = f"Sesgo H1 {sesgo_h1} y estructura bajista {ev_txt}; riesgo {'ATR H1' if es_cripto else 'ATR ' + tf_real}"
         entrada_zona = None
-        if z_ofe is not None and abs(float(z_ofe["lo"]) - entrada) <= 2.5 * atr_ref:
+        if z_ofe is not None:
             z_lo, z_hi = round(float(z_ofe["lo"]), digitos), round(float(z_ofe["hi"]), digitos)
-            if z_lo != z_hi:
+            if z_hi > z_lo and sl > z_hi and (z_lo - 0.45 * atr_ref <= entrada <= z_hi):
                 entrada_zona = [z_lo, z_hi]
         return {
             "accion": accion,
