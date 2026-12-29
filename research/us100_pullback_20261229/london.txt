@@ -1,0 +1,16 @@
+BASE                     || IS US100 n=151 wr=37.7 PF=1.446 R=+42.6 verdes=41.7 gol=30 quita=0/0g/0gol | cartera R=+112.4 verdes=31.9 gol/d=0.243 || OOS US100 n=105 wr=36.2 PF=1.123 R=+8.6 verdes=36.0 gol=17 quita=0/0g/0gol | cartera R=+132.3 verdes=37.4 gol/d=0.269
+   semestres US100: 2024a:+19.6 2024b:+8.7 2025a:+16.6 2025b:-1.1 2026a:+8.0 2026b:-0.7
+bloq_PB_08:00-08:59UTC   || IS US100 n=151 wr=37.7 PF=1.448 R=+42.9 verdes=41.7 gol=30 quita=5/3g/1gol | cartera R=+112.6 verdes=31.9 gol/d=0.243 || OOS US100 n=105 wr=36.2 PF=1.123 R=+8.6 verdes=36.0 gol=17 quita=1/1g/1gol | cartera R=+132.3 verdes=37.4 gol/d=0.269
+   semestres US100: 2024a:+19.6 2024b:+8.9 2025a:+16.6 2025b:-1.1 2026a:+8.0 2026b:-0.7
+bloq_PB_03-08UTC(hasta 03:00 UTC-6) || IS US100 n=149 wr=36.2 PF=1.433 R=+41.8 verdes=39.8 gol=30 quita=34/13g/5gol | cartera R=+111.5 verdes=31.9 gol/d=0.243 || OOS US100 n=105 wr=37.1 PF=1.018 R=+1.2 verdes=36.3 gol=16 quita=15/3g/3gol | cartera R=+125.0 verdes=36.5 gol/d=0.266
+   semestres US100: 2024a:+19.7 2024b:+10.8 2025a:+16.7 2025b:-10.9 2026a:+7.4 2026b:-0.7
+bloq_PB_hasta_apertura_Londres_local(08:00 LON) || IS US100 n=151 wr=35.8 PF=1.403 R=+39.8 verdes=39.5 gol=30 quita=26/10g/4gol | cartera R=+109.5 verdes=32.1 gol/d=0.243 || OOS US100 n=105 wr=36.2 PF=1.098 R=+6.8 verdes=36.0 gol=17 quita=9/1g/1gol | cartera R=+130.6 verdes=37.0 gol/d=0.269
+   semestres US100: 2024a:+19.7 2024b:+9.6 2025a:+13.5 2025b:-4.5 2026a:+10.0 2026b:-1.7
+bloq_PB_hasta_09:00_LON  || IS US100 n=147 wr=36.7 PF=1.463 R=+43.8 verdes=40.5 gol=30 quita=34/10g/4gol | cartera R=+113.6 verdes=31.9 gol/d=0.243 || OOS US100 n=105 wr=37.1 PF=1.018 R=+1.2 verdes=36.3 gol=16 quita=14/2g/2gol | cartera R=+125.0 verdes=36.5 gol/d=0.266
+   semestres US100: 2024a:+19.7 2024b:+10.6 2025a:+17.7 2025b:-9.7 2026a:+7.4 2026b:-0.7
+solo_primeros_30min_tras_Londres || IS US100 n=149 wr=38.3 PF=1.477 R=+44.6 verdes=42.4 gol=30 quita=6/1g/0gol | cartera R=+114.4 verdes=31.9 gol/d=0.243 || OOS US100 n=102 wr=37.3 PF=1.104 R=+6.9 verdes=36.4 gol=17 quita=5/1g/1gol | cartera R=+130.7 verdes=37.4 gol/d=0.269
+   semestres US100: 2024a:+19.6 2024b:+9.7 2025a:+17.6 2025b:-1.1 2026a:+5.4 2026b:+0.3
+ADX<20_cae4h (recomendado) || IS US100 n=143 wr=37.8 PF=1.502 R=+45.5 verdes=40.7 gol=29 quita=29/10g/6gol | cartera R=+115.2 verdes=32.0 gol/d=0.241 || OOS US100 n=102 wr=37.3 PF=1.178 R=+11.9 verdes=38.4 gol=17 quita=12/4g/1gol | cartera R=+135.6 verdes=37.7 gol/d=0.269
+   semestres US100: 2024a:+21.3 2024b:+11.9 2025a:+14.5 2025b:-0.3 2026a:+9.9 2026b:+0.3
+bloq_03-08UTC + ADX      || IS US100 n=141 wr=36.9 PF=1.496 R=+44.9 verdes=39.5 gol=29 quita=50/17g/9gol | cartera R=+114.7 verdes=32.0 gol/d=0.241 || OOS US100 n=99 wr=39.4 PF=1.121 R=+7.6 verdes=39.1 gol=16 quita=26/6g/4gol | cartera R=+131.3 verdes=37.1 gol/d=0.266
+   semestres US100: 2024a:+22.1 2024b:+13.8 2025a:+14.7 2025b:-9.6 2026a:+11.3 2026b:+0.3

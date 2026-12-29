@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MESA · Mesa de Trading</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#05080f;
+    --surface:#0b101b;
+    --surface-2:#0f1626;
+    --border:rgba(148,163,184,0.12);
+    --border-hi:rgba(148,163,184,0.24);
+    --text:#f1f5f9;
+    --muted:#94a3b8;
+    --dim:#64748b;
+    --green:#00e599;
+    --red:#ff4d6d;
+    --amber:#f59e0b;
+    --cyan:#38bdf8;
+    --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  a{color:inherit;text-decoration:none}
+  .num{font-variant-numeric:tabular-nums}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .up{color:var(--green)}
+  .dn{color:var(--red)}
+  .muted{color:var(--muted)}
+
+  .wrap{
+    max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;
+    padding:12px max(12px,env(safe-area-inset-right,0px)) 32px max(12px,env(safe-area-inset-left,0px));
+  }
+
+  /* Header */
+  .top{display:flex;align-items:center;gap:9px}
+  .mark{
+    width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,#00e599,#38bdf8);color:#05080f;color:#fff;font-weight:800;font-size:15px;
+  }
+  .brand{flex:1;min-width:0}
+  .brand b{display:block;font-size:15px;font-weight:800;letter-spacing:.03em;line-height:1.15}
+  .brand span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;
+    font-size:11.5px;font-weight:700;background:var(--surface);border:1px solid var(--border);color:var(--muted);white-space:nowrap;
+  }
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+  .pill.on{color:#6ee7b7;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1)}
+  .pill.on i{background:var(--green)}
+  .pill.off{color:#fca5a5;border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1)}
+  .pill.off i{background:var(--red)}
+  .pill.warn{color:#fcd34d;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.1)}
+  .pill.warn i{background:var(--amber)}
+
+  .btn-touch{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:38px;padding:8px 12px;border-radius:10px;font:700 12.5px/1 var(--font);
+    background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.38);color:#bae6fd;
+    white-space:nowrap;
+  }
+
+  /* Hero KPI card */
+  .hero{
+    border-radius:16px;padding:15px;
+    background:linear-gradient(155deg,#0f1829 0%,#0b101b 65%,#05080f 100%);
+    border:1px solid var(--border-hi);
+  }
+  .lbl{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .big{font-size:30px;font-weight:800;line-height:1.1;margin-top:3px;letter-spacing:-.02em}
+  .big small{font-size:13px;font-weight:600;color:var(--muted);margin-left:5px}
+  .k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .k3-item{background:rgba(11,15,23,.55);border:1px solid rgba(31,41,55,.8);border-radius:10px;padding:8px 9px;min-width:0}
+  .k3-item b{display:block;font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero-foot{margin-top:10px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .head h2{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+  .badge{
+    display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+    font-size:10.5px;font-weight:700;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);white-space:nowrap;
+  }
+  .badge.green{color:#6ee7b7;background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35)}
+  .badge.red{color:#fca5a5;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35)}
+  .badge.amber{color:#fcd34d;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+  .badge.cyan{color:#7dd3fc;background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.35)}
+
+  /* Position row */
+  .pos-row{
+    display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:10px;
+    background:rgba(11,15,23,.55);border:1px solid rgba(31,41,55,.85);margin-bottom:8px;
+  }
+  .pos-row:last-child{margin-bottom:0}
+  .pos-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pos-sub{font-size:11.5px;color:var(--muted)}
+
+  /* Market card */
+  .ins{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px;
+    display:flex;flex-direction:column;gap:9px;
+  }
+  .ins.act{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(56,189,248,.25) inset}
+  .ins-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .ins-top b{font-size:15px;font-weight:800}
+  .ins-top .px{font-size:17px;font-weight:800}
+  .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+
+  .sp-bar{flex:1;min-width:60px;max-width:100px;height:5px;border-radius:999px;background:#1e293b;overflow:hidden}
+  .sp-bar i{display:block;height:100%;border-radius:999px}
+
+  .mk{display:flex;align-items:center;gap:7px;font-size:11.5px}
+  .mk-bar{flex:1;height:6px;border-radius:4px;background:#1e293b;position:relative;overflow:hidden;min-width:40px}
+  .mk-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+  .mk-bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--muted)}
+
+  .senal{
+    border-radius:10px;padding:9px 10px;background:rgba(11,15,23,.65);border:1px solid var(--border);
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .senal.compra{border-color:rgba(16,185,129,.35)}
+  .senal.venta{border-color:rgba(239,68,68,.35)}
+  .niv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .niv div{background:var(--surface);border-radius:7px;padding:5px 7px;min-width:0}
+  .niv s{display:block;text-decoration:none;font-size:10px;text-transform:uppercase;color:var(--muted)}
+  .niv em{display:block;font-style:normal;font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .hist-row{
+    display:grid;grid-template-columns:46px 90px minmax(0,1fr);gap:6px;align-items:center;
+    padding:7px 0;border-bottom:1px solid rgba(31,41,55,.65);font-size:12px;
+  }
+  .hist-row:last-child{border-bottom:none}
+  .hist-w{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .aviso{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);border-radius:12px;padding:13px;color:#fecaca}
+  .pie{text-align:center;font-size:11px;color:var(--dim);padding-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="mark">M</div>
+    <div class="brand">
+      <b>MESA DE TRADING</b>
+      <span id="sub">cargando…</span>
+    </div>
+    <a class="btn-touch" href="/grafico?simbolo=BTCUSD&tf=M15" style="min-height:32px;padding:6px 10px;font-size:11.5px">📈 Gráfico</a>
+    <span class="pill" id="estado"><i></i><span>…</span></span>
+  </div>
+  <div id="cuerpo"></div>
+  <div class="pie" id="pie">Solo lectura · esta app no abre ni cierra operaciones</div>
+</div>
+
+<script>
+(function(){
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (_) {} }
+
+  const $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const num = (v, d = 2) => (v == null || v === "") ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const sgn = v => (Number(v) > 0 ? "+" : "") + num(v, 2);
+  const hora = t => {
+    if (!t) return "—";
+    const d = new Date(t);
+    return Number.isNaN(d.getTime()) ? String(t).slice(11, 16)
+      : d.toLocaleTimeString("es-GT", { timeZone: "America/Guatemala", hour: "2-digit", minute: "2-digit", hour12: false });
+  };
+  const FLECHA = v => v > 0 ? "▲" : v < 0 ? "▼" : "=";
+
+  async function cargar(){
+    const r = await fetch("/api/miniapp", {
+      cache: "no-store",
+      headers: { "X-Tg-Init": (tg && tg.initData) || "" }
+    });
+    if (r.status === 403) throw new Error("no-autorizado");
+    if (!r.ok) throw new Error("error " + r.status);
+    return r.json();
+  }
+
+  function cabecera(d){
+    const s = d.servicio || {}, p = $("estado");
+    p.className = "pill " + (!s.vivo ? "off" : s.pausado ? "warn" : "on");
+    p.textContent = "";
+    p.append(el("i"), el("span", null, !s.vivo ? "sin latido" : s.pausado ? "pausado" : "en línea"));
+    $("sub").textContent = [s.modo ? s.modo.toUpperCase() : "—", s.demo ? "DEMO" : "REAL", s.ciclo || ""].filter(Boolean).join(" · ");
+  }
+
+  function cajaDia(d){
+    const c = d.cuenta || {}, box = el("div", "hero");
+    const pnl = Number(c.pnl_hoy || 0);
+    box.append(el("div", "lbl", "Resultado de hoy"));
+    const b = el("div", "big num " + (pnl > 0 ? "up" : pnl < 0 ? "dn" : ""));
+    b.append(document.createTextNode(sgn(pnl)), el("small", null, c.moneda || "USD"));
+    box.append(b);
+
+    const k3 = el("div", "k3 num");
+    const item = (lbl, val, cls) => {
+      const x = el("div", "k3-item");
+      x.append(el("div", "lbl", lbl), el("b", cls || null, val));
+      return x;
+    };
+    k3.append(
+      item("Cerrado", sgn(c.realizado_hoy), c.realizado_hoy > 0 ? "up" : c.realizado_hoy < 0 ? "dn" : null),
+      item("Flotante", sgn(c.flotante_hoy), c.flotante_hoy > 0 ? "up" : c.flotante_hoy < 0 ? "dn" : null),
+      item("Ops hoy", (c.ops_hoy ?? "—") + "/" + (c.max_ops_dia ?? "—"), null)
+    );
+    box.append(k3);
+
+    const foot = el("div", "hero-foot num");
+    foot.append(el("span", null, "Balance $" + num(c.balance)), el("span", null, "Equity $" + num(c.equity)));
+    box.append(foot);
+    return box;
+  }
+
+  function posiciones(d){
+    const pos = d.posiciones || [];
+    const card = el("div", "card"), h = el("div", "head");
+    h.append(el("h2", null, "Posiciones abiertas"), el("span", "badge " + (pos.length ? "cyan" : ""), String(pos.length)));
+    card.append(h);
+    if (!pos.length) {
+      card.append(el("div", "muted", "Ninguna posición abierta ahora mismo."));
+      return card;
+    }
+    pos.forEach(p => {
+      const dg = p.simbolo === "EURUSD" ? 5 : 2;
+      const isBuy = String(p.lado || "").toUpperCase() === "COMPRA";
+      const box = el("div", "pos-row");
+      const top = el("div", "pos-top");
+      const izq = el("div");
+      izq.style.cssText = "display:flex;align-items:center;gap:6px";
+      izq.append(el("span", "badge " + (isBuy ? "green" : "red"), p.lado), el("b", null, p.simbolo),
+        el("span", "muted mono", p.volumen + " L"));
+      const pnl = Number(p.pnl || 0);
+      top.append(izq, el("b", "mono " + (pnl > 0 ? "up" : pnl < 0 ? "dn" : ""), sgn(pnl) + " USD"));
+      box.append(top, el("div", "pos-sub mono", "Ent " + num(p.precio, dg) + " · SL " + num(p.sl, dg) + " · TP " + num(p.tp, dg)));
+      card.append(box);
+    });
+    return card;
+  }
+
+  function marcador(m){
+    if (!m) return null;
+    const wrap = el("div", "mk");
+    const cls = m.lado > 0 ? "green" : m.lado < 0 ? "red" : "";
+    wrap.append(el("span", "badge " + cls,
+      m.lado > 0 ? ("▲ " + m.puntos) : m.lado < 0 ? ("▼ " + m.puntos) : "— Neutral"));
+    const bar = el("div", "mk-bar"), f = el("i"), u = el("u");
+    f.style.width = Math.min(100, m.puntos || 0) + "%";
+    f.style.background = m.lado > 0 ? "var(--green)" : m.lado < 0 ? "var(--red)" : "var(--dim)";
+    u.style.left = Math.min(100, m.umbral || 35) + "%";
+    bar.append(f, u);
+    if (m.consenso_activo === false) {
+      wrap.append(bar, el("span", "badge amber", "no opera" + (m.consenso_estado ? " (" + m.consenso_estado + ")" : "")));
+    } else {
+      wrap.append(bar, el("span", "badge " + (m.faltan ? "" : "green"), m.faltan ? ("faltan " + m.faltan) : "✓ listo"));
+    }
+    return wrap;
+  }
+
+  function senal(s, dg){
+    if (!s || !s.accion) return null;
+    const compra = s.accion === "COMPRA";
+    const box = el("div", "senal " + (compra ? "compra" : "venta"));
+    const sh = el("div", "pos-top");
+    sh.append(el("b", compra ? "up" : "dn", (compra ? "▲ " : "▼ ") + s.accion),
+      el("span", "muted mono", "conf " + (s.confianza ?? "—") + " · " + hora(s.t)));
+    box.append(sh);
+    const niv = el("div", "niv mono");
+    const cell = (lbl, v, cls) => { const x = el("div"); x.append(el("s", null, lbl), el("em", cls || null, num(v, dg))); return x; };
+    niv.append(cell("Entrada", s.entrada), cell("Stop Loss", s.sl, "dn"), cell("Take Profit", s.tp, "up"));
+    box.append(niv);
+    const st = s.ejecutada ? "✅ Orden abierta" : ("No abierta · " + (s.motivo || "—"));
+    box.append(el("div", "pos-sub", st + (s.rr ? (" · R:R " + s.rr) : "")));
+    return box;
+  }
+
+  function instrumento(i, analizando){
+    const dg = i.digitos ?? 2;
+    const card = el("div", "ins" + (analizando === i.simbolo ? " act" : ""));
+    const top = el("div", "ins-top");
+    top.append(el("b", null, i.simbolo + " · " + (i.nombre || "")), el("span", "px mono", num(i.precio, dg)));
+    card.append(top);
+
+    const r1 = el("div", "row");
+    r1.append(
+      el("span", "badge " + (i.abierto ? "green" : ""), i.abierto ? "● Abierto" : "○ Cerrado"),
+      el("span", "badge cyan", (i.estrategia || "MESA") + (i.estado_estrategia ? (" · " + i.estado_estrategia) : "")),
+      el("span", "mono", "Ops " + (i.ops_hoy ?? 0))
+    );
+    if (i.spread != null && i.max_spread) {
+      const ratio = Math.min(100, (Number(i.spread) / Number(i.max_spread)) * 100);
+      const spb = el("span", "sp-bar"), fill = el("i");
+      fill.style.width = ratio + "%";
+      fill.style.background = ratio >= 90 ? "var(--red)" : ratio >= 60 ? "var(--amber)" : "var(--green)";
+      spb.append(fill);
+      r1.append(el("span", "mono", "Sp " + num(i.spread, dg)), spb);
+    }
+    card.append(r1);
+
+    const m = marcador(i.marcador);
+    if (m) card.append(m);
+
+    if (i.marcador && i.marcador.tendencias) {
+      const ks = ["H1", "H4", "D1"].filter(k => i.marcador.tendencias[k] !== undefined);
+      if (ks.length) {
+        const tr = el("div", "row");
+        ks.forEach(k => {
+          const v = i.marcador.tendencias[k];
+          tr.append(el("span", "badge " + (v > 0 ? "green" : v < 0 ? "red" : ""), k + " " + FLECHA(v)));
+        });
+        card.append(tr);
+      }
+    }
+
+    const s = senal(i.senal, dg);
+    if (s) card.append(s);
+    else card.append(el("div", "muted", "Sin señal reciente de COMPRA o VENTA."));
+
+    const btn = el("a", "btn-touch", "📈 Ver gráfico " + i.simbolo);
+    btn.href = "/grafico?simbolo=" + encodeURIComponent(i.simbolo) + "&tf=M15";
+    card.append(btn);
+    return card;
+  }
+
+  function historial(d){
+    const decs = d.decisiones || [];
+    const card = el("div", "card"), h = el("div", "head");
+    h.append(el("h2", null, "Últimas señales"), el("span", "badge", String(decs.length)));
+    card.append(h);
+    if (!decs.length) { card.append(el("div", "muted", "Sin señales registradas.")); return card; }
+    decs.forEach(x => {
+      const compra = x.accion === "COMPRA", ej = String(x.ejecutada).toLowerCase() === "true";
+      const f = el("div", "hist-row");
+      f.append(
+        el("span", "muted mono", hora(x.ts_local)),
+        el("b", compra ? "up" : "dn", (compra ? "▲ " : "▼ ") + x.simbolo),
+        el("span", "hist-w", (ej ? "✅ " : "") + (x.motivo_ejecucion || x.motivo || "—"))
+      );
+      card.append(f);
+    });
+    return card;
+  }
+
+  function pintar(d){
+    cabecera(d);
+    const c = $("cuerpo"); c.textContent = "";
+    c.style.cssText = "display:flex;flex-direction:column;gap:12px";
+    c.append(cajaDia(d), posiciones(d));
+    const h = el("div", "head");
+    h.append(el("h2", null, "Mercados"), el("span", "muted", d.servicio && d.servicio.analizando ? ("analizando " + d.servicio.analizando) : ""));
+    c.append(h);
+    (d.instrumentos || []).forEach(i => c.append(instrumento(i, d.servicio && d.servicio.analizando)));
+    c.append(historial(d));
+    const s = d.servicio || {};
+    $("pie").textContent = "Solo lectura · datos de hace " + (s.latido_seg == null ? "—" : s.latido_seg + " s") + " · UTC-6";
+  }
+
+  function error(msg, detalle){
+    $("estado").className = "pill off";
+    $("estado").textContent = ""; $("estado").append(el("i"), el("span", null, "sin datos"));
+    const c = $("cuerpo"); c.textContent = "";
+    const a = el("div", "aviso");
+    a.append(el("b", null, msg), el("div", null, detalle));
+    c.append(a);
+  }
+
+  async function tic(){
+    try {
+      pintar(await cargar());
+    } catch (e) {
+      if (String(e.message) === "no-autorizado")
+        error("Abre la Mesa desde Telegram", "Esta página solo muestra datos al abrirse desde el botón de tu chat.");
+      else
+        error("No pude leer el estado", "¿Está encendida la Mesa en la computadora? (" + e.message + ")");
+    }
+  }
+  tic();
+  setInterval(tic, 10000);
+})();
+</script>
+</body>
+</html>

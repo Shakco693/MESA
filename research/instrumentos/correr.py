@@ -19,7 +19,8 @@ from research.oro.sim import Costes, cargar, metricas, remuestrear, simular  # n
 
 AQUI = Path(__file__).resolve().parent
 CORTE_H1 = pd.Timestamp("2023-01-01")
-ARCHIVO = {"GOLD": "gold", "US100Cash": "us100cash", "EURUSD": "eurusd", "BTCUSD": "btcusd"}
+ARCHIVO = {"GOLD": "gold", "US100Cash": "us100cash", "EURUSD": "eurusd", "BTCUSD": "btcusd",
+           "ETHUSD": "ethusd"}   # ETHUSD el 10-dic: se operaba y no se podia medir
 SESION_F5 = {"US100Cash": dict(rango=(16, 16), ventana=(17, 19))}
 
 

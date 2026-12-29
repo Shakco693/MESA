@@ -8,12 +8,14 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 log = logging.getLogger("mesa.bitacora")
+_IO_LOCK = threading.Lock()
 
 ROLES = [
     ("radar", "Radar", "Precio, ATR y tendencias H1/H4/D1"),
@@ -33,16 +35,17 @@ def _iso() -> str:
 def escribir_json(path: Path, data, intentos: int = 20) -> None:
     """Escritura atómica. En Windows os.replace falla con PermissionError (WinError 5/32) si otro proceso o el
     hilo del panel tiene el destino abierto en ese instante: se reintenta unos milisegundos."""
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
-    for i in range(intentos):
-        try:
-            os.replace(tmp, path)
-            return
-        except PermissionError:
-            if i == intentos - 1:
-                raise
-            time.sleep(0.05)
+    with _IO_LOCK:
+        tmp = path.with_suffix(f"{path.suffix}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
+        for i in range(intentos):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if i == intentos - 1:
+                    raise
+                time.sleep(0.05)
 
 
 class Bitacora:
@@ -69,7 +72,7 @@ class Bitacora:
 
     def _evento(self, **kw) -> None:
         try:
-            with self.eventos.open("a", encoding="utf-8") as f:
+            with _IO_LOCK, self.eventos.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"t": _iso(), "ciclo": self.d["ciclo_id"], **kw}, ensure_ascii=False, default=str) + "\n")
         except OSError as e:
             log.warning("Bitácora: evento no registrado: %s", e)

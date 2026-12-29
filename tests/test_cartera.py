@@ -1,7 +1,8 @@
-"""Política de cartera QUANT MASTER: 2 posiciones globales, 6 ops/día, 3 pérdidas seguidas, riesgo abierto 0,50 %."""
+"""Política de cartera QUANT MASTER: 6 posiciones globales, 12 ops/día, 3 pérdidas seguidas, riesgo abierto 1,50 %."""
 import itertools
 from types import SimpleNamespace
 
+from mesa import runner
 from mesa.mt5_client import MT5 as MT5Client
 from mesa.risk import Contexto, Limites, evaluar_filtros, puede_operar
 
@@ -16,18 +17,42 @@ def ctx(**kw):
 def test_limites_cartera_bloquean():
     lim = Limites()
     assert puede_operar(ctx(), lim)[0]
-    assert "2 posiciones" in puede_operar(ctx(posiciones_globales=2), lim)[1]
-    assert "6 operaciones" in puede_operar(ctx(ops_hoy_global=6), lim)[1]
+    assert puede_operar(ctx(posiciones_globales=5), lim)[0]        # la cartera admite 6 posiciones a la vez
+    assert "6 posiciones" in puede_operar(ctx(posiciones_globales=6), lim)[1]
+    assert puede_operar(ctx(ops_hoy_global=11), lim)[0]
+    assert "12 operaciones" in puede_operar(ctx(ops_hoy_global=12), lim)[1]
     assert "pérdidas seguidas" in puede_operar(ctx(perdidas_seguidas_hoy=3), lim)[1]
-    # 0,50 % de 10 000 = 50 USD
-    assert puede_operar(ctx(riesgo_abierto_usd=25.0, riesgo_nuevo_usd=25.0), lim)[0]
-    assert "riesgo abierto" in puede_operar(ctx(riesgo_abierto_usd=25.0, riesgo_nuevo_usd=25.01), lim)[1]
+    # 1,50 % de 10 000 = 150 USD
+    assert puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.0), lim)[0]
+    assert "riesgo abierto" in puede_operar(ctx(riesgo_abierto_usd=125.0, riesgo_nuevo_usd=25.01), lim)[1]
     assert not puede_operar(ctx(riesgo_abierto_usd=float("inf")), lim)[0]
 
 
+def test_cartera_sin_topes_en_demo():
+    """MODO=demo con los topes a 0: la cartera no frena nada (se están ajustando las estrategias)."""
+    lim = Limites(max_posiciones=0, max_ops_dia=0, stop_diario_pct=0.0, max_posiciones_global=0,
+                  max_ops_dia_global=0, max_perdidas_seguidas=0, max_riesgo_abierto_pct=0.0)
+    assert puede_operar(ctx(posiciones_globales=30, ops_hoy_global=99, perdidas_seguidas_hoy=7,
+                            riesgo_abierto_usd=5_000.0, riesgo_nuevo_usd=100.0), lim)[0]
+    # ni siquiera una posición sin SL (riesgo infinito) bloquea si el tope de riesgo abierto está desactivado
+    assert puede_operar(ctx(riesgo_abierto_usd=float("inf")), lim)[0]
+
+
+def test_pa_no_reintroduce_topes_cuando_no_los_hay():
+    """El override de PA (2 posiciones / 6 ops) no puede volver a poner un tope donde no lo hay."""
+    sin = runner.limites(SimpleNamespace(min_confianza=70, max_spread_usd=80.0, max_posiciones=0, max_ops_dia=0,
+                                         stop_diario_pct=0.0, max_posiciones_global=0, max_ops_dia_global=0,
+                                         max_perdidas_seguidas=0, max_riesgo_abierto_pct=0.0))
+    assert runner.limites_pa(sin, "demo") == sin
+    con = runner.limites(SimpleNamespace(min_confianza=70, max_spread_usd=80.0, max_posiciones=1, max_ops_dia=3,
+                                         stop_diario_pct=0.75))
+    pa = runner.limites_pa(con, "real")
+    assert (pa.max_posiciones, pa.max_ops_dia) == (2, 6)
+
+
 def test_filtros_cartera_coinciden_con_motor():
-    var = dict(posiciones_globales=[1, 2], ops_hoy_global=[5, 6], perdidas_seguidas_hoy=[2, 3],
-               riesgo_abierto_usd=[0.0, 30.0], riesgo_nuevo_usd=[20.0, 25.0])
+    var = dict(posiciones_globales=[5, 6], ops_hoy_global=[11, 12], perdidas_seguidas_hoy=[2, 3],
+               riesgo_abierto_usd=[0.0, 130.0], riesgo_nuevo_usd=[20.0, 25.0])
     for combo in itertools.product(*var.values()):
         c = ctx(**dict(zip(var, combo)))
         assert all(f["ok"] for f in evaluar_filtros(c)) == puede_operar(c)[0]

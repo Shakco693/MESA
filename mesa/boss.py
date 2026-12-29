@@ -37,18 +37,42 @@ SISTEMA = (
 
 
 def decidir(prop: Propuesta, noticias: InformeNoticias, sent: InformeSentimiento, spread_usd: float,
-            settings=None, max_spread: float | None = None, simbolo: str = "BTCUSD") -> Decision:
+            settings=None, max_spread: float | None = None, simbolo: str = "BTCUSD",
+            sentimiento_ya_votado: bool = False,
+            veto_noticia: bool = True, veto_tendencia: bool = True) -> Decision:
+    """`sentimiento_ya_votado`: la propuesta viene del CONSENSO, donde el agente Sentimiento YA emitió
+    su voto con el mismo F&G y el mismo funding. Aplicarle encima `ajuste_confianza` contaría el dato
+    dos veces y, peor, de forma asimétrica: en el consenso puede sumar o restar, aquí solo resta.
+
+    Pasó el 9-dic con ETHUSD. El consenso daba VENTA con 35 a favor y 10 en contra —esos 10 eran
+    justamente el voto contrario del Sentimiento por F&G 5 (miedo extremo)— y el Jefe volvía a restar
+    10 por lo mismo, dejando la confianza en 25. El portero exige el umbral del instrumento, 35, así
+    que la señal nunca podía ejecutarse: con el descuento aplicado, una propuesta que empata con su
+    umbral está condenada de antemano."""
     # El Escéptico vuelve a mirar con la información de noticias (veto duro por alto impacto).
-    if prop.accion != "ESPERAR" and noticias.alto_impacto:
+    #
+    # `veto_noticia` y `veto_tendencia` dicen si a ESTA familia le aplican. Están aquí porque esta es
+    # la SEGUNDA vez que corre el Escéptico en un ciclo, y el 17-dic-2026 se retiraron los dos vetos
+    # de DON tocando solo la primera (`runner._ciclo`): la señal de US100Cash de las 12:00 llegó
+    # viva hasta aquí y esta llamada la mató otra vez, con los dos vetos que ya no debían aplicarle.
+    # El fallo solo asomó cuando coincidió con una noticia de alto impacto, porque sin ella esta
+    # rama ni se ejecuta — dos señales anteriores pasaron por aquí sin delatarla.
+    #
+    # Por defecto True: cualquier otro llamador se comporta como siempre.
+    if prop.accion != "ESPERAR" and noticias.alto_impacto and veto_noticia:
         tope = max_spread if max_spread is not None else (settings.max_spread_usd if settings else 80.0)
         prop = esceptico(prop, spread_usd, tope,
-                         settings.min_rr if settings else 1.5, noticia_alto_impacto=True)
+                         settings.min_rr if settings else 1.5, noticia_alto_impacto=True,
+                         veto_tendencia=veto_tendencia)
     if prop.accion == "ESPERAR":
         return Decision("ESPERAR", prop.entrada, prop.sl, prop.tp, 0, prop.confianza, prop.rr,
                         "; ".join(prop.motivos)[:300], list(prop.vetos))
 
     lado = 1 if prop.accion == "COMPRA" else -1
-    pen, mot_s = ajuste_confianza(lado, sent.fng, sent.funding)
+    if sentimiento_ya_votado:
+        pen, mot_s = 0, ["sentimiento ya contado en el voto del consenso: no se descuenta dos veces"]
+    else:
+        pen, mot_s = ajuste_confianza(lado, sent.fng, sent.funding)
     conf_det = max(0, prop.confianza + pen)
     motivos = list(prop.motivos) + mot_s
     conf, estado_llm, accion = conf_det, "off", prop.accion

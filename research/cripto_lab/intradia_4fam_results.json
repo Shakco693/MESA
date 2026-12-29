@@ -1,0 +1,4466 @@
+{
+  "generated_at": "2026-12-26 22:46:47",
+  "elapsed_s": 100.0,
+  "total_configs": 992,
+  "passing_configs": 0,
+  "mom_h1_baseline": {
+    "assets": {
+      "BTCUSD": {
+        "IS": {
+          "n": 251,
+          "tpm": 12.45,
+          "wr": 37.45,
+          "pf": 1.223,
+          "total_r": 34.82,
+          "avg_r": 0.1387,
+          "max_dd": 14.58,
+          "r_dd": 2.39,
+          "golazos_3r": 23
+        },
+        "OOS": {
+          "n": 171,
+          "tpm": 12.6,
+          "wr": 43.86,
+          "pf": 1.135,
+          "total_r": 12.93,
+          "avg_r": 0.0756,
+          "max_dd": 25.5,
+          "r_dd": 0.51,
+          "golazos_3r": 9
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 258,
+          "tpm": 12.8,
+          "wr": 36.43,
+          "pf": 1.223,
+          "total_r": 36.65,
+          "avg_r": 0.142,
+          "max_dd": 18.4,
+          "r_dd": 1.99,
+          "golazos_3r": 27
+        },
+        "OOS": {
+          "n": 160,
+          "tpm": 11.79,
+          "wr": 39.38,
+          "pf": 1.181,
+          "total_r": 17.6,
+          "avg_r": 0.11,
+          "max_dd": 14.53,
+          "r_dd": 1.21,
+          "golazos_3r": 14
+        }
+      }
+    },
+    "combined_oos": {
+      "n": 331,
+      "tpm": 24.38,
+      "wr": 41.69,
+      "pf": 1.158,
+      "total_r": 30.53,
+      "avg_r": 0.0922,
+      "max_dd": 33.13,
+      "r_dd": 0.92,
+      "golazos_3r": 23
+    }
+  },
+  "family_counts": {
+    "A": {
+      "total": 84,
+      "passed": 0
+    },
+    "B": {
+      "total": 680,
+      "passed": 0
+    },
+    "C": {
+      "total": 108,
+      "passed": 0
+    },
+    "D": {
+      "total": 120,
+      "passed": 0
+    }
+  },
+  "top_25_overall": [
+    {
+      "id": "C_H1|LB20|EMA100|LONG|RUN_15_50",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.5,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.0,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 62,
+          "tpm": 3.08,
+          "wr": 35.48,
+          "pf": 1.111,
+          "total_r": 4.43,
+          "avg_r": 0.0714,
+          "max_dd": 18.3,
+          "r_dd": 0.24,
+          "golazos_3r": 6
+        },
+        "OOS": {
+          "n": 25,
+          "tpm": 1.84,
+          "wr": 52.0,
+          "pf": 1.732,
+          "total_r": 8.52,
+          "avg_r": 0.3408,
+          "max_dd": 3.66,
+          "r_dd": 2.33,
+          "golazos_3r": 2
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 48,
+          "tpm": 2.38,
+          "wr": 33.33,
+          "pf": 0.468,
+          "total_r": -16.41,
+          "avg_r": -0.342,
+          "max_dd": 26.61,
+          "r_dd": -0.62,
+          "golazos_3r": 1
+        },
+        "OOS": {
+          "n": 16,
+          "tpm": 1.18,
+          "wr": 56.25,
+          "pf": 2.349,
+          "total_r": 9.44,
+          "avg_r": 0.5901,
+          "max_dd": 4.9,
+          "r_dd": 1.93,
+          "golazos_3r": 2
+        }
+      },
+      "comb_tpm": 3.02,
+      "min_is_pf": 0.468,
+      "min_oos_pf": 1.732,
+      "comb_oos_r": 17.96,
+      "pass_gate": false,
+      "score": 196.975
+    },
+    {
+      "id": "C_H1|LB30|EMA100|LONG|RUN_15_50",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 30,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.5,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.0,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 27,
+          "tpm": 1.34,
+          "wr": 40.74,
+          "pf": 0.937,
+          "total_r": -1.01,
+          "avg_r": -0.0373,
+          "max_dd": 7.54,
+          "r_dd": -0.13,
+          "golazos_3r": 3
+        },
+        "OOS": {
+          "n": 15,
+          "tpm": 1.11,
+          "wr": 53.33,
+          "pf": 2.449,
+          "total_r": 10.14,
+          "avg_r": 0.676,
+          "max_dd": 3.59,
+          "r_dd": 2.83,
+          "golazos_3r": 2
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 19,
+          "tpm": 0.94,
+          "wr": 21.05,
+          "pf": 0.743,
+          "total_r": -3.57,
+          "avg_r": -0.1877,
+          "max_dd": 13.57,
+          "r_dd": -0.26,
+          "golazos_3r": 1
+        },
+        "OOS": {
+          "n": 9,
+          "tpm": 0.66,
+          "wr": 55.56,
+          "pf": 1.426,
+          "total_r": 1.71,
+          "avg_r": 0.1895,
+          "max_dd": 1.9,
+          "r_dd": 0.9,
+          "golazos_3r": 1
+        }
+      },
+      "comb_tpm": 1.77,
+      "min_is_pf": 0.743,
+      "min_oos_pf": 1.426,
+      "comb_oos_r": 11.85,
+      "pass_gate": false,
+      "score": 171.257
+    },
+    {
+      "id": "C_H1|LB20|EMA100|BOTH|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 113,
+          "tpm": 5.61,
+          "wr": 34.51,
+          "pf": 0.776,
+          "total_r": -16.47,
+          "avg_r": -0.1457,
+          "max_dd": 33.33,
+          "r_dd": -0.49,
+          "golazos_3r": 8
+        },
+        "OOS": {
+          "n": 67,
+          "tpm": 4.94,
+          "wr": 41.79,
+          "pf": 1.267,
+          "total_r": 10.29,
+          "avg_r": 0.1537,
+          "max_dd": 8.58,
+          "r_dd": 1.2,
+          "golazos_3r": 7
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 99,
+          "tpm": 4.91,
+          "wr": 31.31,
+          "pf": 0.517,
+          "total_r": -32.44,
+          "avg_r": -0.3276,
+          "max_dd": 47.17,
+          "r_dd": -0.69,
+          "golazos_3r": 2
+        },
+        "OOS": {
+          "n": 52,
+          "tpm": 3.83,
+          "wr": 38.46,
+          "pf": 1.255,
+          "total_r": 8.08,
+          "avg_r": 0.1554,
+          "max_dd": 17.36,
+          "r_dd": 0.47,
+          "golazos_3r": 5
+        }
+      },
+      "comb_tpm": 8.77,
+      "min_is_pf": 0.517,
+      "min_oos_pf": 1.255,
+      "comb_oos_r": 18.37,
+      "pass_gate": false,
+      "score": 152.387
+    },
+    {
+      "id": "B_SQZ|N10|NR6|EMA50|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "NR6",
+        "trend": "EMA50",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 167,
+          "tpm": 8.29,
+          "wr": 35.93,
+          "pf": 0.821,
+          "total_r": -19.05,
+          "avg_r": -0.114,
+          "max_dd": 38.1,
+          "r_dd": -0.5,
+          "golazos_3r": 15
+        },
+        "OOS": {
+          "n": 98,
+          "tpm": 7.22,
+          "wr": 43.88,
+          "pf": 1.246,
+          "total_r": 13.55,
+          "avg_r": 0.1382,
+          "max_dd": 12.11,
+          "r_dd": 1.12,
+          "golazos_3r": 7
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 161,
+          "tpm": 7.99,
+          "wr": 36.65,
+          "pf": 0.994,
+          "total_r": -0.58,
+          "avg_r": -0.0036,
+          "max_dd": 24.55,
+          "r_dd": -0.02,
+          "golazos_3r": 11
+        },
+        "OOS": {
+          "n": 91,
+          "tpm": 6.7,
+          "wr": 43.96,
+          "pf": 1.27,
+          "total_r": 13.75,
+          "avg_r": 0.1511,
+          "max_dd": 23.6,
+          "r_dd": 0.58,
+          "golazos_3r": 6
+        }
+      },
+      "comb_tpm": 13.92,
+      "min_is_pf": 0.821,
+      "min_oos_pf": 1.246,
+      "comb_oos_r": 27.3,
+      "pass_gate": false,
+      "score": 166.36
+    },
+    {
+      "id": "B_SQZ|N6|ATR_Q35|EMA50|LONG|FIX_20_30R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 6,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA50",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 3.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 96
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 157,
+          "tpm": 7.79,
+          "wr": 25.48,
+          "pf": 0.977,
+          "total_r": -2.69,
+          "avg_r": -0.0171,
+          "max_dd": 17.43,
+          "r_dd": -0.15,
+          "golazos_3r": 35
+        },
+        "OOS": {
+          "n": 91,
+          "tpm": 6.7,
+          "wr": 34.07,
+          "pf": 1.446,
+          "total_r": 26.74,
+          "avg_r": 0.2939,
+          "max_dd": 5.0,
+          "r_dd": 5.35,
+          "golazos_3r": 28
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 169,
+          "tpm": 8.38,
+          "wr": 23.67,
+          "pf": 0.796,
+          "total_r": -26.09,
+          "avg_r": -0.1544,
+          "max_dd": 42.65,
+          "r_dd": -0.61,
+          "golazos_3r": 32
+        },
+        "OOS": {
+          "n": 82,
+          "tpm": 6.04,
+          "wr": 30.49,
+          "pf": 1.235,
+          "total_r": 13.37,
+          "avg_r": 0.1631,
+          "max_dd": 17.63,
+          "r_dd": 0.76,
+          "golazos_3r": 21
+        }
+      },
+      "comb_tpm": 12.74,
+      "min_is_pf": 0.796,
+      "min_oos_pf": 1.235,
+      "comb_oos_r": 40.11,
+      "pass_gate": false,
+      "score": 170.62
+    },
+    {
+      "id": "C_H1|LB20|NONE|BOTH|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "NONE",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 281,
+          "tpm": 13.94,
+          "wr": 35.59,
+          "pf": 0.839,
+          "total_r": -28.83,
+          "avg_r": -0.1026,
+          "max_dd": 54.01,
+          "r_dd": -0.53,
+          "golazos_3r": 16
+        },
+        "OOS": {
+          "n": 170,
+          "tpm": 12.52,
+          "wr": 40.0,
+          "pf": 1.238,
+          "total_r": 23.93,
+          "avg_r": 0.1407,
+          "max_dd": 13.01,
+          "r_dd": 1.84,
+          "golazos_3r": 17
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 274,
+          "tpm": 13.59,
+          "wr": 34.67,
+          "pf": 0.883,
+          "total_r": -20.57,
+          "avg_r": -0.0751,
+          "max_dd": 63.92,
+          "r_dd": -0.32,
+          "golazos_3r": 17
+        },
+        "OOS": {
+          "n": 149,
+          "tpm": 10.98,
+          "wr": 36.24,
+          "pf": 1.225,
+          "total_r": 21.37,
+          "avg_r": 0.1434,
+          "max_dd": 22.11,
+          "r_dd": 0.97,
+          "golazos_3r": 18
+        }
+      },
+      "comb_tpm": 23.5,
+      "min_is_pf": 0.839,
+      "min_oos_pf": 1.225,
+      "comb_oos_r": 45.3,
+      "pass_gate": false,
+      "score": 176.195
+    },
+    {
+      "id": "B_SQZ|N8|ATR_Q35|EMA50|LONG|FIX_20_30R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 8,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA50",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 3.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 96
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 148,
+          "tpm": 7.34,
+          "wr": 25.68,
+          "pf": 0.985,
+          "total_r": -1.69,
+          "avg_r": -0.0114,
+          "max_dd": 19.0,
+          "r_dd": -0.09,
+          "golazos_3r": 33
+        },
+        "OOS": {
+          "n": 88,
+          "tpm": 6.48,
+          "wr": 31.82,
+          "pf": 1.296,
+          "total_r": 17.74,
+          "avg_r": 0.2016,
+          "max_dd": 6.0,
+          "r_dd": 2.96,
+          "golazos_3r": 25
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 160,
+          "tpm": 7.94,
+          "wr": 23.75,
+          "pf": 0.812,
+          "total_r": -22.73,
+          "avg_r": -0.1421,
+          "max_dd": 43.29,
+          "r_dd": -0.53,
+          "golazos_3r": 31
+        },
+        "OOS": {
+          "n": 79,
+          "tpm": 5.82,
+          "wr": 30.38,
+          "pf": 1.225,
+          "total_r": 12.37,
+          "avg_r": 0.1566,
+          "max_dd": 14.63,
+          "r_dd": 0.85,
+          "golazos_3r": 21
+        }
+      },
+      "comb_tpm": 12.3,
+      "min_is_pf": 0.812,
+      "min_oos_pf": 1.225,
+      "comb_oos_r": 30.11,
+      "pass_gate": false,
+      "score": 164.99
+    },
+    {
+      "id": "C_H1|LB20|EMA100|LONG|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 56,
+          "tpm": 2.78,
+          "wr": 32.14,
+          "pf": 0.983,
+          "total_r": -0.66,
+          "avg_r": -0.0118,
+          "max_dd": 17.5,
+          "r_dd": -0.04,
+          "golazos_3r": 6
+        },
+        "OOS": {
+          "n": 25,
+          "tpm": 1.84,
+          "wr": 44.0,
+          "pf": 1.224,
+          "total_r": 3.1,
+          "avg_r": 0.124,
+          "max_dd": 5.89,
+          "r_dd": 0.53,
+          "golazos_3r": 2
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 49,
+          "tpm": 2.43,
+          "wr": 30.61,
+          "pf": 0.287,
+          "total_r": -23.62,
+          "avg_r": -0.4821,
+          "max_dd": 30.08,
+          "r_dd": -0.79,
+          "golazos_3r": 1
+        },
+        "OOS": {
+          "n": 16,
+          "tpm": 1.18,
+          "wr": 62.5,
+          "pf": 2.554,
+          "total_r": 9.32,
+          "avg_r": 0.5827,
+          "max_dd": 3.61,
+          "r_dd": 2.58,
+          "golazos_3r": 2
+        }
+      },
+      "comb_tpm": 3.02,
+      "min_is_pf": 0.287,
+      "min_oos_pf": 1.224,
+      "comb_oos_r": 12.42,
+      "pass_gate": false,
+      "score": 137.975
+    },
+    {
+      "id": "C_H1|LB30|EMA100|BOTH|RUN_15_50",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 30,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 1.5,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.0,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 50,
+          "tpm": 2.48,
+          "wr": 42.0,
+          "pf": 0.971,
+          "total_r": -0.83,
+          "avg_r": -0.0166,
+          "max_dd": 12.1,
+          "r_dd": -0.07,
+          "golazos_3r": 5
+        },
+        "OOS": {
+          "n": 38,
+          "tpm": 2.8,
+          "wr": 39.47,
+          "pf": 1.213,
+          "total_r": 4.8,
+          "avg_r": 0.1262,
+          "max_dd": 7.32,
+          "r_dd": 0.66,
+          "golazos_3r": 4
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 38,
+          "tpm": 1.89,
+          "wr": 31.58,
+          "pf": 0.699,
+          "total_r": -7.49,
+          "avg_r": -0.197,
+          "max_dd": 17.49,
+          "r_dd": -0.43,
+          "golazos_3r": 1
+        },
+        "OOS": {
+          "n": 29,
+          "tpm": 2.14,
+          "wr": 31.03,
+          "pf": 1.286,
+          "total_r": 5.61,
+          "avg_r": 0.1934,
+          "max_dd": 8.71,
+          "r_dd": 0.64,
+          "golazos_3r": 3
+        }
+      },
+      "comb_tpm": 4.94,
+      "min_is_pf": 0.699,
+      "min_oos_pf": 1.213,
+      "comb_oos_r": 10.41,
+      "pass_gate": false,
+      "score": 148.71
+    },
+    {
+      "id": "B_SQZ|N8|NR6|EMA50|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 8,
+        "comp_mode": "NR6",
+        "trend": "EMA50",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 182,
+          "tpm": 9.03,
+          "wr": 36.26,
+          "pf": 0.859,
+          "total_r": -16.28,
+          "avg_r": -0.0895,
+          "max_dd": 35.61,
+          "r_dd": -0.46,
+          "golazos_3r": 16
+        },
+        "OOS": {
+          "n": 108,
+          "tpm": 7.96,
+          "wr": 42.59,
+          "pf": 1.21,
+          "total_r": 13.05,
+          "avg_r": 0.1208,
+          "max_dd": 16.93,
+          "r_dd": 0.77,
+          "golazos_3r": 7
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 172,
+          "tpm": 8.53,
+          "wr": 36.05,
+          "pf": 0.94,
+          "total_r": -6.6,
+          "avg_r": -0.0383,
+          "max_dd": 31.5,
+          "r_dd": -0.21,
+          "golazos_3r": 11
+        },
+        "OOS": {
+          "n": 93,
+          "tpm": 6.85,
+          "wr": 44.09,
+          "pf": 1.218,
+          "total_r": 11.3,
+          "avg_r": 0.1215,
+          "max_dd": 24.7,
+          "r_dd": 0.46,
+          "golazos_3r": 5
+        }
+      },
+      "comb_tpm": 14.81,
+      "min_is_pf": 0.859,
+      "min_oos_pf": 1.21,
+      "comb_oos_r": 24.35,
+      "pass_gate": false,
+      "score": 162.648
+    },
+    {
+      "id": "B_SQZ|N6|ATR_Q35|EMA100|LONG|FIX_18_25R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 6,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA100",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.8,
+        "tp_r": 2.5,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 72
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 162,
+          "tpm": 8.04,
+          "wr": 28.4,
+          "pf": 0.903,
+          "total_r": -11.2,
+          "avg_r": -0.0691,
+          "max_dd": 25.29,
+          "r_dd": -0.44,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 85,
+          "tpm": 6.26,
+          "wr": 32.94,
+          "pf": 1.207,
+          "total_r": 11.72,
+          "avg_r": 0.1378,
+          "max_dd": 12.5,
+          "r_dd": 0.94,
+          "golazos_3r": 0
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 166,
+          "tpm": 8.24,
+          "wr": 22.89,
+          "pf": 0.73,
+          "total_r": -34.39,
+          "avg_r": -0.2072,
+          "max_dd": 40.39,
+          "r_dd": -0.85,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 76,
+          "tpm": 5.6,
+          "wr": 34.21,
+          "pf": 1.274,
+          "total_r": 13.68,
+          "avg_r": 0.18,
+          "max_dd": 13.5,
+          "r_dd": 1.01,
+          "golazos_3r": 0
+        }
+      },
+      "comb_tpm": 11.86,
+      "min_is_pf": 0.73,
+      "min_oos_pf": 1.207,
+      "comb_oos_r": 25.4,
+      "pass_gate": false,
+      "score": 158.265
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|NONE|BOTH|FIX_20_30R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "BB_COMP",
+        "trend": "NONE",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 3.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 96
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 308,
+          "tpm": 15.28,
+          "wr": 27.92,
+          "pf": 1.058,
+          "total_r": 12.8,
+          "avg_r": 0.0415,
+          "max_dd": 20.32,
+          "r_dd": 0.63,
+          "golazos_3r": 72
+        },
+        "OOS": {
+          "n": 200,
+          "tpm": 14.73,
+          "wr": 32.5,
+          "pf": 1.251,
+          "total_r": 33.57,
+          "avg_r": 0.1678,
+          "max_dd": 13.0,
+          "r_dd": 2.58,
+          "golazos_3r": 52
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 313,
+          "tpm": 15.53,
+          "wr": 26.84,
+          "pf": 0.951,
+          "total_r": -11.09,
+          "avg_r": -0.0354,
+          "max_dd": 57.91,
+          "r_dd": -0.19,
+          "golazos_3r": 68
+        },
+        "OOS": {
+          "n": 194,
+          "tpm": 14.29,
+          "wr": 31.44,
+          "pf": 1.193,
+          "total_r": 25.49,
+          "avg_r": 0.1314,
+          "max_dd": 24.84,
+          "r_dd": 1.03,
+          "golazos_3r": 48
+        }
+      },
+      "comb_tpm": 29.02,
+      "min_is_pf": 0.951,
+      "min_oos_pf": 1.193,
+      "comb_oos_r": 59.06,
+      "pass_gate": false,
+      "score": 184.615
+    },
+    {
+      "id": "B_SQZ|N10|ATR_Q35|EMA50|LONG|FIX_20_30R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA50",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 3.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 96
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 142,
+          "tpm": 7.04,
+          "wr": 25.35,
+          "pf": 0.965,
+          "total_r": -3.69,
+          "avg_r": -0.026,
+          "max_dd": 19.0,
+          "r_dd": -0.19,
+          "golazos_3r": 31
+        },
+        "OOS": {
+          "n": 77,
+          "tpm": 5.67,
+          "wr": 35.06,
+          "pf": 1.495,
+          "total_r": 24.74,
+          "avg_r": 0.3213,
+          "max_dd": 7.0,
+          "r_dd": 3.53,
+          "golazos_3r": 24
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 151,
+          "tpm": 7.49,
+          "wr": 23.84,
+          "pf": 0.799,
+          "total_r": -22.88,
+          "avg_r": -0.1515,
+          "max_dd": 45.22,
+          "r_dd": -0.51,
+          "golazos_3r": 29
+        },
+        "OOS": {
+          "n": 77,
+          "tpm": 5.67,
+          "wr": 29.87,
+          "pf": 1.192,
+          "total_r": 10.37,
+          "avg_r": 0.1347,
+          "max_dd": 13.63,
+          "r_dd": 0.76,
+          "golazos_3r": 20
+        }
+      },
+      "comb_tpm": 11.34,
+      "min_is_pf": 0.799,
+      "min_oos_pf": 1.192,
+      "comb_oos_r": 35.11,
+      "pass_gate": false,
+      "score": 163.56
+    },
+    {
+      "id": "C_H1|LB20|EMA100|LONG|FIX_15_2R",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.5,
+        "tp_r": 2.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 72
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 67,
+          "tpm": 3.32,
+          "wr": 29.85,
+          "pf": 0.848,
+          "total_r": -7.0,
+          "avg_r": -0.1044,
+          "max_dd": 10.0,
+          "r_dd": -0.7,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 26,
+          "tpm": 1.92,
+          "wr": 38.46,
+          "pf": 1.185,
+          "total_r": 2.96,
+          "avg_r": 0.114,
+          "max_dd": 4.0,
+          "r_dd": 0.74,
+          "golazos_3r": 0
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 47,
+          "tpm": 2.33,
+          "wr": 27.66,
+          "pf": 0.654,
+          "total_r": -11.48,
+          "avg_r": -0.2442,
+          "max_dd": 14.2,
+          "r_dd": -0.81,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 19,
+          "tpm": 1.4,
+          "wr": 52.63,
+          "pf": 2.139,
+          "total_r": 10.25,
+          "avg_r": 0.5395,
+          "max_dd": 5.0,
+          "r_dd": 2.05,
+          "golazos_3r": 0
+        }
+      },
+      "comb_tpm": 3.32,
+      "min_is_pf": 0.654,
+      "min_oos_pf": 1.185,
+      "comb_oos_r": 13.21,
+      "pass_gate": false,
+      "score": 145.555
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA50|BOTH|FIX_20_30R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "BB_COMP",
+        "trend": "EMA50",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 3.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 96
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 286,
+          "tpm": 14.19,
+          "wr": 28.32,
+          "pf": 1.096,
+          "total_r": 19.43,
+          "avg_r": 0.0679,
+          "max_dd": 22.5,
+          "r_dd": 0.86,
+          "golazos_3r": 69
+        },
+        "OOS": {
+          "n": 191,
+          "tpm": 14.07,
+          "wr": 32.98,
+          "pf": 1.256,
+          "total_r": 32.33,
+          "avg_r": 0.1693,
+          "max_dd": 7.37,
+          "r_dd": 4.39,
+          "golazos_3r": 49
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 293,
+          "tpm": 14.54,
+          "wr": 26.96,
+          "pf": 0.955,
+          "total_r": -9.62,
+          "avg_r": -0.0328,
+          "max_dd": 47.91,
+          "r_dd": -0.2,
+          "golazos_3r": 64
+        },
+        "OOS": {
+          "n": 191,
+          "tpm": 14.07,
+          "wr": 30.89,
+          "pf": 1.181,
+          "total_r": 23.68,
+          "avg_r": 0.124,
+          "max_dd": 20.87,
+          "r_dd": 1.13,
+          "golazos_3r": 48
+        }
+      },
+      "comb_tpm": 28.14,
+      "min_is_pf": 0.955,
+      "min_oos_pf": 1.181,
+      "comb_oos_r": 56.01,
+      "pass_gate": false,
+      "score": 181.79
+    },
+    {
+      "id": "C_H1|LB30|EMA100|LONG|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 30,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 27,
+          "tpm": 1.34,
+          "wr": 37.04,
+          "pf": 0.758,
+          "total_r": -4.11,
+          "avg_r": -0.1523,
+          "max_dd": 6.7,
+          "r_dd": -0.61,
+          "golazos_3r": 2
+        },
+        "OOS": {
+          "n": 15,
+          "tpm": 1.11,
+          "wr": 53.33,
+          "pf": 2.518,
+          "total_r": 10.63,
+          "avg_r": 0.7086,
+          "max_dd": 2.8,
+          "r_dd": 3.8,
+          "golazos_3r": 2
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 19,
+          "tpm": 0.94,
+          "wr": 26.32,
+          "pf": 0.583,
+          "total_r": -5.48,
+          "avg_r": -0.2884,
+          "max_dd": 11.74,
+          "r_dd": -0.47,
+          "golazos_3r": 1
+        },
+        "OOS": {
+          "n": 10,
+          "tpm": 0.74,
+          "wr": 60.0,
+          "pf": 1.172,
+          "total_r": 0.69,
+          "avg_r": 0.0686,
+          "max_dd": 1.9,
+          "r_dd": 0.36,
+          "golazos_3r": 1
+        }
+      },
+      "comb_tpm": 1.85,
+      "min_is_pf": 0.583,
+      "min_oos_pf": 1.172,
+      "comb_oos_r": 11.32,
+      "pass_gate": false,
+      "score": 140.812
+    },
+    {
+      "id": "B_SQZ|N6|BB_COMP|EMA100|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 6,
+        "comp_mode": "BB_COMP",
+        "trend": "EMA100",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 215,
+          "tpm": 10.67,
+          "wr": 42.79,
+          "pf": 1.342,
+          "total_r": 41.81,
+          "avg_r": 0.1945,
+          "max_dd": 13.91,
+          "r_dd": 3.01,
+          "golazos_3r": 18
+        },
+        "OOS": {
+          "n": 154,
+          "tpm": 11.35,
+          "wr": 42.21,
+          "pf": 1.15,
+          "total_r": 13.32,
+          "avg_r": 0.0865,
+          "max_dd": 13.15,
+          "r_dd": 1.01,
+          "golazos_3r": 10
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 243,
+          "tpm": 12.06,
+          "wr": 31.69,
+          "pf": 1.081,
+          "total_r": 13.29,
+          "avg_r": 0.0547,
+          "max_dd": 27.59,
+          "r_dd": 0.48,
+          "golazos_3r": 19
+        },
+        "OOS": {
+          "n": 158,
+          "tpm": 11.64,
+          "wr": 39.24,
+          "pf": 1.174,
+          "total_r": 16.72,
+          "avg_r": 0.1058,
+          "max_dd": 12.4,
+          "r_dd": 1.35,
+          "golazos_3r": 13
+        }
+      },
+      "comb_tpm": 22.99,
+      "min_is_pf": 1.081,
+      "min_oos_pf": 1.15,
+      "comb_oos_r": 30.04,
+      "pass_gate": false,
+      "score": 168.197
+    },
+    {
+      "id": "B_SQZ|N6|ATR_Q35|EMA100|LONG|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 6,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA100",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 2.2,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 129,
+          "tpm": 6.4,
+          "wr": 39.53,
+          "pf": 1.475,
+          "total_r": 37.04,
+          "avg_r": 0.2871,
+          "max_dd": 13.92,
+          "r_dd": 2.66,
+          "golazos_3r": 13
+        },
+        "OOS": {
+          "n": 73,
+          "tpm": 5.38,
+          "wr": 46.58,
+          "pf": 1.148,
+          "total_r": 5.78,
+          "avg_r": 0.0791,
+          "max_dd": 6.8,
+          "r_dd": 0.85,
+          "golazos_3r": 3
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 133,
+          "tpm": 6.6,
+          "wr": 34.59,
+          "pf": 0.753,
+          "total_r": -21.51,
+          "avg_r": -0.1618,
+          "max_dd": 31.55,
+          "r_dd": -0.68,
+          "golazos_3r": 8
+        },
+        "OOS": {
+          "n": 65,
+          "tpm": 4.79,
+          "wr": 47.69,
+          "pf": 1.192,
+          "total_r": 6.53,
+          "avg_r": 0.1004,
+          "max_dd": 9.02,
+          "r_dd": 0.72,
+          "golazos_3r": 6
+        }
+      },
+      "comb_tpm": 10.17,
+      "min_is_pf": 0.753,
+      "min_oos_pf": 1.148,
+      "comb_oos_r": 12.31,
+      "pass_gate": false,
+      "score": 146.087
+    },
+    {
+      "id": "B_SQZ|N12|ATR_Q35|EMA50|LONG|FIX_18_25R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 12,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA50",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.8,
+        "tp_r": 2.5,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 72
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 144,
+          "tpm": 7.14,
+          "wr": 27.08,
+          "pf": 0.828,
+          "total_r": -18.06,
+          "avg_r": -0.1254,
+          "max_dd": 28.38,
+          "r_dd": -0.64,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 86,
+          "tpm": 6.34,
+          "wr": 32.56,
+          "pf": 1.144,
+          "total_r": 8.28,
+          "avg_r": 0.0962,
+          "max_dd": 11.0,
+          "r_dd": 0.75,
+          "golazos_3r": 0
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 152,
+          "tpm": 7.54,
+          "wr": 23.68,
+          "pf": 0.759,
+          "total_r": -27.52,
+          "avg_r": -0.181,
+          "max_dd": 39.63,
+          "r_dd": -0.69,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 76,
+          "tpm": 5.6,
+          "wr": 31.58,
+          "pf": 1.154,
+          "total_r": 8.0,
+          "avg_r": 0.1053,
+          "max_dd": 8.5,
+          "r_dd": 0.94,
+          "golazos_3r": 0
+        }
+      },
+      "comb_tpm": 11.94,
+      "min_is_pf": 0.759,
+      "min_oos_pf": 1.144,
+      "comb_oos_r": 16.28,
+      "pass_gate": false,
+      "score": 148.295
+    },
+    {
+      "id": "B_SQZ|N10|NR6|NONE|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "NR6",
+        "trend": "NONE",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 180,
+          "tpm": 8.93,
+          "wr": 36.67,
+          "pf": 0.863,
+          "total_r": -15.52,
+          "avg_r": -0.0862,
+          "max_dd": 40.45,
+          "r_dd": -0.38,
+          "golazos_3r": 17
+        },
+        "OOS": {
+          "n": 105,
+          "tpm": 7.74,
+          "wr": 42.86,
+          "pf": 1.142,
+          "total_r": 8.53,
+          "avg_r": 0.0813,
+          "max_dd": 12.1,
+          "r_dd": 0.71,
+          "golazos_3r": 7
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 182,
+          "tpm": 9.03,
+          "wr": 32.42,
+          "pf": 0.839,
+          "total_r": -19.77,
+          "avg_r": -0.1087,
+          "max_dd": 27.5,
+          "r_dd": -0.72,
+          "golazos_3r": 11
+        },
+        "OOS": {
+          "n": 97,
+          "tpm": 7.15,
+          "wr": 45.36,
+          "pf": 1.267,
+          "total_r": 14.12,
+          "avg_r": 0.1455,
+          "max_dd": 21.34,
+          "r_dd": 0.66,
+          "golazos_3r": 6
+        }
+      },
+      "comb_tpm": 14.89,
+      "min_is_pf": 0.839,
+      "min_oos_pf": 1.142,
+      "comb_oos_r": 22.65,
+      "pass_gate": false,
+      "score": 154.417
+    },
+    {
+      "id": "C_H1|LB20|EMA100|BOTH|FIX_15_2R",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "EMA100",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 1.5,
+        "tp_r": 2.0,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 72
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 129,
+          "tpm": 6.4,
+          "wr": 31.01,
+          "pf": 0.9,
+          "total_r": -8.77,
+          "avg_r": -0.068,
+          "max_dd": 17.41,
+          "r_dd": -0.5,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 73,
+          "tpm": 5.38,
+          "wr": 38.36,
+          "pf": 1.141,
+          "total_r": 6.22,
+          "avg_r": 0.0852,
+          "max_dd": 7.05,
+          "r_dd": 0.88,
+          "golazos_3r": 0
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 101,
+          "tpm": 5.01,
+          "wr": 28.71,
+          "pf": 0.755,
+          "total_r": -17.48,
+          "avg_r": -0.1731,
+          "max_dd": 23.2,
+          "r_dd": -0.75,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 57,
+          "tpm": 4.2,
+          "wr": 38.6,
+          "pf": 1.252,
+          "total_r": 8.69,
+          "avg_r": 0.1525,
+          "max_dd": 5.56,
+          "r_dd": 1.56,
+          "golazos_3r": 0
+        }
+      },
+      "comb_tpm": 9.58,
+      "min_is_pf": 0.755,
+      "min_oos_pf": 1.141,
+      "comb_oos_r": 14.91,
+      "pass_gate": false,
+      "score": 146.6
+    },
+    {
+      "id": "B_SQZ|N12|ATR_MED|EMA100|LONG|RUN_18_50",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 12,
+        "comp_mode": "ATR_MED",
+        "trend": "EMA100",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.8,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.0,
+        "max_bars": 120
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 163,
+          "tpm": 8.09,
+          "wr": 39.26,
+          "pf": 1.187,
+          "total_r": 18.48,
+          "avg_r": 0.1134,
+          "max_dd": 20.19,
+          "r_dd": 0.92,
+          "golazos_3r": 15
+        },
+        "OOS": {
+          "n": 91,
+          "tpm": 6.7,
+          "wr": 40.66,
+          "pf": 1.135,
+          "total_r": 7.29,
+          "avg_r": 0.0801,
+          "max_dd": 14.91,
+          "r_dd": 0.49,
+          "golazos_3r": 8
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 151,
+          "tpm": 7.49,
+          "wr": 37.75,
+          "pf": 1.016,
+          "total_r": 1.47,
+          "avg_r": 0.0097,
+          "max_dd": 36.48,
+          "r_dd": 0.04,
+          "golazos_3r": 10
+        },
+        "OOS": {
+          "n": 79,
+          "tpm": 5.82,
+          "wr": 36.71,
+          "pf": 1.147,
+          "total_r": 7.36,
+          "avg_r": 0.0931,
+          "max_dd": 13.0,
+          "r_dd": 0.57,
+          "golazos_3r": 8
+        }
+      },
+      "comb_tpm": 12.52,
+      "min_is_pf": 1.016,
+      "min_oos_pf": 1.135,
+      "comb_oos_r": 14.65,
+      "pass_gate": false,
+      "score": 154.435
+    },
+    {
+      "id": "B_SQZ|N10|ATR_Q35|EMA50|LONG|FIX_18_25R",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "ATR_Q35",
+        "trend": "EMA50",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.8,
+        "tp_r": 2.5,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 72
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 153,
+          "tpm": 7.59,
+          "wr": 26.8,
+          "pf": 0.822,
+          "total_r": -19.92,
+          "avg_r": -0.1302,
+          "max_dd": 28.24,
+          "r_dd": -0.71,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 93,
+          "tpm": 6.85,
+          "wr": 32.26,
+          "pf": 1.132,
+          "total_r": 8.28,
+          "avg_r": 0.089,
+          "max_dd": 11.5,
+          "r_dd": 0.72,
+          "golazos_3r": 0
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 163,
+          "tpm": 8.09,
+          "wr": 23.93,
+          "pf": 0.753,
+          "total_r": -30.27,
+          "avg_r": -0.1857,
+          "max_dd": 40.38,
+          "r_dd": -0.75,
+          "golazos_3r": 0
+        },
+        "OOS": {
+          "n": 80,
+          "tpm": 5.89,
+          "wr": 32.5,
+          "pf": 1.168,
+          "total_r": 9.07,
+          "avg_r": 0.1133,
+          "max_dd": 8.0,
+          "r_dd": 1.13,
+          "golazos_3r": 0
+        }
+      },
+      "comb_tpm": 12.74,
+      "min_is_pf": 0.753,
+      "min_oos_pf": 1.132,
+      "comb_oos_r": 17.35,
+      "pass_gate": false,
+      "score": 147.65
+    },
+    {
+      "id": "B_SQZ|N12|BB_COMP|NONE|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 12,
+        "comp_mode": "BB_COMP",
+        "trend": "NONE",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.2,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 168
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 245,
+          "tpm": 12.15,
+          "wr": 40.82,
+          "pf": 1.142,
+          "total_r": 20.43,
+          "avg_r": 0.0834,
+          "max_dd": 17.16,
+          "r_dd": 1.19,
+          "golazos_3r": 19
+        },
+        "OOS": {
+          "n": 168,
+          "tpm": 12.38,
+          "wr": 45.83,
+          "pf": 1.368,
+          "total_r": 33.46,
+          "avg_r": 0.1992,
+          "max_dd": 14.09,
+          "r_dd": 2.37,
+          "golazos_3r": 12
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 260,
+          "tpm": 12.9,
+          "wr": 35.77,
+          "pf": 1.247,
+          "total_r": 41.24,
+          "avg_r": 0.1586,
+          "max_dd": 19.13,
+          "r_dd": 2.16,
+          "golazos_3r": 24
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.94,
+          "wr": 40.12,
+          "pf": 1.13,
+          "total_r": 12.65,
+          "avg_r": 0.0781,
+          "max_dd": 15.17,
+          "r_dd": 0.83,
+          "golazos_3r": 13
+        }
+      },
+      "comb_tpm": 24.32,
+      "min_is_pf": 1.142,
+      "min_oos_pf": 1.13,
+      "comb_oos_r": 46.11,
+      "pass_gate": false,
+      "score": 176.395
+    },
+    {
+      "id": "C_H1|LB12|NONE|BOTH|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 12,
+        "filt": "NONE",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "BTCUSD": {
+        "IS": {
+          "n": 323,
+          "tpm": 16.02,
+          "wr": 33.44,
+          "pf": 0.717,
+          "total_r": -60.54,
+          "avg_r": -0.1874,
+          "max_dd": 75.28,
+          "r_dd": -0.8,
+          "golazos_3r": 17
+        },
+        "OOS": {
+          "n": 194,
+          "tpm": 14.29,
+          "wr": 37.63,
+          "pf": 1.129,
+          "total_r": 15.49,
+          "avg_r": 0.0799,
+          "max_dd": 16.37,
+          "r_dd": 0.95,
+          "golazos_3r": 18
+        }
+      },
+      "ETHUSD": {
+        "IS": {
+          "n": 294,
+          "tpm": 14.59,
+          "wr": 33.67,
+          "pf": 0.753,
+          "total_r": -47.53,
+          "avg_r": -0.1617,
+          "max_dd": 62.69,
+          "r_dd": -0.76,
+          "golazos_3r": 15
+        },
+        "OOS": {
+          "n": 181,
+          "tpm": 13.34,
+          "wr": 37.57,
+          "pf": 1.138,
+          "total_r": 15.56,
+          "avg_r": 0.086,
+          "max_dd": 32.12,
+          "r_dd": 0.48,
+          "golazos_3r": 18
+        }
+      },
+      "comb_tpm": 27.63,
+      "min_is_pf": 0.717,
+      "min_oos_pf": 1.129,
+      "comb_oos_r": 31.05,
+      "pass_gate": false,
+      "score": 156.843
+    }
+  ],
+  "deep_validation": [
+    {
+      "id": "A|WITH_H4_STRICT|BOTH|RUN_H1_15_45",
+      "fam": "A_AGIL_PB",
+      "family_group": "A",
+      "tf": "M15",
+      "ecfg": {
+        "gate": "WITH_H4_STRICT",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "atr_ref": "H1",
+        "sl_mult": 1.5,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 4.5,
+        "max_bars": 192
+      },
+      "pass_gate": false,
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 369,
+            "tpm": 18.25,
+            "wr": 39.02,
+            "pf": 1.153,
+            "total_r": 34.2,
+            "avg_r": 0.0927,
+            "max_dd": 30.37,
+            "r_dd": 1.13,
+            "golazos_3r": 34
+          },
+          "OOS": {
+            "n": 281,
+            "tpm": 20.7,
+            "wr": 36.3,
+            "pf": 0.947,
+            "total_r": -9.33,
+            "avg_r": -0.0332,
+            "max_dd": 49.03,
+            "r_dd": -0.19,
+            "golazos_3r": 23
+          },
+          "OOS_15x": {
+            "n": 282,
+            "tpm": 20.77,
+            "wr": 34.75,
+            "pf": 0.911,
+            "total_r": -16.22,
+            "avg_r": -0.0575,
+            "max_dd": 51.73,
+            "r_dd": -0.31,
+            "golazos_3r": 22
+          },
+          "OOS_00x": {
+            "n": 274,
+            "tpm": 20.18,
+            "wr": 39.05,
+            "pf": 1.065,
+            "total_r": 10.68,
+            "avg_r": 0.039,
+            "max_dd": 33.51,
+            "r_dd": 0.32,
+            "golazos_3r": 24
+          },
+          "overlap_mom_h1": {
+            "total": 281,
+            "overlap_n": 176,
+            "when_flat_pct": 37.4
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.7243,
+            "p_r": 0.6611,
+            "rand_pf_med": 1.01,
+            "rand_r_med": 2.8
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 369,
+            "tpm": 18.25,
+            "wr": 36.86,
+            "pf": 1.08,
+            "total_r": 18.48,
+            "avg_r": 0.0501,
+            "max_dd": 46.81,
+            "r_dd": 0.39,
+            "golazos_3r": 33
+          },
+          "OOS": {
+            "n": 198,
+            "tpm": 14.59,
+            "wr": 35.35,
+            "pf": 0.97,
+            "total_r": -3.8,
+            "avg_r": -0.0192,
+            "max_dd": 44.72,
+            "r_dd": -0.09,
+            "golazos_3r": 18
+          },
+          "OOS_15x": {
+            "n": 158,
+            "tpm": 11.64,
+            "wr": 34.18,
+            "pf": 0.963,
+            "total_r": -3.8,
+            "avg_r": -0.024,
+            "max_dd": 32.7,
+            "r_dd": -0.12,
+            "golazos_3r": 15
+          },
+          "OOS_00x": {
+            "n": 223,
+            "tpm": 16.43,
+            "wr": 38.12,
+            "pf": 1.162,
+            "total_r": 21.98,
+            "avg_r": 0.0986,
+            "max_dd": 32.27,
+            "r_dd": 0.68,
+            "golazos_3r": 23
+          },
+          "overlap_mom_h1": {
+            "total": 198,
+            "overlap_n": 108,
+            "when_flat_pct": 45.5
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.5083,
+            "p_r": 0.4518,
+            "rand_pf_med": 0.972,
+            "rand_r_med": -7.28
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 479,
+        "tpm": 35.29,
+        "wr": 35.91,
+        "pf": 0.957,
+        "total_r": -13.14,
+        "avg_r": -0.0274,
+        "max_dd": 85.36,
+        "r_dd": -0.15,
+        "golazos_3r": 41
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 810,
+        "tpm": 59.67,
+        "wr": 38.27,
+        "pf": 1.035,
+        "total_r": 17.39,
+        "avg_r": 0.0215,
+        "max_dd": 115.67,
+        "r_dd": 0.15,
+        "golazos_3r": 64
+      },
+      "plateau": {
+        "total": 3,
+        "pass_ge_110": 0,
+        "pct": 0.0,
+        "grid": [
+          {
+            "sl_mult": 1.27,
+            "n": null,
+            "BTCUSD_oos_pf": 0.994,
+            "BTCUSD_oos_r": -1.2,
+            "ETHUSD_oos_pf": 0.965,
+            "ETHUSD_oos_r": -5.2,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.5,
+            "n": null,
+            "BTCUSD_oos_pf": 0.947,
+            "BTCUSD_oos_r": -9.33,
+            "ETHUSD_oos_pf": 0.97,
+            "ETHUSD_oos_r": -3.8,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.72,
+            "n": null,
+            "BTCUSD_oos_pf": 0.987,
+            "BTCUSD_oos_r": -1.96,
+            "ETHUSD_oos_pf": 0.914,
+            "ETHUSD_oos_r": -11.68,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "B_SQZ|N10|NR6|EMA50|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "family_group": "B",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "NR6",
+        "trend": "EMA50",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "pass_gate": false,
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 167,
+            "tpm": 8.29,
+            "wr": 35.93,
+            "pf": 0.821,
+            "total_r": -19.05,
+            "avg_r": -0.114,
+            "max_dd": 38.1,
+            "r_dd": -0.5,
+            "golazos_3r": 15
+          },
+          "OOS": {
+            "n": 98,
+            "tpm": 7.22,
+            "wr": 43.88,
+            "pf": 1.246,
+            "total_r": 13.55,
+            "avg_r": 0.1382,
+            "max_dd": 12.11,
+            "r_dd": 1.12,
+            "golazos_3r": 7
+          },
+          "OOS_15x": {
+            "n": 101,
+            "tpm": 7.44,
+            "wr": 42.57,
+            "pf": 1.095,
+            "total_r": 5.54,
+            "avg_r": 0.0548,
+            "max_dd": 17.91,
+            "r_dd": 0.31,
+            "golazos_3r": 7
+          },
+          "OOS_00x": {
+            "n": 98,
+            "tpm": 7.22,
+            "wr": 41.84,
+            "pf": 1.133,
+            "total_r": 7.6,
+            "avg_r": 0.0775,
+            "max_dd": 11.8,
+            "r_dd": 0.64,
+            "golazos_3r": 6
+          },
+          "overlap_mom_h1": {
+            "total": 98,
+            "overlap_n": 65,
+            "when_flat_pct": 33.7
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.2093,
+            "p_r": 0.186,
+            "rand_pf_med": 0.98,
+            "rand_r_med": -1.17
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 161,
+            "tpm": 7.99,
+            "wr": 36.65,
+            "pf": 0.994,
+            "total_r": -0.58,
+            "avg_r": -0.0036,
+            "max_dd": 24.55,
+            "r_dd": -0.02,
+            "golazos_3r": 11
+          },
+          "OOS": {
+            "n": 91,
+            "tpm": 6.7,
+            "wr": 43.96,
+            "pf": 1.27,
+            "total_r": 13.75,
+            "avg_r": 0.1511,
+            "max_dd": 23.6,
+            "r_dd": 0.58,
+            "golazos_3r": 6
+          },
+          "OOS_15x": {
+            "n": 82,
+            "tpm": 6.04,
+            "wr": 42.68,
+            "pf": 1.146,
+            "total_r": 6.85,
+            "avg_r": 0.0836,
+            "max_dd": 23.68,
+            "r_dd": 0.29,
+            "golazos_3r": 5
+          },
+          "OOS_00x": {
+            "n": 93,
+            "tpm": 6.85,
+            "wr": 45.16,
+            "pf": 1.318,
+            "total_r": 16.18,
+            "avg_r": 0.1739,
+            "max_dd": 22.86,
+            "r_dd": 0.71,
+            "golazos_3r": 9
+          },
+          "overlap_mom_h1": {
+            "total": 91,
+            "overlap_n": 50,
+            "when_flat_pct": 45.1
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0897,
+            "p_r": 0.093,
+            "rand_pf_med": 0.872,
+            "rand_r_med": -8.09
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 189,
+        "tpm": 13.92,
+        "wr": 43.92,
+        "pf": 1.258,
+        "total_r": 27.3,
+        "avg_r": 0.1444,
+        "max_dd": 33.87,
+        "r_dd": 0.81,
+        "golazos_3r": 13
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 520,
+        "tpm": 38.31,
+        "wr": 42.5,
+        "pf": 1.194,
+        "total_r": 57.83,
+        "avg_r": 0.1112,
+        "max_dd": 51.65,
+        "r_dd": 1.12,
+        "golazos_3r": 36
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 3,
+        "pct": 33.3,
+        "grid": [
+          {
+            "sl_mult": 2.12,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.031,
+            "BTCUSD_oos_r": 2.33,
+            "ETHUSD_oos_pf": 1.253,
+            "ETHUSD_oos_r": 14.65,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.12,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.111,
+            "BTCUSD_oos_r": 7.32,
+            "ETHUSD_oos_pf": 1.189,
+            "ETHUSD_oos_r": 11.16,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.12,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.112,
+            "BTCUSD_oos_r": 7.28,
+            "ETHUSD_oos_pf": 1.078,
+            "ETHUSD_oos_r": 4.44,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.21,
+            "BTCUSD_oos_r": 13.05,
+            "ETHUSD_oos_pf": 1.218,
+            "ETHUSD_oos_r": 11.3,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.246,
+            "BTCUSD_oos_r": 13.55,
+            "ETHUSD_oos_pf": 1.27,
+            "ETHUSD_oos_r": 13.75,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.228,
+            "BTCUSD_oos_r": 12.56,
+            "ETHUSD_oos_pf": 1.058,
+            "ETHUSD_oos_r": 3.08,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.028,
+            "BTCUSD_oos_r": 1.54,
+            "ETHUSD_oos_pf": 1.059,
+            "ETHUSD_oos_r": 2.84,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.036,
+            "BTCUSD_oos_r": 1.79,
+            "ETHUSD_oos_pf": 0.996,
+            "ETHUSD_oos_r": -0.19,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 12,
+            "BTCUSD_oos_pf": 0.96,
+            "BTCUSD_oos_r": -2.09,
+            "ETHUSD_oos_pf": 0.813,
+            "ETHUSD_oos_r": -9.72,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "C_H1|LB20|NONE|BOTH|RUN_20_55",
+      "fam": "C_SWEEP",
+      "family_group": "C",
+      "tf": "H1",
+      "ecfg": {
+        "lookback": 20,
+        "filt": "NONE",
+        "sl_buf": 0.4,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.0,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 144
+      },
+      "pass_gate": false,
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 281,
+            "tpm": 13.94,
+            "wr": 35.59,
+            "pf": 0.839,
+            "total_r": -28.83,
+            "avg_r": -0.1026,
+            "max_dd": 54.01,
+            "r_dd": -0.53,
+            "golazos_3r": 16
+          },
+          "OOS": {
+            "n": 170,
+            "tpm": 12.52,
+            "wr": 40.0,
+            "pf": 1.238,
+            "total_r": 23.93,
+            "avg_r": 0.1407,
+            "max_dd": 13.01,
+            "r_dd": 1.84,
+            "golazos_3r": 17
+          },
+          "OOS_15x": {
+            "n": 169,
+            "tpm": 12.45,
+            "wr": 39.05,
+            "pf": 1.212,
+            "total_r": 21.55,
+            "avg_r": 0.1275,
+            "max_dd": 14.12,
+            "r_dd": 1.53,
+            "golazos_3r": 17
+          },
+          "OOS_00x": {
+            "n": 161,
+            "tpm": 11.86,
+            "wr": 44.72,
+            "pf": 1.51,
+            "total_r": 44.72,
+            "avg_r": 0.2778,
+            "max_dd": 13.0,
+            "r_dd": 3.44,
+            "golazos_3r": 18
+          },
+          "overlap_mom_h1": {
+            "total": 170,
+            "overlap_n": 120,
+            "when_flat_pct": 29.4
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.1462,
+            "p_r": 0.1395,
+            "rand_pf_med": 0.984,
+            "rand_r_med": -1.55
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 274,
+            "tpm": 13.59,
+            "wr": 34.67,
+            "pf": 0.883,
+            "total_r": -20.57,
+            "avg_r": -0.0751,
+            "max_dd": 63.92,
+            "r_dd": -0.32,
+            "golazos_3r": 17
+          },
+          "OOS": {
+            "n": 149,
+            "tpm": 10.98,
+            "wr": 36.24,
+            "pf": 1.225,
+            "total_r": 21.37,
+            "avg_r": 0.1434,
+            "max_dd": 22.11,
+            "r_dd": 0.97,
+            "golazos_3r": 18
+          },
+          "OOS_15x": {
+            "n": 131,
+            "tpm": 9.65,
+            "wr": 38.17,
+            "pf": 1.205,
+            "total_r": 16.58,
+            "avg_r": 0.1266,
+            "max_dd": 22.12,
+            "r_dd": 0.75,
+            "golazos_3r": 15
+          },
+          "OOS_00x": {
+            "n": 147,
+            "tpm": 10.83,
+            "wr": 40.14,
+            "pf": 1.467,
+            "total_r": 41.05,
+            "avg_r": 0.2792,
+            "max_dd": 15.86,
+            "r_dd": 2.59,
+            "golazos_3r": 18
+          },
+          "overlap_mom_h1": {
+            "total": 149,
+            "overlap_n": 99,
+            "when_flat_pct": 33.6
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0897,
+            "p_r": 0.0797,
+            "rand_pf_med": 0.867,
+            "rand_r_med": -12.54
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 319,
+        "tpm": 23.5,
+        "wr": 38.24,
+        "pf": 1.231,
+        "total_r": 45.29,
+        "avg_r": 0.142,
+        "max_dd": 29.1,
+        "r_dd": 1.56,
+        "golazos_3r": 35
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 650,
+        "tpm": 47.88,
+        "wr": 40.0,
+        "pf": 1.195,
+        "total_r": 75.83,
+        "avg_r": 0.1167,
+        "max_dd": 56.03,
+        "r_dd": 1.35,
+        "golazos_3r": 58
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 7,
+        "pct": 77.8,
+        "grid": [
+          {
+            "sl_mult": 1.7,
+            "n": 16,
+            "BTCUSD_oos_pf": 1.154,
+            "BTCUSD_oos_r": 19.14,
+            "ETHUSD_oos_pf": 1.218,
+            "ETHUSD_oos_r": 24.15,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 1.7,
+            "n": 20,
+            "BTCUSD_oos_pf": 1.031,
+            "BTCUSD_oos_r": 3.51,
+            "ETHUSD_oos_pf": 1.18,
+            "ETHUSD_oos_r": 17.86,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.7,
+            "n": 24,
+            "BTCUSD_oos_pf": 1.013,
+            "BTCUSD_oos_r": 1.33,
+            "ETHUSD_oos_pf": 1.09,
+            "ETHUSD_oos_r": 8.93,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.0,
+            "n": 16,
+            "BTCUSD_oos_pf": 1.262,
+            "BTCUSD_oos_r": 28.49,
+            "ETHUSD_oos_pf": 1.221,
+            "ETHUSD_oos_r": 22.96,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.0,
+            "n": 20,
+            "BTCUSD_oos_pf": 1.238,
+            "BTCUSD_oos_r": 23.93,
+            "ETHUSD_oos_pf": 1.225,
+            "ETHUSD_oos_r": 21.37,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.0,
+            "n": 24,
+            "BTCUSD_oos_pf": 1.182,
+            "BTCUSD_oos_r": 17.97,
+            "ETHUSD_oos_pf": 1.251,
+            "ETHUSD_oos_r": 22.7,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.3,
+            "n": 16,
+            "BTCUSD_oos_pf": 1.105,
+            "BTCUSD_oos_r": 10.46,
+            "ETHUSD_oos_pf": 1.156,
+            "ETHUSD_oos_r": 15.55,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.3,
+            "n": 20,
+            "BTCUSD_oos_pf": 1.224,
+            "BTCUSD_oos_r": 19.84,
+            "ETHUSD_oos_pf": 1.155,
+            "ETHUSD_oos_r": 14.09,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.3,
+            "n": 24,
+            "BTCUSD_oos_pf": 1.129,
+            "BTCUSD_oos_r": 11.21,
+            "ETHUSD_oos_pf": 1.146,
+            "ETHUSD_oos_r": 12.32,
+            "pass_110": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "D_PB|EMA20|EMA20_50|B0|BOTH|RUN_25_60",
+      "fam": "D_H1_PB",
+      "family_group": "D",
+      "tf": "H1",
+      "ecfg": {
+        "ema_type": "EMA20",
+        "trend": "EMA20_50",
+        "touch_buf": 0.0,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "pass_gate": false,
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 230,
+            "tpm": 11.41,
+            "wr": 36.96,
+            "pf": 1.153,
+            "total_r": 22.09,
+            "avg_r": 0.096,
+            "max_dd": 18.3,
+            "r_dd": 1.21,
+            "golazos_3r": 16
+          },
+          "OOS": {
+            "n": 161,
+            "tpm": 11.86,
+            "wr": 42.86,
+            "pf": 1.036,
+            "total_r": 3.23,
+            "avg_r": 0.02,
+            "max_dd": 21.02,
+            "r_dd": 0.15,
+            "golazos_3r": 9
+          },
+          "OOS_15x": {
+            "n": 162,
+            "tpm": 11.93,
+            "wr": 41.98,
+            "pf": 1.005,
+            "total_r": 0.42,
+            "avg_r": 0.0026,
+            "max_dd": 22.54,
+            "r_dd": 0.02,
+            "golazos_3r": 9
+          },
+          "OOS_00x": {
+            "n": 160,
+            "tpm": 11.79,
+            "wr": 43.75,
+            "pf": 1.103,
+            "total_r": 9.07,
+            "avg_r": 0.0567,
+            "max_dd": 16.66,
+            "r_dd": 0.54,
+            "golazos_3r": 9
+          },
+          "overlap_mom_h1": {
+            "total": 161,
+            "overlap_n": 80,
+            "when_flat_pct": 50.3
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.4053,
+            "p_r": 0.4086,
+            "rand_pf_med": 0.984,
+            "rand_r_med": -1.42
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 246,
+            "tpm": 12.2,
+            "wr": 36.59,
+            "pf": 1.246,
+            "total_r": 37.69,
+            "avg_r": 0.1532,
+            "max_dd": 15.04,
+            "r_dd": 2.51,
+            "golazos_3r": 24
+          },
+          "OOS": {
+            "n": 162,
+            "tpm": 11.94,
+            "wr": 37.65,
+            "pf": 0.91,
+            "total_r": -9.12,
+            "avg_r": -0.0563,
+            "max_dd": 30.38,
+            "r_dd": -0.3,
+            "golazos_3r": 9
+          },
+          "OOS_15x": {
+            "n": 162,
+            "tpm": 11.94,
+            "wr": 35.8,
+            "pf": 0.849,
+            "total_r": -15.65,
+            "avg_r": -0.0966,
+            "max_dd": 36.49,
+            "r_dd": -0.43,
+            "golazos_3r": 9
+          },
+          "OOS_00x": {
+            "n": 153,
+            "tpm": 11.27,
+            "wr": 43.14,
+            "pf": 1.123,
+            "total_r": 10.71,
+            "avg_r": 0.07,
+            "max_dd": 18.96,
+            "r_dd": 0.56,
+            "golazos_3r": 9
+          },
+          "overlap_mom_h1": {
+            "total": 162,
+            "overlap_n": 78,
+            "when_flat_pct": 51.9
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.4684,
+            "p_r": 0.4618,
+            "rand_pf_med": 0.897,
+            "rand_r_med": -11.12
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 323,
+        "tpm": 23.79,
+        "wr": 40.25,
+        "pf": 0.969,
+        "total_r": -5.89,
+        "avg_r": -0.0182,
+        "max_dd": 48.12,
+        "r_dd": -0.12,
+        "golazos_3r": 18
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 654,
+        "tpm": 48.18,
+        "wr": 40.98,
+        "pf": 1.064,
+        "total_r": 24.64,
+        "avg_r": 0.0377,
+        "max_dd": 73.13,
+        "r_dd": 0.34,
+        "golazos_3r": 41
+      },
+      "plateau": {
+        "total": 3,
+        "pass_ge_110": 0,
+        "pct": 0.0,
+        "grid": [
+          {
+            "sl_mult": 2.12,
+            "n": null,
+            "BTCUSD_oos_pf": 1.002,
+            "BTCUSD_oos_r": 0.23,
+            "ETHUSD_oos_pf": 0.846,
+            "ETHUSD_oos_r": -19.06,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.5,
+            "n": null,
+            "BTCUSD_oos_pf": 1.036,
+            "BTCUSD_oos_r": 3.23,
+            "ETHUSD_oos_pf": 0.91,
+            "ETHUSD_oos_r": -9.12,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": null,
+            "BTCUSD_oos_pf": 0.93,
+            "BTCUSD_oos_r": -5.8,
+            "ETHUSD_oos_pf": 0.823,
+            "ETHUSD_oos_r": -16.83,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "A|WITH_H4_LIVE|BOTH|FIX_H1_18_25R",
+      "fam": "A_AGIL_PB",
+      "family_group": "A",
+      "tf": "M15",
+      "ecfg": {
+        "gate": "WITH_H4_LIVE",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "atr_ref": "H1",
+        "sl_mult": 1.8,
+        "tp_r": 2.5,
+        "be_r": 0.0,
+        "trail_atr": 0.0,
+        "max_bars": 288
+      },
+      "pass_gate": false,
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 504,
+            "tpm": 24.92,
+            "wr": 29.96,
+            "pf": 0.973,
+            "total_r": -9.31,
+            "avg_r": -0.0185,
+            "max_dd": 45.61,
+            "r_dd": -0.2,
+            "golazos_3r": 0
+          },
+          "OOS": {
+            "n": 320,
+            "tpm": 23.57,
+            "wr": 30.63,
+            "pf": 1.025,
+            "total_r": 5.58,
+            "avg_r": 0.0174,
+            "max_dd": 29.67,
+            "r_dd": 0.19,
+            "golazos_3r": 0
+          },
+          "OOS_15x": {
+            "n": 324,
+            "tpm": 23.87,
+            "wr": 29.32,
+            "pf": 0.952,
+            "total_r": -10.86,
+            "avg_r": -0.0335,
+            "max_dd": 36.42,
+            "r_dd": -0.3,
+            "golazos_3r": 0
+          },
+          "OOS_00x": {
+            "n": 306,
+            "tpm": 22.54,
+            "wr": 32.68,
+            "pf": 1.136,
+            "total_r": 27.63,
+            "avg_r": 0.0903,
+            "max_dd": 20.09,
+            "r_dd": 1.38,
+            "golazos_3r": 0
+          },
+          "overlap_mom_h1": {
+            "total": 320,
+            "overlap_n": 214,
+            "when_flat_pct": 33.1
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.3355,
+            "p_r": 0.3455,
+            "rand_pf_med": 0.971,
+            "rand_r_med": -8.68
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 532,
+            "tpm": 26.3,
+            "wr": 28.57,
+            "pf": 0.93,
+            "total_r": -26.18,
+            "avg_r": -0.0492,
+            "max_dd": 61.15,
+            "r_dd": -0.43,
+            "golazos_3r": 0
+          },
+          "OOS": {
+            "n": 321,
+            "tpm": 23.65,
+            "wr": 28.04,
+            "pf": 0.917,
+            "total_r": -18.97,
+            "avg_r": -0.0591,
+            "max_dd": 65.64,
+            "r_dd": -0.29,
+            "golazos_3r": 0
+          },
+          "OOS_15x": {
+            "n": 252,
+            "tpm": 18.56,
+            "wr": 29.37,
+            "pf": 0.951,
+            "total_r": -8.7,
+            "avg_r": -0.0345,
+            "max_dd": 53.81,
+            "r_dd": -0.16,
+            "golazos_3r": 0
+          },
+          "OOS_00x": {
+            "n": 318,
+            "tpm": 23.43,
+            "wr": 31.76,
+            "pf": 1.08,
+            "total_r": 16.99,
+            "avg_r": 0.0534,
+            "max_dd": 33.28,
+            "r_dd": 0.51,
+            "golazos_3r": 0
+          },
+          "overlap_mom_h1": {
+            "total": 321,
+            "overlap_n": 177,
+            "when_flat_pct": 44.9
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.3322,
+            "p_r": 0.2658,
+            "rand_pf_med": 0.88,
+            "rand_r_med": -35.48
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 641,
+        "tpm": 47.22,
+        "wr": 29.33,
+        "pf": 0.97,
+        "total_r": -13.4,
+        "avg_r": -0.0209,
+        "max_dd": 81.82,
+        "r_dd": -0.16,
+        "golazos_3r": 0
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 972,
+        "tpm": 71.6,
+        "wr": 33.54,
+        "pf": 1.027,
+        "total_r": 17.14,
+        "avg_r": 0.0176,
+        "max_dd": 103.34,
+        "r_dd": 0.17,
+        "golazos_3r": 23
+      },
+      "plateau": {
+        "total": 3,
+        "pass_ge_110": 0,
+        "pct": 0.0,
+        "grid": [
+          {
+            "sl_mult": 1.53,
+            "n": null,
+            "BTCUSD_oos_pf": 1.023,
+            "BTCUSD_oos_r": 6.47,
+            "ETHUSD_oos_pf": 0.973,
+            "ETHUSD_oos_r": -6.33,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.8,
+            "n": null,
+            "BTCUSD_oos_pf": 1.025,
+            "BTCUSD_oos_r": 5.58,
+            "ETHUSD_oos_pf": 0.917,
+            "ETHUSD_oos_r": -18.97,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.07,
+            "n": null,
+            "BTCUSD_oos_pf": 1.06,
+            "BTCUSD_oos_r": 10.16,
+            "ETHUSD_oos_pf": 0.831,
+            "ETHUSD_oos_r": -33.27,
+            "pass_110": false
+          }
+        ]
+      }
+    }
+  ],
+  "is_oos_consistent_ge_105": [
+    {
+      "id": "B_SQZ|N12|BB_COMP|NONE|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.142,
+      "b_oos": 1.368,
+      "b_n": 168,
+      "b_r": 33.46,
+      "e_is": 1.247,
+      "e_oos": 1.13,
+      "e_n": 162,
+      "e_r": 12.65,
+      "comb_tpm": 24.32,
+      "min_all": 1.13,
+      "min_oos": 1.13
+    },
+    {
+      "id": "B_SQZ|N6|BB_COMP|EMA50|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.275,
+      "b_oos": 1.25,
+      "b_n": 156,
+      "b_r": 23.01,
+      "e_is": 1.121,
+      "e_oos": 1.11,
+      "e_n": 163,
+      "e_r": 10.87,
+      "comb_tpm": 23.5,
+      "min_all": 1.11,
+      "min_oos": 1.11
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA100|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.381,
+      "b_oos": 1.293,
+      "b_n": 163,
+      "b_r": 26.95,
+      "e_is": 1.203,
+      "e_oos": 1.109,
+      "e_n": 161,
+      "e_r": 10.44,
+      "comb_tpm": 23.87,
+      "min_all": 1.109,
+      "min_oos": 1.109
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA100|LONG|RUN_18_50",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.26,
+      "b_oos": 1.208,
+      "b_n": 101,
+      "b_r": 12.48,
+      "e_is": 1.124,
+      "e_oos": 1.105,
+      "e_n": 95,
+      "e_r": 6.43,
+      "comb_tpm": 14.44,
+      "min_all": 1.105,
+      "min_oos": 1.105
+    },
+    {
+      "id": "B_SQZ|N6|BB_COMP|EMA100|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.306,
+      "b_oos": 1.29,
+      "b_n": 169,
+      "b_r": 27.26,
+      "e_is": 1.121,
+      "e_oos": 1.099,
+      "e_n": 182,
+      "e_r": 11.17,
+      "comb_tpm": 25.86,
+      "min_all": 1.099,
+      "min_oos": 1.099
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA100|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.423,
+      "b_oos": 1.098,
+      "b_n": 146,
+      "b_r": 8.5,
+      "e_is": 1.13,
+      "e_oos": 1.24,
+      "e_n": 142,
+      "e_r": 20.11,
+      "comb_tpm": 21.22,
+      "min_all": 1.098,
+      "min_oos": 1.098
+    },
+    {
+      "id": "B_SQZ|N6|BB_COMP|EMA100|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.342,
+      "b_oos": 1.15,
+      "b_n": 154,
+      "b_r": 13.32,
+      "e_is": 1.081,
+      "e_oos": 1.174,
+      "e_n": 158,
+      "e_r": 16.72,
+      "comb_tpm": 22.99,
+      "min_all": 1.081,
+      "min_oos": 1.15
+    },
+    {
+      "id": "B_DON|N10|EMA20_50|BOTH|RUN_22_55",
+      "fam": "B_DON_SHORT",
+      "fg": "B",
+      "b_is": 1.294,
+      "b_oos": 1.18,
+      "b_n": 194,
+      "b_r": 19.81,
+      "e_is": 1.233,
+      "e_oos": 1.074,
+      "e_n": 192,
+      "e_r": 8.26,
+      "comb_tpm": 28.44,
+      "min_all": 1.074,
+      "min_oos": 1.074
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|NONE|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.128,
+      "b_oos": 1.331,
+      "b_n": 175,
+      "b_r": 33.15,
+      "e_is": 1.263,
+      "e_oos": 1.071,
+      "e_n": 174,
+      "e_r": 7.62,
+      "comb_tpm": 25.71,
+      "min_all": 1.071,
+      "min_oos": 1.071
+    },
+    {
+      "id": "B_SQZ|N10|ATR_MED|EMA100|LONG|RUN_18_50",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.102,
+      "b_oos": 1.079,
+      "b_n": 100,
+      "b_r": 4.92,
+      "e_is": 1.065,
+      "e_oos": 1.14,
+      "e_n": 85,
+      "e_r": 7.58,
+      "comb_tpm": 13.63,
+      "min_all": 1.065,
+      "min_oos": 1.079
+    },
+    {
+      "id": "B_DON|N12|EMA20_50|BOTH|RUN_22_55",
+      "fam": "B_DON_SHORT",
+      "fg": "B",
+      "b_is": 1.224,
+      "b_oos": 1.12,
+      "b_n": 193,
+      "b_r": 13.05,
+      "e_is": 1.246,
+      "e_oos": 1.061,
+      "e_n": 182,
+      "e_r": 6.55,
+      "comb_tpm": 27.63,
+      "min_all": 1.061,
+      "min_oos": 1.061
+    },
+    {
+      "id": "B_SQZ|N8|BB_COMP|EMA100|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.338,
+      "b_oos": 1.06,
+      "b_n": 152,
+      "b_r": 5.36,
+      "e_is": 1.122,
+      "e_oos": 1.162,
+      "e_n": 156,
+      "e_r": 15.85,
+      "comb_tpm": 22.69,
+      "min_all": 1.06,
+      "min_oos": 1.06
+    },
+    {
+      "id": "B_SQZ|N12|BB_COMP|EMA100|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.319,
+      "b_oos": 1.232,
+      "b_n": 159,
+      "b_r": 20.89,
+      "e_is": 1.157,
+      "e_oos": 1.059,
+      "e_n": 152,
+      "e_r": 5.4,
+      "comb_tpm": 22.91,
+      "min_all": 1.059,
+      "min_oos": 1.059
+    },
+    {
+      "id": "B_DON|N15|EMA20_50|BOTH|RUN_22_55",
+      "fam": "B_DON_SHORT",
+      "fg": "B",
+      "b_is": 1.218,
+      "b_oos": 1.088,
+      "b_n": 189,
+      "b_r": 9.28,
+      "e_is": 1.221,
+      "e_oos": 1.056,
+      "e_n": 174,
+      "e_r": 5.69,
+      "comb_tpm": 26.74,
+      "min_all": 1.056,
+      "min_oos": 1.056
+    },
+    {
+      "id": "B_SQZ|N12|BB_COMP|EMA100|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "fg": "B",
+      "b_is": 1.37,
+      "b_oos": 1.055,
+      "b_n": 145,
+      "b_r": 4.7,
+      "e_is": 1.115,
+      "e_oos": 1.063,
+      "e_n": 137,
+      "e_r": 5.43,
+      "comb_tpm": 20.77,
+      "min_all": 1.055,
+      "min_oos": 1.055
+    }
+  ],
+  "deep_validation_is_oos_consistent": [
+    {
+      "id": "B_SQZ|N12|BB_COMP|NONE|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 12,
+        "comp_mode": "BB_COMP",
+        "trend": "NONE",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.2,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 168
+      },
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 245,
+            "tpm": 12.15,
+            "wr": 40.82,
+            "pf": 1.142,
+            "total_r": 20.43,
+            "avg_r": 0.0834,
+            "max_dd": 17.16,
+            "r_dd": 1.19,
+            "golazos_3r": 19
+          },
+          "OOS": {
+            "n": 168,
+            "tpm": 12.38,
+            "wr": 45.83,
+            "pf": 1.368,
+            "total_r": 33.46,
+            "avg_r": 0.1992,
+            "max_dd": 14.09,
+            "r_dd": 2.37,
+            "golazos_3r": 12
+          },
+          "OOS_15x": {
+            "n": 169,
+            "tpm": 12.45,
+            "wr": 45.56,
+            "pf": 1.34,
+            "total_r": 31.3,
+            "avg_r": 0.1852,
+            "max_dd": 15.22,
+            "r_dd": 2.06,
+            "golazos_3r": 12
+          },
+          "OOS_00x": {
+            "n": 165,
+            "tpm": 12.16,
+            "wr": 46.06,
+            "pf": 1.386,
+            "total_r": 34.32,
+            "avg_r": 0.208,
+            "max_dd": 13.49,
+            "r_dd": 2.54,
+            "golazos_3r": 12
+          },
+          "overlap_mom_h1": {
+            "total": 168,
+            "overlap_n": 93,
+            "when_flat_pct": 44.6
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0299,
+            "p_r": 0.0332,
+            "rand_pf_med": 0.972,
+            "rand_r_med": -3.06
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 260,
+            "tpm": 12.9,
+            "wr": 35.77,
+            "pf": 1.247,
+            "total_r": 41.24,
+            "avg_r": 0.1586,
+            "max_dd": 19.13,
+            "r_dd": 2.16,
+            "golazos_3r": 24
+          },
+          "OOS": {
+            "n": 162,
+            "tpm": 11.94,
+            "wr": 40.12,
+            "pf": 1.13,
+            "total_r": 12.65,
+            "avg_r": 0.0781,
+            "max_dd": 15.17,
+            "r_dd": 0.83,
+            "golazos_3r": 13
+          },
+          "OOS_15x": {
+            "n": 151,
+            "tpm": 11.12,
+            "wr": 38.41,
+            "pf": 1.153,
+            "total_r": 14.22,
+            "avg_r": 0.0942,
+            "max_dd": 17.17,
+            "r_dd": 0.83,
+            "golazos_3r": 14
+          },
+          "OOS_00x": {
+            "n": 157,
+            "tpm": 11.57,
+            "wr": 45.22,
+            "pf": 1.373,
+            "total_r": 32.07,
+            "avg_r": 0.2042,
+            "max_dd": 15.7,
+            "r_dd": 2.04,
+            "golazos_3r": 16
+          },
+          "overlap_mom_h1": {
+            "total": 162,
+            "overlap_n": 80,
+            "when_flat_pct": 50.6
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.103,
+            "p_r": 0.103,
+            "rand_pf_med": 0.889,
+            "rand_r_med": -12.2
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 330,
+        "tpm": 24.31,
+        "wr": 43.03,
+        "pf": 1.245,
+        "total_r": 46.11,
+        "avg_r": 0.1397,
+        "max_dd": 20.52,
+        "r_dd": 2.25,
+        "golazos_3r": 25
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 661,
+        "tpm": 48.69,
+        "wr": 42.36,
+        "pf": 1.201,
+        "total_r": 76.64,
+        "avg_r": 0.116,
+        "max_dd": 47.54,
+        "r_dd": 1.61,
+        "golazos_3r": 48
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 5,
+        "pct": 55.6,
+        "grid": [
+          {
+            "sl_mult": 1.87,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.183,
+            "BTCUSD_oos_r": 20.55,
+            "ETHUSD_oos_pf": 0.994,
+            "ETHUSD_oos_r": -0.71,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.253,
+            "BTCUSD_oos_r": 25.8,
+            "ETHUSD_oos_pf": 1.068,
+            "ETHUSD_oos_r": 7.61,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 14,
+            "BTCUSD_oos_pf": 1.264,
+            "BTCUSD_oos_r": 25.89,
+            "ETHUSD_oos_pf": 1.066,
+            "ETHUSD_oos_r": 7.06,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.331,
+            "BTCUSD_oos_r": 33.15,
+            "ETHUSD_oos_pf": 1.071,
+            "ETHUSD_oos_r": 7.62,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.368,
+            "BTCUSD_oos_r": 33.46,
+            "ETHUSD_oos_pf": 1.13,
+            "ETHUSD_oos_r": 12.65,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 14,
+            "BTCUSD_oos_pf": 1.288,
+            "BTCUSD_oos_r": 25.93,
+            "ETHUSD_oos_pf": 1.134,
+            "ETHUSD_oos_r": 12.24,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.422,
+            "BTCUSD_oos_r": 34.53,
+            "ETHUSD_oos_pf": 1.145,
+            "ETHUSD_oos_r": 12.84,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.359,
+            "BTCUSD_oos_r": 27.97,
+            "ETHUSD_oos_pf": 1.194,
+            "ETHUSD_oos_r": 16.79,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 14,
+            "BTCUSD_oos_pf": 1.198,
+            "BTCUSD_oos_r": 15.49,
+            "ETHUSD_oos_pf": 1.18,
+            "ETHUSD_oos_r": 14.98,
+            "pass_110": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "B_SQZ|N6|BB_COMP|EMA50|BOTH|RUN_25_60",
+      "fam": "B_SQUEEZE",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 6,
+        "comp_mode": "BB_COMP",
+        "trend": "EMA50",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.5,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 6.0,
+        "max_bars": 168
+      },
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 229,
+            "tpm": 11.36,
+            "wr": 43.23,
+            "pf": 1.275,
+            "total_r": 35.53,
+            "avg_r": 0.1551,
+            "max_dd": 16.27,
+            "r_dd": 2.18,
+            "golazos_3r": 20
+          },
+          "OOS": {
+            "n": 156,
+            "tpm": 11.49,
+            "wr": 41.03,
+            "pf": 1.25,
+            "total_r": 23.01,
+            "avg_r": 0.1475,
+            "max_dd": 12.42,
+            "r_dd": 1.85,
+            "golazos_3r": 13
+          },
+          "OOS_15x": {
+            "n": 157,
+            "tpm": 11.57,
+            "wr": 40.76,
+            "pf": 1.246,
+            "total_r": 22.92,
+            "avg_r": 0.146,
+            "max_dd": 12.49,
+            "r_dd": 1.83,
+            "golazos_3r": 13
+          },
+          "OOS_00x": {
+            "n": 151,
+            "tpm": 11.12,
+            "wr": 43.05,
+            "pf": 1.35,
+            "total_r": 30.05,
+            "avg_r": 0.199,
+            "max_dd": 10.4,
+            "r_dd": 2.89,
+            "golazos_3r": 13
+          },
+          "overlap_mom_h1": {
+            "total": 156,
+            "overlap_n": 79,
+            "when_flat_pct": 49.4
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0797,
+            "p_r": 0.0664,
+            "rand_pf_med": 0.946,
+            "rand_r_med": -5.28
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 244,
+            "tpm": 12.1,
+            "wr": 33.2,
+            "pf": 1.121,
+            "total_r": 19.62,
+            "avg_r": 0.0804,
+            "max_dd": 24.21,
+            "r_dd": 0.81,
+            "golazos_3r": 19
+          },
+          "OOS": {
+            "n": 163,
+            "tpm": 12.01,
+            "wr": 39.26,
+            "pf": 1.11,
+            "total_r": 10.87,
+            "avg_r": 0.0667,
+            "max_dd": 11.44,
+            "r_dd": 0.95,
+            "golazos_3r": 12
+          },
+          "OOS_15x": {
+            "n": 160,
+            "tpm": 11.79,
+            "wr": 38.12,
+            "pf": 0.999,
+            "total_r": -0.07,
+            "avg_r": -0.0004,
+            "max_dd": 20.86,
+            "r_dd": -0.0,
+            "golazos_3r": 11
+          },
+          "OOS_00x": {
+            "n": 161,
+            "tpm": 11.86,
+            "wr": 37.89,
+            "pf": 1.059,
+            "total_r": 5.88,
+            "avg_r": 0.0365,
+            "max_dd": 16.85,
+            "r_dd": 0.35,
+            "golazos_3r": 10
+          },
+          "overlap_mom_h1": {
+            "total": 163,
+            "overlap_n": 67,
+            "when_flat_pct": 58.9
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.1163,
+            "p_r": 0.103,
+            "rand_pf_med": 0.867,
+            "rand_r_med": -14.19
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 319,
+        "tpm": 23.5,
+        "wr": 40.13,
+        "pf": 1.177,
+        "total_r": 33.88,
+        "avg_r": 0.1062,
+        "max_dd": 20.77,
+        "r_dd": 1.63,
+        "golazos_3r": 25
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 650,
+        "tpm": 47.88,
+        "wr": 40.92,
+        "pf": 1.168,
+        "total_r": 64.41,
+        "avg_r": 0.0991,
+        "max_dd": 49.77,
+        "r_dd": 1.29,
+        "golazos_3r": 48
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 1,
+        "pct": 11.1,
+        "grid": [
+          {
+            "sl_mult": 2.12,
+            "n": 4,
+            "BTCUSD_oos_pf": 0.88,
+            "BTCUSD_oos_r": -14.43,
+            "ETHUSD_oos_pf": 0.991,
+            "ETHUSD_oos_r": -1.15,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.12,
+            "n": 6,
+            "BTCUSD_oos_pf": 1.112,
+            "BTCUSD_oos_r": 12.46,
+            "ETHUSD_oos_pf": 1.002,
+            "ETHUSD_oos_r": 0.22,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.12,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.084,
+            "BTCUSD_oos_r": 8.9,
+            "ETHUSD_oos_pf": 0.996,
+            "ETHUSD_oos_r": -0.47,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 4,
+            "BTCUSD_oos_pf": 1.008,
+            "BTCUSD_oos_r": 0.78,
+            "ETHUSD_oos_pf": 1.05,
+            "ETHUSD_oos_r": 5.18,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 6,
+            "BTCUSD_oos_pf": 1.25,
+            "BTCUSD_oos_r": 23.01,
+            "ETHUSD_oos_pf": 1.11,
+            "ETHUSD_oos_r": 10.87,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.5,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.451,
+            "BTCUSD_oos_r": 35.65,
+            "ETHUSD_oos_pf": 0.987,
+            "ETHUSD_oos_r": -1.33,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 4,
+            "BTCUSD_oos_pf": 0.928,
+            "BTCUSD_oos_r": -6.5,
+            "ETHUSD_oos_pf": 1.005,
+            "ETHUSD_oos_r": 0.5,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 6,
+            "BTCUSD_oos_pf": 1.348,
+            "BTCUSD_oos_r": 25.83,
+            "ETHUSD_oos_pf": 1.07,
+            "ETHUSD_oos_r": 6.2,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.88,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.479,
+            "BTCUSD_oos_r": 31.68,
+            "ETHUSD_oos_pf": 1.005,
+            "ETHUSD_oos_r": 0.46,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA100|BOTH|RUN_22_55",
+      "fam": "B_SQUEEZE",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "BB_COMP",
+        "trend": "EMA100",
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.2,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 168
+      },
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 223,
+            "tpm": 11.06,
+            "wr": 43.95,
+            "pf": 1.381,
+            "total_r": 47.27,
+            "avg_r": 0.212,
+            "max_dd": 13.51,
+            "r_dd": 3.5,
+            "golazos_3r": 21
+          },
+          "OOS": {
+            "n": 163,
+            "tpm": 12.01,
+            "wr": 43.56,
+            "pf": 1.293,
+            "total_r": 26.95,
+            "avg_r": 0.1654,
+            "max_dd": 18.56,
+            "r_dd": 1.45,
+            "golazos_3r": 11
+          },
+          "OOS_15x": {
+            "n": 166,
+            "tpm": 12.23,
+            "wr": 43.37,
+            "pf": 1.262,
+            "total_r": 24.64,
+            "avg_r": 0.1484,
+            "max_dd": 19.71,
+            "r_dd": 1.25,
+            "golazos_3r": 11
+          },
+          "OOS_00x": {
+            "n": 160,
+            "tpm": 11.79,
+            "wr": 43.75,
+            "pf": 1.331,
+            "total_r": 29.78,
+            "avg_r": 0.1861,
+            "max_dd": 17.27,
+            "r_dd": 1.72,
+            "golazos_3r": 12
+          },
+          "overlap_mom_h1": {
+            "total": 163,
+            "overlap_n": 87,
+            "when_flat_pct": 46.6
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0897,
+            "p_r": 0.0864,
+            "rand_pf_med": 0.964,
+            "rand_r_med": -3.43
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 259,
+            "tpm": 12.85,
+            "wr": 35.14,
+            "pf": 1.203,
+            "total_r": 34.08,
+            "avg_r": 0.1316,
+            "max_dd": 26.02,
+            "r_dd": 1.31,
+            "golazos_3r": 21
+          },
+          "OOS": {
+            "n": 161,
+            "tpm": 11.86,
+            "wr": 40.37,
+            "pf": 1.109,
+            "total_r": 10.44,
+            "avg_r": 0.0648,
+            "max_dd": 10.89,
+            "r_dd": 0.96,
+            "golazos_3r": 12
+          },
+          "OOS_15x": {
+            "n": 142,
+            "tpm": 10.46,
+            "wr": 38.03,
+            "pf": 1.076,
+            "total_r": 6.68,
+            "avg_r": 0.0471,
+            "max_dd": 11.97,
+            "r_dd": 0.56,
+            "golazos_3r": 12
+          },
+          "OOS_00x": {
+            "n": 158,
+            "tpm": 11.64,
+            "wr": 46.2,
+            "pf": 1.399,
+            "total_r": 33.94,
+            "avg_r": 0.2148,
+            "max_dd": 10.5,
+            "r_dd": 3.23,
+            "golazos_3r": 16
+          },
+          "overlap_mom_h1": {
+            "total": 161,
+            "overlap_n": 82,
+            "when_flat_pct": 49.1
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.1894,
+            "p_r": 0.1728,
+            "rand_pf_med": 0.91,
+            "rand_r_med": -9.11
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 324,
+        "tpm": 23.87,
+        "wr": 41.98,
+        "pf": 1.199,
+        "total_r": 37.39,
+        "avg_r": 0.1154,
+        "max_dd": 21.39,
+        "r_dd": 1.75,
+        "golazos_3r": 23
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 655,
+        "tpm": 48.25,
+        "wr": 41.83,
+        "pf": 1.178,
+        "total_r": 67.92,
+        "avg_r": 0.1037,
+        "max_dd": 46.21,
+        "r_dd": 1.47,
+        "golazos_3r": 46
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 2,
+        "pct": 22.2,
+        "grid": [
+          {
+            "sl_mult": 1.87,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.098,
+            "BTCUSD_oos_r": 10.85,
+            "ETHUSD_oos_pf": 0.892,
+            "ETHUSD_oos_r": -14.21,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.176,
+            "BTCUSD_oos_r": 18.67,
+            "ETHUSD_oos_pf": 1.054,
+            "ETHUSD_oos_r": 5.87,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.192,
+            "BTCUSD_oos_r": 19.39,
+            "ETHUSD_oos_pf": 1.05,
+            "ETHUSD_oos_r": 4.84,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.226,
+            "BTCUSD_oos_r": 21.51,
+            "ETHUSD_oos_pf": 0.943,
+            "ETHUSD_oos_r": -6.74,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.293,
+            "BTCUSD_oos_r": 26.95,
+            "ETHUSD_oos_pf": 1.109,
+            "ETHUSD_oos_r": 10.44,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.232,
+            "BTCUSD_oos_r": 20.89,
+            "ETHUSD_oos_pf": 1.059,
+            "ETHUSD_oos_r": 5.4,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.213,
+            "BTCUSD_oos_r": 18.49,
+            "ETHUSD_oos_pf": 0.952,
+            "ETHUSD_oos_r": -5.1,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.228,
+            "BTCUSD_oos_r": 18.93,
+            "ETHUSD_oos_pf": 1.147,
+            "ETHUSD_oos_r": 12.26,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.131,
+            "BTCUSD_oos_r": 11.17,
+            "ETHUSD_oos_pf": 1.015,
+            "ETHUSD_oos_r": 1.34,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "B_SQZ|N10|BB_COMP|EMA100|LONG|RUN_18_50",
+      "fam": "B_SQUEEZE",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "comp_mode": "BB_COMP",
+        "trend": "EMA100",
+        "side": "LONG"
+      },
+      "xcfg": {
+        "sl_mult": 1.8,
+        "tp_r": 10.0,
+        "be_r": 1.5,
+        "trail_atr": 5.0,
+        "max_bars": 120
+      },
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 170,
+            "tpm": 8.43,
+            "wr": 38.24,
+            "pf": 1.26,
+            "total_r": 27.28,
+            "avg_r": 0.1604,
+            "max_dd": 13.75,
+            "r_dd": 1.98,
+            "golazos_3r": 15
+          },
+          "OOS": {
+            "n": 101,
+            "tpm": 7.44,
+            "wr": 40.59,
+            "pf": 1.208,
+            "total_r": 12.48,
+            "avg_r": 0.1236,
+            "max_dd": 14.44,
+            "r_dd": 0.86,
+            "golazos_3r": 8
+          },
+          "OOS_15x": {
+            "n": 102,
+            "tpm": 7.51,
+            "wr": 38.24,
+            "pf": 1.095,
+            "total_r": 6.01,
+            "avg_r": 0.0589,
+            "max_dd": 15.15,
+            "r_dd": 0.4,
+            "golazos_3r": 8
+          },
+          "OOS_00x": {
+            "n": 99,
+            "tpm": 7.29,
+            "wr": 41.41,
+            "pf": 1.135,
+            "total_r": 7.84,
+            "avg_r": 0.0792,
+            "max_dd": 12.15,
+            "r_dd": 0.65,
+            "golazos_3r": 7
+          },
+          "overlap_mom_h1": {
+            "total": 101,
+            "overlap_n": 59,
+            "when_flat_pct": 41.6
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0133,
+            "p_r": 0.0199,
+            "rand_pf_med": 0.792,
+            "rand_r_med": -18.02
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 172,
+            "tpm": 8.53,
+            "wr": 34.88,
+            "pf": 1.124,
+            "total_r": 13.89,
+            "avg_r": 0.0808,
+            "max_dd": 31.67,
+            "r_dd": 0.44,
+            "golazos_3r": 14
+          },
+          "OOS": {
+            "n": 95,
+            "tpm": 7.0,
+            "wr": 35.79,
+            "pf": 1.105,
+            "total_r": 6.43,
+            "avg_r": 0.0677,
+            "max_dd": 15.0,
+            "r_dd": 0.43,
+            "golazos_3r": 11
+          },
+          "OOS_15x": {
+            "n": 76,
+            "tpm": 5.6,
+            "wr": 27.63,
+            "pf": 0.527,
+            "total_r": -26.01,
+            "avg_r": -0.3422,
+            "max_dd": 27.37,
+            "r_dd": -0.95,
+            "golazos_3r": 5
+          },
+          "OOS_00x": {
+            "n": 106,
+            "tpm": 7.81,
+            "wr": 38.68,
+            "pf": 1.145,
+            "total_r": 9.45,
+            "avg_r": 0.0892,
+            "max_dd": 12.29,
+            "r_dd": 0.77,
+            "golazos_3r": 12
+          },
+          "overlap_mom_h1": {
+            "total": 95,
+            "overlap_n": 49,
+            "when_flat_pct": 48.4
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.0133,
+            "p_r": 0.0166,
+            "rand_pf_med": 0.74,
+            "rand_r_med": -20.59
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 196,
+        "tpm": 14.44,
+        "wr": 38.27,
+        "pf": 1.156,
+        "total_r": 18.92,
+        "avg_r": 0.0965,
+        "max_dd": 23.37,
+        "r_dd": 0.81,
+        "golazos_3r": 19
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 527,
+        "tpm": 38.82,
+        "wr": 40.42,
+        "pf": 1.157,
+        "total_r": 49.45,
+        "avg_r": 0.0938,
+        "max_dd": 42.97,
+        "r_dd": 1.15,
+        "golazos_3r": 42
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 1,
+        "pct": 11.1,
+        "grid": [
+          {
+            "sl_mult": 1.53,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.142,
+            "BTCUSD_oos_r": 9.06,
+            "ETHUSD_oos_pf": 0.868,
+            "ETHUSD_oos_r": -9.25,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.53,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.057,
+            "BTCUSD_oos_r": 3.69,
+            "ETHUSD_oos_pf": 0.92,
+            "ETHUSD_oos_r": -5.21,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.53,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.329,
+            "BTCUSD_oos_r": 17.79,
+            "ETHUSD_oos_pf": 0.925,
+            "ETHUSD_oos_r": -4.33,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.8,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.32,
+            "BTCUSD_oos_r": 18.54,
+            "ETHUSD_oos_pf": 1.033,
+            "ETHUSD_oos_r": 2.2,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.8,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.208,
+            "BTCUSD_oos_r": 12.48,
+            "ETHUSD_oos_pf": 1.105,
+            "ETHUSD_oos_r": 6.43,
+            "pass_110": true
+          },
+          {
+            "sl_mult": 1.8,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.307,
+            "BTCUSD_oos_r": 15.65,
+            "ETHUSD_oos_pf": 1.047,
+            "ETHUSD_oos_r": 2.63,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.07,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.187,
+            "BTCUSD_oos_r": 10.87,
+            "ETHUSD_oos_pf": 0.952,
+            "ETHUSD_oos_r": -3.19,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.07,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.167,
+            "BTCUSD_oos_r": 9.52,
+            "ETHUSD_oos_pf": 0.991,
+            "ETHUSD_oos_r": -0.54,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.07,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.266,
+            "BTCUSD_oos_r": 13.04,
+            "ETHUSD_oos_pf": 0.904,
+            "ETHUSD_oos_r": -5.65,
+            "pass_110": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "B_DON|N10|EMA20_50|BOTH|RUN_22_55",
+      "fam": "B_DON_SHORT",
+      "tf": "H1",
+      "ecfg": {
+        "don_n": 10,
+        "trend": "EMA20_50",
+        "max_chase": 2.0,
+        "side": "BOTH"
+      },
+      "xcfg": {
+        "sl_mult": 2.2,
+        "tp_r": 12.0,
+        "be_r": 1.5,
+        "trail_atr": 5.5,
+        "max_bars": 168
+      },
+      "assets": {
+        "BTCUSD": {
+          "IS": {
+            "n": 280,
+            "tpm": 13.89,
+            "wr": 42.86,
+            "pf": 1.294,
+            "total_r": 46.79,
+            "avg_r": 0.1671,
+            "max_dd": 22.29,
+            "r_dd": 2.1,
+            "golazos_3r": 24
+          },
+          "OOS": {
+            "n": 194,
+            "tpm": 14.29,
+            "wr": 43.3,
+            "pf": 1.18,
+            "total_r": 19.81,
+            "avg_r": 0.1021,
+            "max_dd": 18.39,
+            "r_dd": 1.08,
+            "golazos_3r": 13
+          },
+          "OOS_15x": {
+            "n": 199,
+            "tpm": 14.66,
+            "wr": 41.21,
+            "pf": 1.11,
+            "total_r": 12.89,
+            "avg_r": 0.0648,
+            "max_dd": 21.67,
+            "r_dd": 0.59,
+            "golazos_3r": 13
+          },
+          "OOS_00x": {
+            "n": 190,
+            "tpm": 14.0,
+            "wr": 43.16,
+            "pf": 1.225,
+            "total_r": 24.29,
+            "avg_r": 0.1278,
+            "max_dd": 17.48,
+            "r_dd": 1.39,
+            "golazos_3r": 14
+          },
+          "overlap_mom_h1": {
+            "total": 194,
+            "overlap_n": 119,
+            "when_flat_pct": 38.7
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.1661,
+            "p_r": 0.1528,
+            "rand_pf_med": 0.992,
+            "rand_r_med": -0.87
+          }
+        },
+        "ETHUSD": {
+          "IS": {
+            "n": 298,
+            "tpm": 14.78,
+            "wr": 36.91,
+            "pf": 1.233,
+            "total_r": 43.73,
+            "avg_r": 0.1468,
+            "max_dd": 17.14,
+            "r_dd": 2.55,
+            "golazos_3r": 27
+          },
+          "OOS": {
+            "n": 192,
+            "tpm": 14.15,
+            "wr": 41.67,
+            "pf": 1.074,
+            "total_r": 8.26,
+            "avg_r": 0.043,
+            "max_dd": 19.0,
+            "r_dd": 0.43,
+            "golazos_3r": 15
+          },
+          "OOS_15x": {
+            "n": 183,
+            "tpm": 13.48,
+            "wr": 37.7,
+            "pf": 0.905,
+            "total_r": -10.82,
+            "avg_r": -0.0591,
+            "max_dd": 29.7,
+            "r_dd": -0.36,
+            "golazos_3r": 13
+          },
+          "OOS_00x": {
+            "n": 183,
+            "tpm": 13.48,
+            "wr": 46.99,
+            "pf": 1.323,
+            "total_r": 31.34,
+            "avg_r": 0.1713,
+            "max_dd": 12.25,
+            "r_dd": 2.56,
+            "golazos_3r": 17
+          },
+          "overlap_mom_h1": {
+            "total": 192,
+            "overlap_n": 108,
+            "when_flat_pct": 43.8
+          },
+          "perm_oos": {
+            "n_perm": 300,
+            "p_pf": 0.196,
+            "p_r": 0.1761,
+            "rand_pf_med": 0.909,
+            "rand_r_med": -10.46
+          }
+        }
+      },
+      "standalone_comb_oos": {
+        "n": 386,
+        "tpm": 28.44,
+        "wr": 42.49,
+        "pf": 1.126,
+        "total_r": 28.07,
+        "avg_r": 0.0727,
+        "max_dd": 36.63,
+        "r_dd": 0.77,
+        "golazos_3r": 28
+      },
+      "portfolio_mom_plus_cand_oos": {
+        "n": 717,
+        "tpm": 52.82,
+        "wr": 42.12,
+        "pf": 1.141,
+        "total_r": 58.6,
+        "avg_r": 0.0817,
+        "max_dd": 67.24,
+        "r_dd": 0.87,
+        "golazos_3r": 51
+      },
+      "plateau": {
+        "total": 9,
+        "pass_ge_110": 0,
+        "pct": 0.0,
+        "grid": [
+          {
+            "sl_mult": 1.87,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.107,
+            "BTCUSD_oos_r": 15.31,
+            "ETHUSD_oos_pf": 0.994,
+            "ETHUSD_oos_r": -0.82,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.063,
+            "BTCUSD_oos_r": 8.89,
+            "ETHUSD_oos_pf": 1.063,
+            "ETHUSD_oos_r": 7.96,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 1.87,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.024,
+            "BTCUSD_oos_r": 3.27,
+            "ETHUSD_oos_pf": 1.007,
+            "ETHUSD_oos_r": 0.9,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.241,
+            "BTCUSD_oos_r": 26.26,
+            "ETHUSD_oos_pf": 0.988,
+            "ETHUSD_oos_r": -1.56,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.18,
+            "BTCUSD_oos_r": 19.81,
+            "ETHUSD_oos_pf": 1.074,
+            "ETHUSD_oos_r": 8.26,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.2,
+            "n": 12,
+            "BTCUSD_oos_pf": 1.12,
+            "BTCUSD_oos_r": 13.05,
+            "ETHUSD_oos_pf": 1.061,
+            "ETHUSD_oos_r": 6.55,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 8,
+            "BTCUSD_oos_pf": 1.134,
+            "BTCUSD_oos_r": 13.9,
+            "ETHUSD_oos_pf": 0.907,
+            "ETHUSD_oos_r": -10.75,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 10,
+            "BTCUSD_oos_pf": 1.04,
+            "BTCUSD_oos_r": 4.07,
+            "ETHUSD_oos_pf": 0.984,
+            "ETHUSD_oos_r": -1.63,
+            "pass_110": false
+          },
+          {
+            "sl_mult": 2.53,
+            "n": 12,
+            "BTCUSD_oos_pf": 0.983,
+            "BTCUSD_oos_r": -1.77,
+            "ETHUSD_oos_pf": 0.942,
+            "ETHUSD_oos_r": -6.09,
+            "pass_110": false
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -21,7 +21,24 @@ from research.instrumentos.correr import costes  # noqa: E402
 from research.oro.sim import cargar, remuestrear  # noqa: E402
 
 ARCH = {"US100Cash": "us100cash_h1_multi.csv", "GOLD": "gold_h1_multi.csv", "EURUSD": "eurusd_h1_multi.csv",
-        "BTCUSD": "btcusd_h1_multi.csv"}
+        "BTCUSD": "btcusd_h1_multi.csv", "ETHUSD": "ethusd_h1_multi.csv"}
+# ETHUSD se añadió el 10-dic-2026: el consenso lo opera desde que se bajó el suelo (ADR-0012) y se
+# estaban midiendo solo dos de los cuatro instrumentos. 10,1 años descargados del bróker.
+
+
+def senales_cache(sym: str, h1: pd.DataFrame, desde: int) -> pd.DataFrame:
+    """`senales` guardado en disco. Recalcularlo cuesta minutos por instrumento y varios estudios
+    necesitan exactamente la misma tabla; la clave incluye el tamaño y el ultimo instante de la serie,
+    asi que si se amplia el historico el cache se invalida solo."""
+    import pickle
+    d = ROOT / "data" / "cache"
+    d.mkdir(exist_ok=True)
+    f = d / f"senales_{sym}_{len(h1)}_{h1.index[-1]:%Y%m%d%H}_{desde}.pkl"
+    if f.exists():
+        return pickle.loads(f.read_bytes())
+    t = senales(h1, desde)
+    f.write_bytes(pickle.dumps(t))
+    return t
 
 
 def senales(h1: pd.DataFrame, desde: int) -> pd.DataFrame:
@@ -43,8 +60,11 @@ def senales(h1: pd.DataFrame, desde: int) -> pd.DataFrame:
         vs = consenso.votos(r, g, None, None, None, sent=(0, "sin histórico"))
         comp = sum(x.puntos for x in vs if x.lado > 0)
         vent = sum(x.puntos for x in vs if x.lado < 0)
-        filas.append((i, comp, vent, r.atr, r.ext_atr))
-    return pd.DataFrame(filas, columns=["i", "comp", "vent", "atr", "ext"])
+        # `rup` y `bbx` se añadieron el 11-dic-2026 para poder medir si entrar CONTRA una ruptura
+        # en marcha cuesta dinero (research/consenso/contradiccion.py). Son columnas nuevas: quien
+        # solo use comp/vent/atr/ext sigue igual.
+        filas.append((i, comp, vent, r.atr, r.ext_atr, g.ruptura, bool(g.bb_expansion)))
+    return pd.DataFrame(filas, columns=["i", "comp", "vent", "atr", "ext", "rup", "bbx"])
 
 
 def simular(h1, sen, umbral, margen, cost):
@@ -101,7 +121,7 @@ def main(argv):
     sen = senales(h1, VENTANA["H1"])
     print(f"{sym} H1 {h1.index[0]:%Y-%m-%d} -> {h1.index[-1]:%Y-%m-%d}  ({len(sen)} velas evaluadas)")
     mitad = h1.index[len(h1) // 2]
-    for umbral in (50, 55, 60, 65, 70):
+    for umbral in (35, 40, 45, 50, 55, 60, 70):
         t = simular(h1, sen, umbral, consenso.MARGEN, cost)
         print(f"umbral {umbral}: TODO {resumen(t)}")
         print(f"            1ª mitad {resumen(t[t.t < mitad])}")

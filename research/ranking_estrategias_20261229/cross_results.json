@@ -1,0 +1,442 @@
+{
+ "H1R426 ETHUSD IS": {
+  "ventana": "2024-02-23->2025-05-26",
+  "solo": {
+   "n": 354,
+   "usd": -13541,
+   "pf": 0.72,
+   "gol": 40,
+   "dpos": 73,
+   "dact": 240,
+   "tpd": 0.78,
+   "dd": 16857
+  },
+  "mesa": {
+   "n": 214,
+   "usd": -1959,
+   "pf": 0.94,
+   "gol": 34,
+   "dpos": 52,
+   "dact": 183,
+   "tpd": 0.47,
+   "dd": 7323
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 325,
+   "usd": -6127,
+   "pf": 0.86,
+   "gol": 47,
+   "dpos": 71,
+   "dact": 232,
+   "tpd": 0.71,
+   "dd": 11606
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 466,
+   "usd": -18683,
+   "pf": 0.72,
+   "gol": 57,
+   "dpos": 75,
+   "dact": 273,
+   "tpd": 1.02,
+   "dd": 23803
+  },
+  "overlap_mesa_pct": 66
+ },
+ "H1R426 ETHUSD OOS": {
+  "ventana": "2025-05-26->2026-12-09",
+  "solo": {
+   "n": 430,
+   "usd": -3895,
+   "pf": 0.93,
+   "gol": 68,
+   "dpos": 98,
+   "dact": 278,
+   "tpd": 0.76,
+   "dd": 12815
+  },
+  "mesa": {
+   "n": 283,
+   "usd": 7624,
+   "pf": 1.2,
+   "gol": 50,
+   "dpos": 84,
+   "dact": 233,
+   "tpd": 0.51,
+   "dd": 7631
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 392,
+   "usd": 2839,
+   "pf": 1.05,
+   "gol": 66,
+   "dpos": 101,
+   "dact": 269,
+   "tpd": 0.7,
+   "dd": 10835
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 560,
+   "usd": 1157,
+   "pf": 1.02,
+   "gol": 93,
+   "dpos": 115,
+   "dact": 310,
+   "tpd": 0.99,
+   "dd": 14883
+  },
+  "overlap_mesa_pct": 68
+ },
+ "H1R426 BTCUSD IS": {
+  "ventana": "2024-02-23->2025-05-26",
+  "solo": {
+   "n": 275,
+   "usd": 1126,
+   "pf": 1.03,
+   "gol": 39,
+   "dpos": 76,
+   "dact": 212,
+   "tpd": 0.61,
+   "dd": 5482
+  },
+  "mesa": {
+   "n": 208,
+   "usd": 5541,
+   "pf": 1.19,
+   "gol": 37,
+   "dpos": 58,
+   "dact": 169,
+   "tpd": 0.46,
+   "dd": 3892
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 272,
+   "usd": -829,
+   "pf": 0.98,
+   "gol": 40,
+   "dpos": 78,
+   "dact": 209,
+   "tpd": 0.6,
+   "dd": 5671
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 432,
+   "usd": 6871,
+   "pf": 1.12,
+   "gol": 65,
+   "dpos": 85,
+   "dact": 247,
+   "tpd": 0.95,
+   "dd": 7677
+  },
+  "overlap_mesa_pct": 74
+ },
+ "H1R426 BTCUSD OOS": {
+  "ventana": "2025-05-26->2026-12-04",
+  "solo": {
+   "n": 368,
+   "usd": 2018,
+   "pf": 1.04,
+   "gol": 57,
+   "dpos": 92,
+   "dact": 268,
+   "tpd": 0.66,
+   "dd": 9644
+  },
+  "mesa": {
+   "n": 261,
+   "usd": 4648,
+   "pf": 1.13,
+   "gol": 44,
+   "dpos": 75,
+   "dact": 208,
+   "tpd": 0.47,
+   "dd": 5017
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 343,
+   "usd": 7741,
+   "pf": 1.17,
+   "gol": 58,
+   "dpos": 92,
+   "dact": 249,
+   "tpd": 0.61,
+   "dd": 6389
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 543,
+   "usd": 9632,
+   "pf": 1.14,
+   "gol": 89,
+   "dpos": 108,
+   "dact": 302,
+   "tpd": 0.97,
+   "dd": 10551
+  },
+  "overlap_mesa_pct": 68
+ },
+ "H1R426 US100Cash IS": {
+  "ventana": "2024-01-09->2025-05-26",
+  "solo": {
+   "n": 242,
+   "usd": 2396,
+   "pf": 1.08,
+   "gol": 44,
+   "dpos": 75,
+   "dact": 178,
+   "tpd": 0.48,
+   "dd": 4124
+  },
+  "mesa": {
+   "n": 120,
+   "usd": 6796,
+   "pf": 1.43,
+   "gol": 25,
+   "dpos": 40,
+   "dact": 101,
+   "tpd": 0.24,
+   "dd": 2384
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 221,
+   "usd": 3487,
+   "pf": 1.13,
+   "gol": 40,
+   "dpos": 68,
+   "dact": 162,
+   "tpd": 0.44,
+   "dd": 3167
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 319,
+   "usd": 4698,
+   "pf": 1.12,
+   "gol": 60,
+   "dpos": 83,
+   "dact": 197,
+   "tpd": 0.64,
+   "dd": 4533
+  },
+  "overlap_mesa_pct": 63
+ },
+ "H1R426 US100Cash OOS": {
+  "ventana": "2025-05-26->2026-12-11",
+  "solo": {
+   "n": 235,
+   "usd": 1702,
+   "pf": 1.07,
+   "gol": 54,
+   "dpos": 88,
+   "dact": 190,
+   "tpd": 0.42,
+   "dd": 4807
+  },
+  "mesa": {
+   "n": 136,
+   "usd": 3633,
+   "pf": 1.2,
+   "gol": 25,
+   "dpos": 45,
+   "dact": 115,
+   "tpd": 0.24,
+   "dd": 3283
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 216,
+   "usd": -933,
+   "pf": 0.96,
+   "gol": 43,
+   "dpos": 75,
+   "dact": 174,
+   "tpd": 0.38,
+   "dd": 5087
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 317,
+   "usd": 3677,
+   "pf": 1.1,
+   "gol": 70,
+   "dpos": 94,
+   "dact": 211,
+   "tpd": 0.56,
+   "dd": 6540
+  },
+  "overlap_mesa_pct": 64
+ },
+ "H1R426 GOLD IS": {
+  "ventana": "2024-01-08->2025-05-26",
+  "solo": {
+   "n": 212,
+   "usd": 8149,
+   "pf": 1.31,
+   "gol": 37,
+   "dpos": 69,
+   "dact": 174,
+   "tpd": 0.42,
+   "dd": 5311
+  },
+  "mesa": {
+   "n": 163,
+   "usd": 7235,
+   "pf": 1.32,
+   "gol": 28,
+   "dpos": 49,
+   "dact": 138,
+   "tpd": 0.33,
+   "dd": 4074
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 211,
+   "usd": 7878,
+   "pf": 1.28,
+   "gol": 37,
+   "dpos": 63,
+   "dact": 172,
+   "tpd": 0.42,
+   "dd": 5212
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 315,
+   "usd": 12817,
+   "pf": 1.31,
+   "gol": 57,
+   "dpos": 77,
+   "dact": 202,
+   "tpd": 0.62,
+   "dd": 6720
+  },
+  "overlap_mesa_pct": 66
+ },
+ "H1R426 GOLD OOS": {
+  "ventana": "2025-05-26->2026-12-02",
+  "solo": {
+   "n": 218,
+   "usd": 18001,
+   "pf": 1.66,
+   "gol": 44,
+   "dpos": 75,
+   "dact": 181,
+   "tpd": 0.4,
+   "dd": 2424
+  },
+  "mesa": {
+   "n": 168,
+   "usd": 16509,
+   "pf": 1.74,
+   "gol": 38,
+   "dpos": 55,
+   "dact": 142,
+   "tpd": 0.3,
+   "dd": 3003
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 218,
+   "usd": 15588,
+   "pf": 1.55,
+   "gol": 43,
+   "dpos": 69,
+   "dact": 176,
+   "tpd": 0.39,
+   "dd": 2743
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 316,
+   "usd": 27798,
+   "pf": 1.69,
+   "gol": 64,
+   "dpos": 82,
+   "dact": 202,
+   "tpd": 0.57,
+   "dd": 4547
+  },
+  "overlap_mesa_pct": 69
+ },
+ "S8 GOLD IS": {
+  "ventana": "2024-01-05->2025-05-26",
+  "solo": {
+   "n": 249,
+   "usd": -3739,
+   "pf": 0.88,
+   "gol": 58,
+   "dpos": 96,
+   "dact": 224,
+   "tpd": 0.49,
+   "dd": 8246
+  },
+  "mesa": {
+   "n": 163,
+   "usd": 7235,
+   "pf": 1.32,
+   "gol": 28,
+   "dpos": 49,
+   "dact": 138,
+   "tpd": 0.33,
+   "dd": 4074
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 274,
+   "usd": 224,
+   "pf": 1.01,
+   "gol": 48,
+   "dpos": 86,
+   "dact": 227,
+   "tpd": 0.54,
+   "dd": 6548
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 380,
+   "usd": 4454,
+   "pf": 1.09,
+   "gol": 82,
+   "dpos": 113,
+   "dact": 271,
+   "tpd": 0.75,
+   "dd": 7951
+  },
+  "overlap_mesa_pct": 48
+ },
+ "S8 GOLD OOS": {
+  "ventana": "2025-05-26->2026-12-02",
+  "solo": {
+   "n": 252,
+   "usd": 8772,
+   "pf": 1.34,
+   "gol": 70,
+   "dpos": 117,
+   "dact": 235,
+   "tpd": 0.45,
+   "dd": 2385
+  },
+  "mesa": {
+   "n": 168,
+   "usd": 16509,
+   "pf": 1.74,
+   "gol": 38,
+   "dpos": 55,
+   "dact": 142,
+   "tpd": 0.3,
+   "dd": 3003
+  },
+  "mesa_mas_copia_1slot": {
+   "n": 258,
+   "usd": 14709,
+   "pf": 1.47,
+   "gol": 61,
+   "dpos": 92,
+   "dact": 211,
+   "tpd": 0.46,
+   "dd": 3314
+  },
+  "mesa_y_motor_en_otro_bot": {
+   "n": 379,
+   "usd": 24291,
+   "pf": 1.56,
+   "gol": 100,
+   "dpos": 129,
+   "dact": 272,
+   "tpd": 0.68,
+   "dd": 4422
+  },
+  "overlap_mesa_pct": 54
+ }
+}

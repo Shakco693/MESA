@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MESA · Gráfico TradingView SMC</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root{
+    --bg:#05080f;
+    --panel:#0b101b;
+    --panel2:#0f1626;
+    --border:rgba(148,163,184,0.14);
+    --text:#e6edf7;
+    --muted:#8b9bb4;
+    --bull:#00e599;
+    --bear:#ff4d6d;
+    --gold:#f5b942;
+    --cyan:#38bdf8;
+    --blue:#4f8cff;
+    --purple:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  .app{display:flex;flex-direction:column;height:100vh;width:100%}
+
+  .toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border);
+  }
+  .brand{font-weight:700;font-size:13.5px;letter-spacing:.3px;display:flex;align-items:center;gap:6px;margin-right:4px;white-space:nowrap}
+  .brand .badge-tv{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(56,189,248,.14);color:var(--cyan);border:1px solid rgba(56,189,248,.3)}
+  .grp{display:inline-flex;align-items:center;gap:3px;background:#0c111b;border:1px solid var(--border);border-radius:8px;padding:2px}
+  .pill-btn{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    padding:5px 9px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;
+    transition:all .15s ease;white-space:nowrap;
+  }
+  .pill-btn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .pill-btn.active{background:#1d2b44;color:#fff;border-color:#35568c}
+  .layer-btn{
+    border:1px solid var(--border);background:#0d131f;color:var(--muted);
+    padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;transition:all .15s ease;white-space:nowrap;
+  }
+  .layer-btn .dot{width:7px;height:7px;border-radius:50%;background:#475569}
+  .layer-btn.on{color:var(--text);border-color:#33486b;background:#152035}
+  .layer-btn.on[data-layer="smc"] .dot{background:var(--gold)}
+  .layer-btn.on[data-layer="trend"] .dot{background:var(--cyan)}
+  .layer-btn.on[data-layer="zones"] .dot{background:var(--purple)}
+  .layer-btn.on[data-layer="ind"] .dot{background:var(--blue)}
+  .layer-btn.on[data-layer="ops"] .dot{background:var(--bull)}
+  .layer-btn.on[data-layer="plan"] .dot{background:#22c55e}
+  .layer-btn.on[data-layer="hist"] .dot{background:#94a3b8}
+  .spacer{flex:1}
+  .act-btn{
+    border:1px solid var(--border);background:var(--panel2);color:var(--text);
+    padding:5px 9px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;
+    text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  }
+  .act-btn:hover{border-color:#455b80;background:#1c273b}
+
+  .hud{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:7px 12px;background:#0e1420;border-bottom:1px solid var(--border);
+    font-size:12px;font-variant-numeric:tabular-nums;
+  }
+  .hud-item{display:flex;align-items:center;gap:5px;padding-right:10px;border-right:1px solid #1e2738}
+  .hud-item:last-child{border-right:none}
+  .hud-k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  .hud-v{font-weight:700;color:var(--text)}
+  .price-big{font-size:15px;font-weight:800;font-family:ui-monospace,Consolas,monospace}
+  .tag{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
+  .tag.bull{background:rgba(38,166,154,.16);color:#4fd1c5;border:1px solid rgba(38,166,154,.35)}
+  .tag.bear{background:rgba(239,83,80,.16);color:#fca5a5;border:1px solid rgba(239,83,80,.35)}
+  .tag.neu{background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.28)}
+  .tag.gold{background:rgba(245,185,66,.16);color:var(--gold);border:1px solid rgba(245,185,66,.35)}
+
+  .aviso-bar{
+    display:none;padding:4px 12px;font-size:11.5px;
+    background:rgba(245,185,66,.1);color:#f7d07a;border-bottom:1px solid rgba(245,185,66,.25);
+  }
+
+  .stage{position:relative;flex:1;min-height:360px;width:100%;background:#05080f;overflow:hidden}
+  #tv-chart{position:absolute;inset:0;width:100%;height:100%}
+  #smc-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+  .ohlc-legend{
+    position:absolute;top:10px;left:12px;z-index:8;pointer-events:none;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:rgba(11,15,23,.76);backdrop-filter:blur(4px);
+    padding:5px 9px;border-radius:6px;border:1px solid rgba(35,45,64,.8);
+    font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  }
+  .ohlc-legend span b{color:#fff}
+  .ema-leg{display:inline-flex;gap:8px;font-size:11px;margin-left:6px}
+  .ema-leg i{font-style:normal;font-weight:700}
+
+  .plan-card{
+    position:absolute;top:46px;left:12px;z-index:9;max-width:295px;
+    background:rgba(13,19,31,.92);backdrop-filter:blur(6px);
+    border:1px solid #2a3954;border-radius:10px;padding:9px 11px;
+    font-size:11.5px;line-height:1.38;box-shadow:0 8px 24px rgba(0,0,0,.42);
+    font-variant-numeric:tabular-nums;
+  }
+  .plan-card.collapsed .plan-body{display:none}
+  .plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .plan-title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}
+  .plan-badge{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+  .plan-badge.verde{background:rgba(34,197,94,.2);color:#4ade80;border:1px solid rgba(34,197,94,.45)}
+  .plan-badge.rojo{background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.45)}
+  .plan-badge.amarillo{background:rgba(245,185,66,.2);color:#fcd34d;border:1px solid rgba(245,185,66,.45)}
+  .plan-badge.gris{background:rgba(148,163,184,.16);color:#cbd5e1;border:1px solid rgba(148,163,184,.35)}
+  .plan-toggle{
+    border:1px solid #2c3b57;background:#141d2e;color:#cbd5e1;
+    width:20px;height:20px;border-radius:5px;cursor:pointer;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;
+  }
+  .plan-toggle:hover{background:#1c2942;color:#fff}
+  .plan-body{margin-top:7px;display:flex;flex-direction:column;gap:6px}
+  .plan-when{color:#f1f5f9;font-weight:600}
+  .plan-why{color:var(--muted);font-size:11px}
+  .plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:2px}
+  .plan-cell{background:#0b101b;border:1px solid #1e2a40;border-radius:6px;padding:4px 7px}
+  .plan-cell .pk{font-size:9.5px;text-transform:uppercase;color:var(--muted);letter-spacing:.4px}
+  .plan-cell .pv{font-weight:700;font-size:12px;font-family:ui-monospace,Consolas,monospace}
+  .plan-cell.sl .pv{color:#f87171}
+  .plan-cell.tp .pv{color:#4ade80}
+  .plan-cell.ent .pv{color:#fcd34d}
+  .plan-cell.rr .pv{color:#38bdf8}
+
+  .ops-box{
+    position:absolute;bottom:34px;left:12px;z-index:8;pointer-events:none;
+    display:none;flex-direction:column;gap:4px;
+    background:rgba(13,19,31,.88);backdrop-filter:blur(4px);
+    border:1px solid #2b3a55;border-radius:8px;padding:7px 10px;font-size:11.5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .status-foot{
+    position:absolute;bottom:8px;left:12px;z-index:8;pointer-events:none;
+    font-size:10.5px;color:var(--muted);background:rgba(11,15,23,.72);
+    padding:2px 7px;border-radius:4px;
+  }
+
+  @media (max-width:860px){
+    .toolbar{padding:6px 8px;gap:5px}
+    .hud{padding:5px 8px;gap:7px}
+    .brand .txt{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <div class="brand">📈 <span class="txt">MESA Chart</span> <span class="badge-tv">TV · SMC</span></div>
+
+    <div class="grp" id="sym-grp" role="group" aria-label="Instrumento">
+      <button class="pill-btn active" data-sym="BTCUSD">BTCUSD</button>
+      <button class="pill-btn" data-sym="ETHUSD">ETHUSD</button>
+      <button class="pill-btn" data-sym="GOLD">GOLD</button>
+      <button class="pill-btn" data-sym="US100Cash">US100Cash</button>
+    </div>
+
+    <div class="grp" id="tf-grp" role="group" aria-label="Temporalidad">
+      <button class="pill-btn active" data-tf="M15">M15</button>
+      <button class="pill-btn" data-tf="H1">H1</button>
+      <button class="pill-btn" data-tf="H4">H4</button>
+    </div>
+
+    <button class="layer-btn on" data-layer="smc" title="Mostrar/ocultar Swings, BOS y CHoCH"><span class="dot"></span>BOS / CHoCH</button>
+    <button class="layer-btn on" data-layer="trend" title="Mostrar/ocultar líneas de tendencia proyectadas"><span class="dot"></span>Tendencias</button>
+    <button class="layer-btn on" data-layer="zones" title="Mostrar/ocultar Order Blocks, FVG y Liquidez EQH/EQL"><span class="dot"></span>Zonas OB / FVG / Liq</button>
+    <button class="layer-btn on" data-layer="ind" title="Mostrar/ocultar EMAs 20/50/200 y Canal Donchian"><span class="dot"></span>EMAs / Canal</button>
+    <button class="layer-btn on" data-layer="ops" title="Mostrar/ocultar líneas de Entrada, SL y TP de posiciones abiertas"><span class="dot"></span>Operaciones</button>
+    <button class="layer-btn on" data-layer="plan" title="Mostrar/ocultar caja TradingView de Plan de Entrada (Entrada, SL, TP1, TP)"><span class="dot"></span>Plan Entrada</button>
+    <button class="layer-btn" data-layer="hist" title="Mostrar/ocultar zonas ya mitigadas (>=85%)"><span class="dot"></span>Historial zonas</button>
+
+    <div class="spacer"></div>
+    <button class="act-btn" id="btn-reset" title="Ajustar todo el gráfico">⟲ Zoom</button>
+    <button class="act-btn" id="btn-refresh" title="Actualizar ahora">↻</button>
+    <a class="act-btn" id="btn-full" href="/grafico" target="_top" style="display:none" title="Abrir en pantalla completa">⛶ Pantalla completa</a>
+    <a class="act-btn" id="btn-back" href="/" title="Volver al panel principal de MESA">← Panel MESA</a>
+  </div>
+
+  <div class="hud" id="hud">
+    <div class="hud-item">
+      <span class="price-big" id="h-precio">—</span>
+      <span class="tag neu" id="h-chg">0.00%</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">Estructura</span>
+      <span class="tag neu" id="h-est">—</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">Último</span>
+      <span class="tag gold" id="h-last">—</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">Sesgo</span>
+      <span class="hud-v" id="h-sesgo">H1 — · M15 —</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">ATR(14)</span>
+      <span class="hud-v" id="h-atr">—</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">Spread</span>
+      <span class="hud-v" id="h-spread">—</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-k">MESA</span>
+      <span class="hud-v" id="h-mesa">—</span>
+    </div>
+    <div class="hud-item" id="h-pnl-wrap" style="display:none">
+      <span class="hud-k">PnL</span>
+      <span class="tag bull" id="h-pnl">—</span>
+    </div>
+  </div>
+
+  <div class="aviso-bar" id="aviso-bar"></div>
+
+  <div class="stage" id="stage">
+    <div id="tv-chart"></div>
+    <canvas id="smc-overlay"></canvas>
+    <div class="ohlc-legend" id="ohlc-legend">
+      <span id="leg-sym"><b>BTCUSD · M15</b></span>
+      <span id="leg-ohlc">O — H — L — C —</span>
+      <span class="ema-leg">
+        <i style="color:#38bdf8">EMA20</i>
+        <i style="color:#f59e0b">EMA50</i>
+        <i style="color:#a78bfa">EMA200</i>
+      </span>
+    </div>
+    <div class="plan-card collapsed" id="plan-card">
+      <div class="plan-head">
+        <div class="plan-title">🎯 Plan de Entrada <span class="plan-badge gris" id="plan-badge">ESPERAR</span></div>
+        <button class="plan-toggle" id="btn-plan-toggle" type="button" title="Colapsar / expandir tarjeta">+</button>
+      </div>
+      <div class="plan-body" id="plan-body">
+        <div class="plan-when" id="plan-when">Calculando escenario…</div>
+        <div class="plan-why" id="plan-why"></div>
+        <div class="plan-grid" id="plan-grid"></div>
+      </div>
+    </div>
+    <div class="ops-box" id="ops-box"></div>
+    <div class="status-foot" id="status-foot">Cargando…</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const isEmbed = qs.get("embed") === "1";
+  if (isEmbed) {
+    document.getElementById("btn-back").style.display = "none";
+    document.getElementById("btn-full").style.display = "inline-flex";
+  }
+
+  let sym = qs.get("simbolo") || "BTCUSD";
+  let tf = qs.get("tf") || "M15";
+  const layers = { smc: true, trend: true, zones: true, ind: true, ops: true, plan: true, hist: false };
+  let payload = null;
+  let chart = null;
+  let candleSeries = null;
+  let ema20Series = null, ema50Series = null, ema200Series = null, donHiSeries = null, donLoSeries = null;
+  let priceLines = [];
+  let useFallback = false;
+  let userMovedChart = false;
+  let lastKey = "";
+
+  const stage = document.getElementById("stage");
+  const tvEl = document.getElementById("tv-chart");
+  const overlay = document.getElementById("smc-overlay");
+  const ctx = overlay.getContext("2d");
+
+  function fmt(val, dg){
+    if (val === null || val === undefined || Number.isNaN(val)) return "—";
+    const d = dg != null ? dg : 2;
+    return Number(val).toFixed(d);
+  }
+  function fmtPx(val, dg){
+    if (val === null || val === undefined || Number.isNaN(val)) return "—";
+    const d = dg != null ? dg : 2;
+    const n = Number(val);
+    if (d <= 2) return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return n.toFixed(d);
+  }
+  function fmtLocalTime(isoStr){
+    if (!isoStr) return "local";
+    try {
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return isoStr;
+      return dt.toLocaleTimeString("es-GT", {
+        timeZone: "America/Guatemala",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+      }) + " UTC-6";
+    } catch (_) {
+      return isoStr.replace("T", " ").slice(0, 19) + " UTC";
+    }
+  }
+
+  function renderOhlc(ref, dg){
+    if (!ref) return;
+    const col = ref.close >= ref.open ? "#4fd1c5" : "#fca5a5";
+    document.getElementById("leg-ohlc").innerHTML =
+      'O <b style="color:' + col + '">' + fmt(ref.open, dg) + '</b> ' +
+      'H <b style="color:' + col + '">' + fmt(ref.high, dg) + '</b> ' +
+      'L <b style="color:' + col + '">' + fmt(ref.low, dg) + '</b> ' +
+      'C <b style="color:' + col + '">' + fmt(ref.close, dg) + '</b>';
+  }
+
+  function syncButtons(){
+    document.querySelectorAll("#sym-grp .pill-btn").forEach(function(b){
+      b.classList.toggle("active", b.dataset.sym === sym);
+    });
+    document.querySelectorAll("#tf-grp .pill-btn").forEach(function(b){
+      b.classList.toggle("active", b.dataset.tf === tf);
+    });
+    const fullLink = document.getElementById("btn-full");
+    if (fullLink) fullLink.href = "/grafico?simbolo=" + encodeURIComponent(sym) + "&tf=" + encodeURIComponent(tf);
+    try {
+      const nextQs = new URLSearchParams(location.search);
+      nextQs.set("simbolo", sym);
+      nextQs.set("tf", tf);
+      history.replaceState(null, "", location.pathname + "?" + nextQs.toString());
+    } catch (_) {}
+  }
+
+  function initChart(){
+    if (typeof window.LightweightCharts === "undefined") {
+      useFallback = true;
+      return;
+    }
+    chart = LightweightCharts.createChart(tvEl, {
+      layout: {
+        background: { type: "solid", color: "#05080f" },
+        textColor: "#94a3b8",
+        fontSize: 11,
+      },
+      grid: {
+        vertLines: { color: "rgba(30, 41, 59, 0.55)" },
+        horzLines: { color: "rgba(30, 41, 59, 0.55)" },
+      },
+      crosshair: {
+        mode: LightweightCharts.CrosshairMode.Normal,
+        vertLine: { color: "#475569", labelBackgroundColor: "#1e293b" },
+        horzLine: { color: "#475569", labelBackgroundColor: "#1e293b" },
+      },
+      rightPriceScale: {
+        borderColor: "#1e293b",
+        scaleMargins: { top: 0.08, bottom: 0.08 },
+      },
+      timeScale: {
+        borderColor: "#1e293b",
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: 12,
+      },
+      handleScroll: true,
+      handleScale: true,
+    });
+
+    candleSeries = chart.addCandlestickSeries({
+      upColor: "#26a69a",
+      downColor: "#ef5350",
+      borderUpColor: "#26a69a",
+      borderDownColor: "#ef5350",
+      wickUpColor: "#26a69a",
+      wickDownColor: "#ef5350",
+    });
+
+    ema20Series = chart.addLineSeries({ color: "#38bdf8", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+    ema50Series = chart.addLineSeries({ color: "#f59e0b", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+    ema200Series = chart.addLineSeries({ color: "#a78bfa", lineWidth: 1.6, priceLineVisible: false, lastValueVisible: false });
+    donHiSeries = chart.addLineSeries({ color: "rgba(148,163,184,0.45)", lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+    donLoSeries = chart.addLineSeries({ color: "rgba(148,163,184,0.45)", lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+
+    chart.timeScale().subscribeVisibleLogicalRangeChange(function(){
+      userMovedChart = true;
+      drawOverlay();
+    });
+    chart.subscribeCrosshairMove(function(param){
+      if (!payload || !payload.velas.length) return;
+      const dg = payload.digitos != null ? payload.digitos : 2;
+      const bar = param && param.seriesData ? param.seriesData.get(candleSeries) : null;
+      renderOhlc(bar || payload.velas[payload.velas.length - 1], dg);
+      drawOverlay();
+    });
+  }
+
+  function resizeAll(){
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    overlay.width = Math.round(w * dpr);
+    overlay.height = Math.round(h * dpr);
+    overlay.style.width = w + "px";
+    overlay.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (chart) chart.resize(w, h);
+    drawOverlay();
+  }
+
+  function renderPlanCard(plan, dg){
+    const card = document.getElementById("plan-card");
+    if (!card) return;
+    if (!layers.plan || !plan) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+    const badge = document.getElementById("plan-badge");
+    badge.textContent = plan.accion || "ESPERAR";
+    badge.className = "plan-badge " + (plan.semaforo || "gris");
+    document.getElementById("plan-when").textContent = plan.cuando_entrar || "—";
+    document.getElementById("plan-why").textContent = plan.motivo || "";
+    const grid = document.getElementById("plan-grid");
+    if (plan.entrada != null && plan.sl != null && plan.tp != null) {
+      const rPct = plan.riesgo_pct != null ? " (-" + plan.riesgo_pct + "%)" : "";
+      const bPct = plan.beneficio_pct != null ? " (+" + plan.beneficio_pct + "%)" : "";
+      const tp1Html = plan.tp1 != null
+        ? '<div class="plan-cell tp"><div class="pk">TP1 (2R)</div><div class="pv">' + fmtPx(plan.tp1, dg) + '</div></div>'
+        : '';
+      const rrHtml = '<div class="plan-cell rr"><div class="pk">Riesgo / Beneficio</div><div class="pv">' + (plan.rr ? "1 : " + plan.rr + " R" : "—") + '</div></div>';
+      grid.style.display = "grid";
+      grid.innerHTML =
+        '<div class="plan-cell ent"><div class="pk">Entrada</div><div class="pv">' + fmtPx(plan.entrada, dg) + '</div></div>' +
+        '<div class="plan-cell sl"><div class="pk">Stop Loss' + rPct + '</div><div class="pv">' + fmtPx(plan.sl, dg) + '</div></div>' +
+        '<div class="plan-cell tp"><div class="pk">Take Profit' + bPct + '</div><div class="pv">' + fmtPx(plan.tp, dg) + '</div></div>' +
+        (tp1Html || rrHtml) +
+        (tp1Html ? rrHtml : '');
+    } else {
+      grid.style.display = "none";
+      grid.innerHTML = "";
+    }
+  }
+
+  function clearPriceLines(){
+    if (!candleSeries) return;
+    for (const pl of priceLines) {
+      try { candleSeries.removePriceLine(pl); } catch(_) {}
+    }
+    priceLines = [];
+  }
+
+  function applyData(resetZoom){
+    if (!payload) return;
+    const dg = payload.digitos != null ? payload.digitos : 2;
+    const h = payload.hud || {};
+
+    document.getElementById("h-precio").textContent = fmt(h.precio, dg);
+    const chgEl = document.getElementById("h-chg");
+    const chg = Number(h.cambio_pct || 0);
+    chgEl.textContent = (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
+    chgEl.className = "tag " + (chg > 0 ? "bull" : chg < 0 ? "bear" : "neu");
+
+    const estEl = document.getElementById("h-est");
+    estEl.textContent = h.estructura === "ALCISTA" ? "ALCISTA ▲" : h.estructura === "BAJISTA" ? "BAJISTA ▼" : (h.estructura || "RANGO");
+    estEl.className = "tag " + (h.estructura === "ALCISTA" ? "bull" : h.estructura === "BAJISTA" ? "bear" : "neu");
+
+    const lastEl = document.getElementById("h-last");
+    if (h.ultimo_evento) {
+      lastEl.textContent = h.ultimo_evento.label + " @ " + fmt(h.ultimo_evento.price, dg);
+      lastEl.className = "tag " + (h.ultimo_evento.tipo === "CHoCH" ? "gold" : (h.ultimo_evento.dir > 0 ? "bull" : "bear"));
+    } else {
+      lastEl.textContent = "—";
+      lastEl.className = "tag neu";
+    }
+
+    document.getElementById("h-sesgo").textContent = "H1 " + (h.sesgo_h1 || "—") + " · M15 " + (h.sesgo_m15 || "—");
+    document.getElementById("h-atr").textContent = h.atr != null ? fmt(h.atr, dg) + " (" + (h.atr_pct != null ? h.atr_pct : 0) + "%)" : "—";
+    document.getElementById("h-spread").textContent = h.spread != null ? fmt(h.spread, dg) : "—";
+    document.getElementById("h-mesa").textContent = (h.estrategia || "—") + " · " + (h.estado_senal || "ESPERAR");
+
+    const pnlWrap = document.getElementById("h-pnl-wrap");
+    const pnlEl = document.getElementById("h-pnl");
+    if (h.pnl_flotante !== null && h.pnl_flotante !== undefined) {
+      pnlWrap.style.display = "flex";
+      const pv = Number(h.pnl_flotante);
+      pnlEl.textContent = (pv >= 0 ? "+$" : "-$") + Math.abs(pv).toFixed(2);
+      pnlEl.className = "tag " + (pv >= 0 ? "bull" : "bear");
+    } else {
+      pnlWrap.style.display = "none";
+    }
+
+    const avisoBar = document.getElementById("aviso-bar");
+    if (payload.aviso) {
+      avisoBar.textContent = "ℹ " + payload.aviso;
+      avisoBar.style.display = "block";
+    } else {
+      avisoBar.style.display = "none";
+    }
+
+    document.getElementById("leg-sym").innerHTML = "<b>" + payload.simbolo + " · " + (payload.tf_real || payload.tf) + "</b>";
+    if (payload.velas.length) {
+      renderOhlc(payload.velas[payload.velas.length - 1], dg);
+    }
+
+    const opsBox = document.getElementById("ops-box");
+    const ops = payload.operaciones || [];
+    if (layers.ops && ops.length) {
+      opsBox.style.display = "flex";
+      opsBox.innerHTML = ops.map(function(o){
+        const col = o.pnl >= 0 ? "#4fd1c5" : "#fca5a5";
+        const beTag = o.be_activo ? ' <span style="color:#f5b942">[BE]</span>' : "";
+        const rrTxt = o.rr ? " (1:" + o.rr + ")" : "";
+        return "<div><b>" + o.lado + " " + o.volumen + "</b> #" + o.ticket + beTag +
+          " · E " + fmt(o.entry, dg) + " · SL " + fmt(o.sl, dg) + " · TP " + fmt(o.tp, dg) + rrTxt +
+          ' · <b style="color:' + col + '">' + (o.pnl >= 0 ? "+$" : "-$") + Math.abs(o.pnl).toFixed(2) + "</b></div>";
+      }).join("");
+    } else {
+      opsBox.style.display = "none";
+    }
+
+    renderPlanCard(payload.plan_entrada, dg);
+
+    const gen = fmtLocalTime(payload.generado);
+    document.getElementById("status-foot").textContent =
+      "Fuente: " + payload.fuente + " · " + payload.velas.length + " velas · Swings: " +
+      (payload.swings || []).length + " · BOS/CHoCH: " + (payload.eventos || []).length + " · Act: " + gen;
+
+    if (useFallback || !chart) {
+      drawOverlay();
+      return;
+    }
+
+    const savedRange = !resetZoom && userMovedChart ? chart.timeScale().getVisibleLogicalRange() : null;
+
+    candleSeries.applyOptions({
+      priceFormat: { type: "price", precision: dg, minMove: Math.pow(10, -dg) },
+    });
+    candleSeries.setData(payload.velas);
+
+    if (layers.smc && payload.swings) {
+      const markers = payload.swings.map(function(sw){
+        return {
+          time: sw.time,
+          position: sw.kind === "SH" ? "aboveBar" : "belowBar",
+          color: sw.kind === "SH" ? (sw.tag === "HH" ? "#4fd1c5" : "#f87171") : (sw.tag === "HL" ? "#34d399" : "#fb923c"),
+          shape: "circle",
+          text: sw.tag,
+        };
+      }).sort(function(a,b){ return a.time - b.time; });
+      candleSeries.setMarkers(markers);
+    } else {
+      candleSeries.setMarkers([]);
+    }
+
+    const ind = payload.indicadores || {};
+    ema20Series.setData(layers.ind ? (ind.ema20 || []) : []);
+    ema50Series.setData(layers.ind ? (ind.ema50 || []) : []);
+    ema200Series.setData(layers.ind ? (ind.ema200 || []) : []);
+    donHiSeries.setData(layers.ind ? (ind.donchian_hi || []) : []);
+    donLoSeries.setData(layers.ind ? (ind.donchian_lo || []) : []);
+
+    clearPriceLines();
+    if (layers.ops && ops.length) {
+      for (const o of ops) {
+        if (o.entry) {
+          priceLines.push(candleSeries.createPriceLine({
+            price: o.entry,
+            color: "#f5b942",
+            lineWidth: 1.5,
+            lineStyle: 0,
+            axisLabelVisible: true,
+            title: o.lado + " #" + o.ticket,
+          }));
+        }
+        if (o.sl) {
+          priceLines.push(candleSeries.createPriceLine({
+            price: o.sl,
+            color: o.be_activo ? "#38bdf8" : "#ef5350",
+            lineWidth: 1.5,
+            lineStyle: 2,
+            axisLabelVisible: true,
+            title: o.be_activo ? "BE / SL" : "SL",
+          }));
+        }
+        if (o.tp) {
+          priceLines.push(candleSeries.createPriceLine({
+            price: o.tp,
+            color: "#26a69a",
+            lineWidth: 1.5,
+            lineStyle: 2,
+            axisLabelVisible: true,
+            title: o.rr ? "TP (1:" + o.rr + ")" : "TP",
+          }));
+        }
+      }
+    }
+
+    if (savedRange) {
+      try { chart.timeScale().setVisibleLogicalRange(savedRange); } catch(_) {}
+    } else {
+      chart.timeScale().fitContent();
+      userMovedChart = false;
+    }
+    requestAnimationFrame(drawOverlay);
+  }
+
+  function pill(text, x, y, bg, border, fg){
+    ctx.save();
+    ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+    const padX = 6, h = 17;
+    const w = ctx.measureText(text).width + padX * 2;
+    const rx = x - w / 2, ry = y - h / 2;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(rx, ry, w, h, 4);
+    } else {
+      ctx.rect(rx, ry, w, h);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawOverlay(){
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    if (!payload || !payload.velas || !payload.velas.length) return;
+
+    if (useFallback || !chart || !candleSeries) {
+      drawFallbackCanvas(w, h);
+      return;
+    }
+
+    const ts = chart.timeScale();
+    const chartRightX = Math.max(0, w - 68);
+    const toX = function(t){ return ts.timeToCoordinate(t); };
+    const toY = function(p){ return candleSeries.priceToCoordinate(p); };
+
+    const velas = payload.velas;
+    const lastT = velas[velas.length - 1].time;
+    const prevT = velas.length > 1 ? velas[velas.length - 2].time : lastT - 900;
+    const xLast = toX(lastT);
+    const xPrev = toX(prevT);
+    const pxPerSec = (xLast != null && xPrev != null && lastT > prevT) ? (xLast - xPrev) / (lastT - prevT) : 0;
+    const toXAny = function(t){
+      const direct = toX(t);
+      if (direct !== null && direct !== undefined) return direct;
+      if (xLast !== null && pxPerSec > 0 && t > lastT) return xLast + (t - lastT) * pxPerSec;
+      return null;
+    };
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, chartRightX, Math.max(0, h - 26));
+    ctx.clip();
+
+    const dg = payload.digitos != null ? payload.digitos : 2;
+    const rightLabels = [];
+
+    function drawRightPill(text, y, bg, border, fg, anchorY){
+      ctx.save();
+      ctx.font = "700 10px Inter, system-ui, sans-serif";
+      const padX = 6, bh = 16;
+      const tw = ctx.measureText(text).width + padX * 2;
+      const rx = chartRightX - tw - 6;
+      const ry = y - bh / 2;
+      if (anchorY != null && Math.abs(y - anchorY) > 3) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(rx - 8, anchorY);
+        ctx.lineTo(rx, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rx, ry, tw, bh, 4);
+      else ctx.rect(rx, ry, tw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, rx + padX, y + 0.5);
+      ctx.restore();
+    }
+
+    // 1) Zonas historicas mitigadas (solo si el usuario activo "Historial zonas")
+    if (layers.zones && layers.hist && payload.zonas_historial) {
+      for (const z of payload.zonas_historial) {
+        const yHi = toY(z.hi);
+        const yLo = toY(z.lo);
+        if (yHi == null || yLo == null) continue;
+        let x1 = toXAny(z.t1);
+        if (x1 == null) x1 = 0;
+        const x2 = chartRightX - 4;
+        if (x2 <= x1) continue;
+        const top = Math.min(yHi, yLo);
+        const bh = Math.max(4, Math.abs(yLo - yHi));
+        ctx.save();
+        ctx.fillStyle = "rgba(148, 163, 184, 0.05)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.fillRect(x1, top, x2 - x1, bh);
+        ctx.strokeRect(x1, top, x2 - x1, bh);
+        ctx.restore();
+      }
+    }
+
+    // 2) Zonas activas/frescas limpias (max 2 Oferta arriba + max 2 Demanda abajo)
+    if (layers.zones && payload.zonas) {
+      for (const z of payload.zonas) {
+        const yHi = toY(z.hi);
+        const yLo = toY(z.lo);
+        if (yHi == null || yLo == null) continue;
+        let x1 = toXAny(z.t1);
+        if (x1 == null) x1 = 0;
+        const x2 = chartRightX - 4;
+        if (x2 <= x1) continue;
+        const top = Math.min(yHi, yLo);
+        const bot = Math.max(yHi, yLo);
+        const bh = Math.max(5, bot - top);
+        const isDem = (z.rol === "DEMANDA") || (!z.rol && z.dir > 0);
+        const borderCol = isDem ? "#22c55e" : "#ef4444";
+        const fillCol = isDem ? "rgba(34, 197, 94, 0.13)" : "rgba(239, 68, 68, 0.13)";
+
+        ctx.save();
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(x1, top, x2 - x1, bh);
+        // Bordes superior e inferior solidos bien definidos
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, top);
+        ctx.lineTo(x2, top);
+        ctx.moveTo(x1, top + bh);
+        ctx.lineTo(x2, top + bh);
+        ctx.stroke();
+        // Barra vertical izquierda de anclaje
+        ctx.fillStyle = borderCol;
+        ctx.fillRect(x1, top, 3, bh);
+        ctx.restore();
+
+        rightLabels.push({
+          y: top + bh / 2,
+          anchorY: top + bh / 2,
+          text: z.label,
+          bg: isDem ? "rgba(11, 36, 22, 0.92)" : "rgba(42, 14, 16, 0.92)",
+          border: borderCol,
+          fg: isDem ? "#86efac" : "#fca5a5",
+        });
+      }
+    }
+
+    // 3) Liquidez cercana (max 1 EQH arriba + 1 EQL abajo)
+    if (layers.zones && payload.liquidez) {
+      for (const lq of payload.liquidez) {
+        const y = toY(lq.price);
+        if (y == null) continue;
+        let x1 = toXAny(lq.t1);
+        if (x1 == null) x1 = 0;
+        const x2 = chartRightX - 6;
+        ctx.save();
+        ctx.strokeStyle = "rgba(245, 185, 66, 0.65)";
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.restore();
+
+        rightLabels.push({
+          y: y,
+          anchorY: y,
+          text: lq.label,
+          bg: "rgba(38, 29, 10, 0.9)",
+          border: "rgba(245, 185, 66, 0.7)",
+          fg: "#fde047",
+        });
+      }
+    }
+
+    // 4) Caja visual estilo TradingView Long/Short Position para Plan de Entrada
+    const plan = payload.plan_entrada;
+    if (layers.plan && plan && plan.entrada != null && plan.sl != null && plan.tp != null) {
+      const yEnt = toY(plan.entrada);
+      const ySl = toY(plan.sl);
+      const yTp = toY(plan.tp);
+      const yTp1 = plan.tp1 != null ? toY(plan.tp1) : null;
+      if (yEnt != null && ySl != null && yTp != null) {
+        const boxRight = chartRightX - 6;
+        const rawStart = xLast != null ? xLast : (boxRight - 130);
+        const boxLeft = Math.max(0, Math.min(rawStart, boxRight - 110));
+        const boxW = Math.max(60, boxRight - boxLeft);
+
+        ctx.save();
+        // Zona SL (roja)
+        const slTop = Math.min(yEnt, ySl);
+        const slH = Math.max(3, Math.abs(ySl - yEnt));
+        ctx.fillStyle = "rgba(239, 68, 68, 0.17)";
+        ctx.fillRect(boxLeft, slTop, boxW, slH);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.75)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(boxLeft, slTop, boxW, slH);
+
+        // Zona TP (verde)
+        const tpTop = Math.min(yEnt, yTp);
+        const tpH = Math.max(3, Math.abs(yTp - yEnt));
+        ctx.fillStyle = "rgba(34, 197, 94, 0.15)";
+        ctx.fillRect(boxLeft, tpTop, boxW, tpH);
+        ctx.strokeStyle = "rgba(34, 197, 94, 0.75)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(boxLeft, tpTop, boxW, tpH);
+
+        // Linea TP1 punteada si existe
+        if (yTp1 != null) {
+          ctx.strokeStyle = "rgba(74, 222, 128, 0.85)";
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(boxLeft, yTp1);
+          ctx.lineTo(boxRight, yTp1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Linea ENTRADA nitida
+        ctx.strokeStyle = "#f5b942";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(boxLeft, yEnt);
+        ctx.lineTo(boxRight, yEnt);
+        ctx.stroke();
+        ctx.restore();
+
+        rightLabels.push({
+          y: yEnt, anchorY: yEnt,
+          text: "ENTRADA · " + fmtPx(plan.entrada, dg),
+          bg: "rgba(42, 31, 8, 0.95)", border: "#f5b942", fg: "#fde047",
+        });
+        rightLabels.push({
+          y: ySl, anchorY: ySl,
+          text: "SL · " + fmtPx(plan.sl, dg),
+          bg: "rgba(52, 14, 16, 0.95)", border: "#ef4444", fg: "#fecaca",
+        });
+        if (yTp1 != null) {
+          rightLabels.push({
+            y: yTp1, anchorY: yTp1,
+            text: "TP1 · " + fmtPx(plan.tp1, dg) + " (2R)",
+            bg: "rgba(10, 42, 24, 0.92)", border: "#4ade80", fg: "#bbf7d0",
+          });
+        }
+        rightLabels.push({
+          y: yTp, anchorY: yTp,
+          text: "TP · " + fmtPx(plan.tp, dg) + (plan.rr ? " (1:" + plan.rr + "R)" : ""),
+          bg: "rgba(10, 46, 24, 0.96)", border: "#22c55e", fg: "#86efac",
+        });
+      }
+    }
+
+    // 5) Algoritmo anti-solapamiento en eje Y (>= 20px) para todas las etiquetas derechas
+    if (rightLabels.length) {
+      const minY = 16;
+      const maxY = Math.max(minY + 20, h - 38);
+      const minGap = 20;
+      rightLabels.sort(function(a, b){ return a.y - b.y; });
+      for (let i = 0; i < rightLabels.length; i++) {
+        rightLabels[i].y = Math.max(minY, Math.min(maxY, rightLabels[i].y));
+        if (i > 0 && rightLabels[i].y - rightLabels[i - 1].y < minGap) {
+          rightLabels[i].y = rightLabels[i - 1].y + minGap;
+        }
+      }
+      for (let i = rightLabels.length - 1; i >= 0; i--) {
+        if (rightLabels[i].y > maxY) rightLabels[i].y = maxY;
+        if (i < rightLabels.length - 1 && rightLabels[i + 1].y - rightLabels[i].y < minGap) {
+          rightLabels[i].y = rightLabels[i + 1].y - minGap;
+        }
+      }
+      for (const lb of rightLabels) {
+        drawRightPill(lb.text, lb.y, lb.bg, lb.border, lb.fg, lb.anchorY);
+      }
+    }
+
+    if (layers.trend && payload.tendencias) {
+      for (const tl of payload.tendencias) {
+        const x1 = toXAny(tl.t1), y1 = toY(tl.p1);
+        const x2 = toXAny(tl.t2), y2 = toY(tl.p2);
+        const xp = toXAny(tl.t_proj), yp = toY(tl.p_proj);
+        if (x1 == null || y1 == null || x2 == null || y2 == null) continue;
+        const col = tl.dir > 0 ? "#26a69a" : "#ef5350";
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        if (xp != null && yp != null) {
+          ctx.setLineDash([6, 4]);
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(xp, yp);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = col;
+        const anchors = [[x1, y1], [x2, y2]];
+        for (const pt of anchors) {
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (layers.smc && payload.eventos) {
+      for (const ev of payload.eventos) {
+        const y = toY(ev.price);
+        const x1 = toXAny(ev.t1);
+        const x2 = toXAny(ev.t2);
+        if (y == null || x2 == null) continue;
+        const sx1 = x1 != null ? x1 : Math.max(0, x2 - 90);
+        const isChoch = ev.tipo === "CHoCH";
+        const isBull = ev.dir > 0;
+        const lineCol = isChoch ? "#f5b942" : (isBull ? "#26a69a" : "#ef5350");
+        const bgCol = isChoch ? "rgba(245, 185, 66, 0.22)" : (isBull ? "rgba(38, 166, 154, 0.22)" : "rgba(239, 83, 80, 0.22)");
+        const txtCol = isChoch ? "#fde68a" : (isBull ? "#5eead4" : "#fca5a5");
+
+        ctx.save();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = isChoch ? 1.8 : 1.3;
+        ctx.setLineDash(isChoch ? [5, 3] : [3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(sx1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const midX = (sx1 + x2) / 2;
+        const lblY = isBull ? y - 11 : y + 11;
+        pill(ev.label, midX, lblY, bgCol, lineCol, txtCol);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawFallbackCanvas(w, h){
+    const velas = payload.velas.slice(-120);
+    if (!velas.length) return;
+    const padL = 16, padR = 72, padT = 44, padB = 28;
+    const cw = w - padL - padR, ch = h - padT - padB;
+    let hi = -Infinity, lo = Infinity;
+    for (const v of velas) { if (v.high > hi) hi = v.high; if (v.low < lo) lo = v.low; }
+    const rng = Math.max(hi - lo, 1e-6);
+    hi += rng * 0.06; lo -= rng * 0.06;
+    const mapX = function(i){ return padL + (i + 0.5) * (cw / velas.length); };
+    const mapY = function(p){ return padT + (hi - p) / (hi - lo) * ch; };
+    const step = cw / velas.length;
+    const bw = Math.max(2, step * 0.65);
+
+    ctx.fillStyle = "#0b0f17";
+    ctx.fillRect(0, 0, w, h);
+
+    velas.forEach(function(v, i){
+      const x = mapX(i);
+      const up = v.close >= v.open;
+      ctx.strokeStyle = up ? "#26a69a" : "#ef5350";
+      ctx.fillStyle = up ? "#26a69a" : "#ef5350";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, mapY(v.high));
+      ctx.lineTo(x, mapY(v.low));
+      ctx.stroke();
+      const y1 = mapY(v.open), y2 = mapY(v.close);
+      ctx.fillRect(x - bw / 2, Math.min(y1, y2), bw, Math.max(1.5, Math.abs(y2 - y1)));
+    });
+  }
+
+  async function loadData(resetZoom){
+    const key = sym + "|" + tf;
+    const changed = key !== lastKey;
+    lastKey = key;
+    syncButtons();
+    try {
+      const url = "/api/grafico?simbolo=" + encodeURIComponent(sym) + "&tf=" + encodeURIComponent(tf) + "&velas=250";
+      const tgInit = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
+      const headers = tgInit ? { "X-Tg-Init": tgInit } : {};
+      const res = await fetch(url, { cache: "no-store", headers });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      payload = await res.json();
+      applyData(resetZoom || changed);
+    } catch (err) {
+      document.getElementById("status-foot").textContent = "Error cargando gráfico: " + err.message;
+    }
+  }
+
+  document.querySelectorAll("#sym-grp .pill-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ sym = btn.dataset.sym; loadData(true); });
+  });
+  document.querySelectorAll("#tf-grp .pill-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ tf = btn.dataset.tf; loadData(true); });
+  });
+  document.querySelectorAll(".layer-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      const k = btn.dataset.layer;
+      layers[k] = !layers[k];
+      btn.classList.toggle("on", layers[k]);
+      applyData(false);
+    });
+  });
+  document.getElementById("btn-reset").addEventListener("click", function(){
+    if (chart) {
+      chart.timeScale().fitContent();
+      userMovedChart = false;
+      requestAnimationFrame(drawOverlay);
+    }
+  });
+  document.getElementById("btn-refresh").addEventListener("click", function(){ loadData(false); });
+  const planToggle = document.getElementById("btn-plan-toggle");
+  if (planToggle) {
+    planToggle.addEventListener("click", function(){
+      const card = document.getElementById("plan-card");
+      const col = card.classList.toggle("collapsed");
+      planToggle.textContent = col ? "+" : "−";
+    });
+  }
+
+  window.addEventListener("message", function(ev){
+    if (ev.data && ev.data.type === "MESA_SET_SYM" && ev.data.simbolo) {
+      sym = ev.data.simbolo;
+      loadData(true);
+    }
+  });
+
+  initChart();
+  new ResizeObserver(resizeAll).observe(stage);
+  resizeAll();
+  loadData(true);
+  setInterval(function(){ loadData(false); }, 15000);
+})();
+</script>
+</body>
+</html>
