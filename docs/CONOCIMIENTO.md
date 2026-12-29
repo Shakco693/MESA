@@ -83,6 +83,11 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Más operaciones salen gratis | **D** | monótono en cartera: 134,2 ops/año → R/caída 23,48; 151,5 → 23,18; 174,7 → 17,49; 182,5 → **16,89**. El R total sube siempre y el rendimiento por unidad de caída baja siempre · `research/don/cartera_canal.py` |
 | Se pueden hacer ~98 operaciones **al día** manteniendo la ventaja | **D** | techo medido ~10/día y a ese ritmo no hay ventaja: el spread se come el 33-81 % del riesgo en M5 · [ADR-0010](adr/0010-frecuencia-diaria-no-alcanzable.md) |
 | Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
+| ORB de oro en hora de servidor | **B** | PF neto 1,39 / 1,47 y percentil 100 desde 2016; pierde en 2001-2016 · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
+| ORB de oro en hora UTC | **D** | percentil 27: era un error de huso · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
+| MOM_H1 en GOLD y ETHUSD, y SQUEEZE_H1, tienen ventaja | **C** | netas de swap no llegan a t 2 desde 2021 y su percentil es 25, 88, 73 y 56 · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
+| AGIL gana en ETHUSD y US100Cash | **C** | R neto −1 en 5 años y +1 en 17 meses · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
+| El swap se puede ignorar | **D** | se lleva entre el 14 % y el 33 % del beneficio de DON y MOM · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
 
 ## Cómo se sube de grado
 

@@ -31,6 +31,12 @@ updates:
     directory: /oficina3d
     schedule:
       interval: monthly
+    # postprocessing 6.39 exige three < 0.188: subirlo rompe npm ci. Quitar cuando postprocessing lo admita.
+    ignore:
+      - dependency-name: three
+        versions: [">=0.188"]
+      - dependency-name: "@types/three"
+        versions: [">=0.188"]
     cooldown:
       default-days: 7
     groups:

@@ -1998,7 +1998,7 @@ def gestionar_mom(s, mt: MT5, est: Estado, ahora: datetime) -> None:
 
 
 def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
-    """Familia ORB_LON_GOLD: ruptura del rango asiatico (00-06 UTC) en apertura Londres (07-11 UTC) para GOLD (0.10% riesgo)."""
+    """Familia ORB_LON_GOLD: ruptura del rango asiatico (00-06) en 07-11, hora de SERVIDOR, para GOLD (0.10% riesgo)."""
     sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
     if not orb_gold.simbolo_activo(sym):
         return prop, origen, gatillo
@@ -2017,7 +2017,7 @@ def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
 
     usadas = set(est.d.get("orb_usadas", []))
     try:
-        sig, mot = orb_gold.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, tz_velas=TZ_SERVER)
+        sig, mot = orb_gold.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p)
     except Exception as e:
         fila["orb"] = f"error: {str(e)[:70]}"
         log.warning("ORB_LON_GOLD %s fallo: %s", sym, str(e)[:160])
@@ -2027,7 +2027,7 @@ def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
         return prop, origen, gatillo
 
     clave_vela = f"{sym.upper()}|{sig.t}"
-    clave_dia = f"{sym.upper()}|{sig.fecha_utc}"
+    clave_dia = f"{sym.upper()}|{sig.dia}"
     if not simulacro:
         with est._lock:
             lst = list(est.d.get("orb_usadas", []))

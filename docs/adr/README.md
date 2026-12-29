@@ -48,3 +48,6 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0022](0022-motor-de-simulacion-en-rust.md) | El simulador de Monte Carlo se reescribe en Rust | aceptada | A |
 | [0023](0023-el-veto-de-tendencia-no-era-el-que-se-midio.md) | El veto de tendencia que se midió no es el que corre; se retira de DON | aceptada | A / B |
 | [0024](0024-la-politica-de-vetos-se-pasa-no-se-asume.md) | La política de vetos se pasa, no se asume | aceptada | A |
+| [0025](0025-orb-en-hora-de-servidor.md) | ORB de oro opera en la hora en que se validó | propuesta | B |
+| [0026](0026-don-sin-filtro-de-spread.md) | El filtro spread/ATR de DON se apaga antes de que alguien lo active | propuesta | B |
+| [0027](0027-el-jefe-llm-no-veta-a-las-exentas.md) | El LLM no veta a las familias exentas y sus alertas necesitan prueba | propuesta | S |

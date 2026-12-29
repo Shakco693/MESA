@@ -82,7 +82,7 @@ def test_orb_ruptura_londres_valida_y_parametros():
     sig, mot = orb.evaluar(df, 0.55, "GOLD")
     assert sig is not None, mot
     assert sig.lado == 1
-    assert sig.fecha_utc == "2026-12-22"
+    assert sig.dia == "2026-12-22"
     assert sig.velas_asia == 7
     assert sig.asian_high == pytest.approx(4060.0)
     assert sig.dist_sl == pytest.approx(1.5 * sig.atr)
@@ -90,17 +90,20 @@ def test_orb_ruptura_londres_valida_y_parametros():
     assert sig.tp == pytest.approx(sig.entrada + 12.0 * sig.dist_sl)
 
 
-def test_orb_respeta_tz_server_xm():
-    tz_xm = ZoneInfo("Europe/Athens")
-    # 08:00 UTC = 10:00 EET (invierno dic) -> valido en ventana Londres 07-11 UTC
-    df_ok = _h1_gold_orb(hora_ultima_utc=8, tz_server=tz_xm)
-    sig_ok, mot_ok = orb.evaluar(df_ok, 0.55, "GOLD", tz_velas=tz_xm)
-    assert sig_ok is not None, mot_ok
-
-    # 12:00 UTC = 14:00 EET -> fuera de ventana Londres
-    df_out = _h1_gold_orb(hora_ultima_utc=12, tz_server=tz_xm)
-    sig_out, mot_out = orb.evaluar(df_out, 0.55, "GOLD", tz_velas=tz_xm)
-    assert sig_out is None and "fuera de ventana Londres" in mot_out
+def test_orb_usa_la_hora_del_servidor_como_en_la_validacion():
+    """ADR-0025: el laboratorio midio con horas de servidor; en UTC la regla no bate al azar."""
+    # Velas naive de MT5: la 08:00 ES la hora 8 del servidor y opera.
+    sig, mot = orb.evaluar(_h1_gold_orb(hora_ultima_utc=8), 0.55, "GOLD")
+    assert sig is not None, mot
+    # Una vela de las 10:00 UTC son las 12:00 del servidor: fuera de la ventana 07-11.
+    aware = _h1_gold_orb(hora_ultima_utc=10)
+    aware.index = aware.index.tz_localize("UTC")
+    sig_u, mot_u = orb.evaluar(aware, 0.55, "GOLD")
+    assert sig_u is None and "fuera de ventana Londres (12;" in mot_u
+    # Las mismas velas, con zona de servidor explicita, dan lo mismo que naive.
+    loc = _h1_gold_orb(hora_ultima_utc=8)
+    loc.index = loc.index.tz_localize("Europe/Athens")
+    assert orb.evaluar(loc, 0.55, "GOLD")[0].entrada == sig.entrada
 
 
 def test_orb_requiere_min_4_velas_asia():
@@ -126,11 +129,11 @@ def test_orb_bloquea_contra_ema_y_anti_chase_y_spread():
     assert sig_s is None and "SL insuficiente vs spread" in mot_s
 
 
-def test_orb_una_senal_por_dia_utc():
+def test_orb_una_senal_por_dia():
     df = _h1_gold_orb(hora_ultima_utc=8, cierre_ultimo=4064.0)
     sig, _ = orb.evaluar(df, 0.55, "GOLD")
     assert sig is not None
-    sig2, mot2 = orb.evaluar(df, 0.55, "GOLD", usadas={f"GOLD|{sig.fecha_utc}"})
+    sig2, mot2 = orb.evaluar(df, 0.55, "GOLD", usadas={f"GOLD|{sig.dia}"})
     assert sig2 is None and "1 trade/dia" in mot2
 
 
