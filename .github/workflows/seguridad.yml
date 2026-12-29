@@ -72,13 +72,21 @@ jobs:
 
   dependencias:
     name: Dependencias vulnerables
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      VERSION: 2.8.1
+      SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      # Python, Rust y npm; las excepciones, con motivo y caducidad, en motor/osv-scanner.toml
+      - name: OSV-Scanner
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv" "https://github.com/google/osv-scanner/releases/download/v${VERSION}/osv-scanner_linux_amd64"
+          echo "${SHA256}  $RUNNER_TEMP/osv" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv"
+          "$RUNNER_TEMP/osv" scan source --lockfile uv.lock --lockfile motor/Cargo.lock --lockfile oficina3d/package-lock.json
