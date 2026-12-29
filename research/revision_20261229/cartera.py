@@ -21,3 +21,4 @@ def fila(et,ks):
     print(f"{et:36} ops/año {len(x)/a:5.0f} | {q.sum()/a:+6.1f} R/año = {q.sum()/a*.1:+5.1f} % | caída {dd:5.1f} R = {dd*.1:4.1f} % | Sharpe {q.mean()/q.std()*365.25**.5:4.2f} | R/caída {q.sum()/dd:4.1f} | años",[round(v) for v in y])
 fila("DON sola (4 activos)",D); fila("DON + ORB hora validada",D+[("ORBS","GOLD")]); fila("DON + ORB como opera hoy (UTC)",D+[("ORB","GOLD")])
 fila("Solo MOM + SQUEEZE",REST); fila("DON + MOM BTC",D+[("MOM","BTCUSD")]); fila("Todo H1 como opera hoy",D+REST+[("ORB","GOLD")]); fila("Todo H1 con ORB corregida",D+REST+[("ORBS","GOLD")])
+fila("Tras ADR-0028: DON + ORB + MOM BTC",D+[("ORBS","GOLD"),("MOM","BTCUSD")])

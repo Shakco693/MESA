@@ -51,3 +51,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0025](0025-orb-en-hora-de-servidor.md) | ORB de oro opera en la hora en que se validó | propuesta | B |
 | [0026](0026-don-sin-filtro-de-spread.md) | El filtro spread/ATR de DON se apaga antes de que alguien lo active | propuesta | B |
 | [0027](0027-el-jefe-llm-no-veta-a-las-exentas.md) | El LLM no veta a las familias exentas y sus alertas necesitan prueba | propuesta | S |
+| [0028](0028-se-pausan-mom-y-squeeze.md) | MOM en ETHUSD y GOLD y SQUEEZE se pausan; ORB pasa a EXPERIMENTAL | aceptada | C |

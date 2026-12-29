@@ -210,7 +210,8 @@ def test_gestion_be_15r_trailing_55_atr_monotonico_y_max_hold_168h():
     assert sqz.expiro_tiempo(t0, t0 + timedelta(hours=168))
 
 
-def test_integracion_runner_no_duplica_si_otra_familia_ya_disparo_y_atribucion(tmp_path):
+def test_integracion_runner_no_duplica_si_otra_familia_ya_disparo_y_atribucion(tmp_path, monkeypatch):
+    monkeypatch.setattr(sqz, "SIMBOLOS_PAUSADOS", ())      # el cableado, para el día que se reactive (ADR-0028)
     df = _velas_comprimidas(120, base=50_000.0)
     max_prev = float(df["high"].iloc[-13:-1].max())
     df.iloc[-1, df.columns.get_loc("open")] = max_prev - 10.0
