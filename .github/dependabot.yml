@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /motor
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      motor:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /oficina3d
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      oficina3d:
+        patterns: ["*"]

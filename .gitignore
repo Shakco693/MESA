@@ -46,3 +46,6 @@ research/replay_*/
 
 # velas descargadas para el laboratorio de cripto (se rebajan de MT5/Binance)
 research/cripto_lab/*.csv
+
+# entorno local de uv (pyproject.toml)
+.venv/

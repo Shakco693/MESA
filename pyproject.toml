@@ -1,0 +1,24 @@
+[project]
+name = "mesa-trading"
+version = "0.1.0"
+description = "Mesa de Trading (MT5, demo)"
+requires-python = "==3.12.*"
+dependencies = [
+    "MetaTrader5; sys_platform == 'win32'",
+    "numpy",
+    "pandas",
+    "python-dotenv",
+    "requests",
+    "tzdata",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'win32'", "sys_platform == 'linux'", "sys_platform == 'darwin'"]
+
+[tool.ruff.lint]
+# solo errores reales (nombres sin definir, sintaxis); el estilo del proyecto no se toca
+select = ["E9", "F63", "F7", "F82"]

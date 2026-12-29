@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from mesa.config import load_settings
+from mesa.config import ROOT, load_settings
 from mesa.runner import gestionar_consenso
 
 
@@ -120,6 +120,7 @@ def test_el_ciclo_lo_llama():
     assert f.index("gestionar_consenso") < f.index("gestionar_don")
 
 
+@pytest.mark.skipif(not (ROOT / ".env").exists(), reason="comprueba el .env del equipo que opera")
 def test_dos_posiciones_por_instrumento():
     from mesa.runner import limites
     assert limites(load_settings(), None, "US100Cash").max_posiciones == 2

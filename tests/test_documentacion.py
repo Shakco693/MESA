@@ -98,6 +98,7 @@ def test_don_sigue_activa_como_dice_el_adr_0001():
     assert don.despliegue()["riesgo_pct"] == 0.10         # el ADR insiste en que no sube
 
 
+@pytest.mark.skipif(not (RAIZ / ".env").exists(), reason="comprueba el .env del equipo que opera")
 def test_las_guardas_coinciden_con_sus_adrs():
     from mesa.config import load_settings
     from mesa.runner import limites
@@ -148,6 +149,7 @@ def test_el_adr_0012_lleva_el_coste_medido():
     assert "35, 40 y 45 dan exactamente el mismo resultado" in t
 
 
+@pytest.mark.skipif(not list((RAIZ / "data").glob("*_h1_multi.csv")), reason="los históricos no están en git")
 def test_el_banco_de_pruebas_cubre_todos_los_instrumentos_que_se_operan():
     """El 10-dic se estaban midiendo solo GOLD y US100Cash cuando el consenso opera en cuatro. Una
     regla validada en la mitad del universo no está validada: el canal 150 ya enseñó que un agregado
