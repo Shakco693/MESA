@@ -1,0 +1,1350 @@
+{
+  "meta": {
+    "split": "IS 60% / OOS 40% (same as verify_bsqz_m15.py)",
+    "spread_mult": 1.0,
+    "btc_range": [
+      "2024-02-07T20:45:00.000000000",
+      "2026-12-06T18:45:00.000000000"
+    ],
+    "btc_split": "2025-10-19T14:30:00.000000000",
+    "eth_range": [
+      "2024-02-07T20:45:00.000000000",
+      "2026-12-06T18:45:00.000000000"
+    ],
+    "eth_split": "2025-10-19T14:45:00.000000000"
+  },
+  "strategies": {
+    "MOM_H1": {
+      "BTCUSD": {
+        "baseline": {
+          "IS": {
+            "n": 266,
+            "tpm": 13.2,
+            "wr": 37.97,
+            "pf": 1.215,
+            "total_r": 35.27,
+            "avg_r": 0.1326,
+            "max_dd": 13.67,
+            "r_dd": 2.58,
+            "golazos_3r": 25,
+            "golazos_6r": 9
+          },
+          "OOS": {
+            "n": 172,
+            "tpm": 12.67,
+            "wr": 46.51,
+            "pf": 1.236,
+            "total_r": 21.7,
+            "avg_r": 0.1261,
+            "max_dd": 18.54,
+            "r_dd": 1.17,
+            "golazos_3r": 12,
+            "golazos_6r": 5
+          }
+        },
+        "range_atr": {
+          "1.8": {
+            "IS": {
+              "n": 235,
+              "tpm": 11.66,
+              "wr": 39.57,
+              "pf": 1.217,
+              "total_r": 30.78,
+              "avg_r": 0.131,
+              "max_dd": 15.65,
+              "r_dd": 1.97,
+              "golazos_3r": 20,
+              "golazos_6r": 7,
+              "filtered_3r": 5,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 156,
+              "tpm": 11.49,
+              "wr": 44.87,
+              "pf": 1.296,
+              "total_r": 25.43,
+              "avg_r": 0.163,
+              "max_dd": 16.03,
+              "r_dd": 1.59,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 240,
+              "tpm": 11.91,
+              "wr": 39.58,
+              "pf": 1.277,
+              "total_r": 40.23,
+              "avg_r": 0.1676,
+              "max_dd": 14.9,
+              "r_dd": 2.7,
+              "golazos_3r": 21,
+              "golazos_6r": 7,
+              "filtered_3r": 4,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 158,
+              "tpm": 11.64,
+              "wr": 45.57,
+              "pf": 1.292,
+              "total_r": 25.07,
+              "avg_r": 0.1587,
+              "max_dd": 17.17,
+              "r_dd": 1.46,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 247,
+              "tpm": 12.25,
+              "wr": 38.46,
+              "pf": 1.237,
+              "total_r": 35.78,
+              "avg_r": 0.1449,
+              "max_dd": 14.9,
+              "r_dd": 2.4,
+              "golazos_3r": 22,
+              "golazos_6r": 7,
+              "filtered_3r": 3,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 161,
+              "tpm": 11.86,
+              "wr": 45.96,
+              "pf": 1.28,
+              "total_r": 24.4,
+              "avg_r": 0.1516,
+              "max_dd": 18.14,
+              "r_dd": 1.35,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 251,
+              "tpm": 12.45,
+              "wr": 39.04,
+              "pf": 1.277,
+              "total_r": 42.09,
+              "avg_r": 0.1677,
+              "max_dd": 14.9,
+              "r_dd": 2.82,
+              "golazos_3r": 23,
+              "golazos_6r": 9,
+              "filtered_3r": 2,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 162,
+              "tpm": 11.93,
+              "wr": 46.3,
+              "pf": 1.296,
+              "total_r": 25.74,
+              "avg_r": 0.1589,
+              "max_dd": 17.83,
+              "r_dd": 1.44,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "3.0": {
+            "IS": {
+              "n": 261,
+              "tpm": 12.95,
+              "wr": 37.55,
+              "pf": 1.196,
+              "total_r": 31.83,
+              "avg_r": 0.1219,
+              "max_dd": 15.9,
+              "r_dd": 2.0,
+              "golazos_3r": 23,
+              "golazos_6r": 8,
+              "filtered_3r": 2,
+              "filtered_6r": 1
+            },
+            "OOS": {
+              "n": 166,
+              "tpm": 12.23,
+              "wr": 46.39,
+              "pf": 1.261,
+              "total_r": 23.24,
+              "avg_r": 0.14,
+              "max_dd": 18.83,
+              "r_dd": 1.23,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        },
+        "body_atr": {
+          "1.5": {
+            "IS": {
+              "n": 251,
+              "tpm": 12.45,
+              "wr": 38.25,
+              "pf": 1.196,
+              "total_r": 30.43,
+              "avg_r": 0.1212,
+              "max_dd": 14.02,
+              "r_dd": 2.17,
+              "golazos_3r": 22,
+              "golazos_6r": 8,
+              "filtered_3r": 3,
+              "filtered_6r": 1
+            },
+            "OOS": {
+              "n": 159,
+              "tpm": 11.71,
+              "wr": 47.17,
+              "pf": 1.332,
+              "total_r": 27.85,
+              "avg_r": 0.1752,
+              "max_dd": 17.03,
+              "r_dd": 1.64,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "1.8": {
+            "IS": {
+              "n": 254,
+              "tpm": 12.6,
+              "wr": 37.8,
+              "pf": 1.186,
+              "total_r": 29.2,
+              "avg_r": 0.115,
+              "max_dd": 14.9,
+              "r_dd": 1.96,
+              "golazos_3r": 22,
+              "golazos_6r": 7,
+              "filtered_3r": 3,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 162,
+              "tpm": 11.93,
+              "wr": 46.3,
+              "pf": 1.297,
+              "total_r": 25.8,
+              "avg_r": 0.1592,
+              "max_dd": 16.43,
+              "r_dd": 1.57,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 255,
+              "tpm": 12.65,
+              "wr": 37.65,
+              "pf": 1.184,
+              "total_r": 29.02,
+              "avg_r": 0.1138,
+              "max_dd": 14.9,
+              "r_dd": 1.95,
+              "golazos_3r": 22,
+              "golazos_6r": 7,
+              "filtered_3r": 3,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 165,
+              "tpm": 12.16,
+              "wr": 46.67,
+              "pf": 1.267,
+              "total_r": 23.5,
+              "avg_r": 0.1424,
+              "max_dd": 18.83,
+              "r_dd": 1.25,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 257,
+              "tpm": 12.75,
+              "wr": 38.13,
+              "pf": 1.256,
+              "total_r": 40.54,
+              "avg_r": 0.1577,
+              "max_dd": 15.06,
+              "r_dd": 2.69,
+              "golazos_3r": 24,
+              "golazos_6r": 9,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 166,
+              "tpm": 12.23,
+              "wr": 46.99,
+              "pf": 1.277,
+              "total_r": 24.34,
+              "avg_r": 0.1466,
+              "max_dd": 18.73,
+              "r_dd": 1.3,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 261,
+              "tpm": 12.95,
+              "wr": 37.16,
+              "pf": 1.216,
+              "total_r": 35.22,
+              "avg_r": 0.1349,
+              "max_dd": 16.06,
+              "r_dd": 2.19,
+              "golazos_3r": 24,
+              "golazos_6r": 9,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 168,
+              "tpm": 12.38,
+              "wr": 47.62,
+              "pf": 1.281,
+              "total_r": 24.71,
+              "avg_r": 0.1471,
+              "max_dd": 17.54,
+              "r_dd": 1.41,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        }
+      },
+      "ETHUSD": {
+        "baseline": {
+          "IS": {
+            "n": 269,
+            "tpm": 13.35,
+            "wr": 36.8,
+            "pf": 1.166,
+            "total_r": 28.14,
+            "avg_r": 0.1046,
+            "max_dd": 26.84,
+            "r_dd": 1.05,
+            "golazos_3r": 24,
+            "golazos_6r": 10
+          },
+          "OOS": {
+            "n": 176,
+            "tpm": 12.97,
+            "wr": 38.64,
+            "pf": 0.865,
+            "total_r": -14.56,
+            "avg_r": -0.0827,
+            "max_dd": 29.85,
+            "r_dd": -0.49,
+            "golazos_3r": 14,
+            "golazos_6r": 4
+          }
+        },
+        "range_atr": {
+          "1.8": {
+            "IS": {
+              "n": 241,
+              "tpm": 11.96,
+              "wr": 35.27,
+              "pf": 1.168,
+              "total_r": 26.28,
+              "avg_r": 0.109,
+              "max_dd": 25.1,
+              "r_dd": 1.05,
+              "golazos_3r": 23,
+              "golazos_6r": 8,
+              "filtered_3r": 1,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 159,
+              "tpm": 11.71,
+              "wr": 38.99,
+              "pf": 0.775,
+              "total_r": -21.84,
+              "avg_r": -0.1374,
+              "max_dd": 33.94,
+              "r_dd": -0.64,
+              "golazos_3r": 12,
+              "golazos_6r": 2,
+              "filtered_3r": 2,
+              "filtered_6r": 2
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 247,
+              "tpm": 12.25,
+              "wr": 36.44,
+              "pf": 1.17,
+              "total_r": 26.61,
+              "avg_r": 0.1077,
+              "max_dd": 25.78,
+              "r_dd": 1.03,
+              "golazos_3r": 23,
+              "golazos_6r": 8,
+              "filtered_3r": 1,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 162,
+              "tpm": 11.93,
+              "wr": 38.89,
+              "pf": 0.76,
+              "total_r": -23.74,
+              "avg_r": -0.1465,
+              "max_dd": 35.84,
+              "r_dd": -0.66,
+              "golazos_3r": 12,
+              "golazos_6r": 2,
+              "filtered_3r": 2,
+              "filtered_6r": 2
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 253,
+              "tpm": 12.55,
+              "wr": 37.55,
+              "pf": 1.175,
+              "total_r": 27.65,
+              "avg_r": 0.1093,
+              "max_dd": 25.68,
+              "r_dd": 1.08,
+              "golazos_3r": 24,
+              "golazos_6r": 8,
+              "filtered_3r": 0,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 166,
+              "tpm": 12.23,
+              "wr": 37.95,
+              "pf": 0.761,
+              "total_r": -24.57,
+              "avg_r": -0.148,
+              "max_dd": 37.67,
+              "r_dd": -0.65,
+              "golazos_3r": 12,
+              "golazos_6r": 2,
+              "filtered_3r": 2,
+              "filtered_6r": 2
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 257,
+              "tpm": 12.75,
+              "wr": 37.35,
+              "pf": 1.17,
+              "total_r": 27.38,
+              "avg_r": 0.1065,
+              "max_dd": 25.68,
+              "r_dd": 1.07,
+              "golazos_3r": 24,
+              "golazos_6r": 7,
+              "filtered_3r": 0,
+              "filtered_6r": 3
+            },
+            "OOS": {
+              "n": 171,
+              "tpm": 12.6,
+              "wr": 37.43,
+              "pf": 0.735,
+              "total_r": -28.32,
+              "avg_r": -0.1656,
+              "max_dd": 40.57,
+              "r_dd": -0.7,
+              "golazos_3r": 12,
+              "golazos_6r": 2,
+              "filtered_3r": 2,
+              "filtered_6r": 2
+            }
+          },
+          "3.0": {
+            "IS": {
+              "n": 261,
+              "tpm": 12.95,
+              "wr": 36.78,
+              "pf": 1.189,
+              "total_r": 31.11,
+              "avg_r": 0.1192,
+              "max_dd": 26.68,
+              "r_dd": 1.17,
+              "golazos_3r": 24,
+              "golazos_6r": 10,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 177,
+              "tpm": 13.04,
+              "wr": 38.42,
+              "pf": 0.853,
+              "total_r": -16.03,
+              "avg_r": -0.0905,
+              "max_dd": 30.99,
+              "r_dd": -0.52,
+              "golazos_3r": 14,
+              "golazos_6r": 4,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        },
+        "body_atr": {
+          "1.5": {
+            "IS": {
+              "n": 249,
+              "tpm": 12.35,
+              "wr": 37.75,
+              "pf": 1.203,
+              "total_r": 31.47,
+              "avg_r": 0.1264,
+              "max_dd": 25.68,
+              "r_dd": 1.23,
+              "golazos_3r": 24,
+              "golazos_6r": 8,
+              "filtered_3r": 0,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 168,
+              "tpm": 12.38,
+              "wr": 38.1,
+              "pf": 0.821,
+              "total_r": -18.57,
+              "avg_r": -0.1105,
+              "max_dd": 31.31,
+              "r_dd": -0.59,
+              "golazos_3r": 13,
+              "golazos_6r": 3,
+              "filtered_3r": 1,
+              "filtered_6r": 1
+            }
+          },
+          "1.8": {
+            "IS": {
+              "n": 258,
+              "tpm": 12.8,
+              "wr": 36.82,
+              "pf": 1.149,
+              "total_r": 24.28,
+              "avg_r": 0.0941,
+              "max_dd": 26.68,
+              "r_dd": 0.91,
+              "golazos_3r": 24,
+              "golazos_6r": 8,
+              "filtered_3r": 0,
+              "filtered_6r": 2
+            },
+            "OOS": {
+              "n": 171,
+              "tpm": 12.6,
+              "wr": 38.6,
+              "pf": 0.842,
+              "total_r": -16.63,
+              "avg_r": -0.0973,
+              "max_dd": 28.79,
+              "r_dd": -0.58,
+              "golazos_3r": 13,
+              "golazos_6r": 3,
+              "filtered_3r": 1,
+              "filtered_6r": 1
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 260,
+              "tpm": 12.9,
+              "wr": 36.54,
+              "pf": 1.156,
+              "total_r": 25.72,
+              "avg_r": 0.0989,
+              "max_dd": 26.68,
+              "r_dd": 0.96,
+              "golazos_3r": 24,
+              "golazos_6r": 9,
+              "filtered_3r": 0,
+              "filtered_6r": 1
+            },
+            "OOS": {
+              "n": 171,
+              "tpm": 12.6,
+              "wr": 38.6,
+              "pf": 0.842,
+              "total_r": -16.63,
+              "avg_r": -0.0973,
+              "max_dd": 28.79,
+              "r_dd": -0.58,
+              "golazos_3r": 13,
+              "golazos_6r": 3,
+              "filtered_3r": 1,
+              "filtered_6r": 1
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 262,
+              "tpm": 13.0,
+              "wr": 36.64,
+              "pf": 1.15,
+              "total_r": 24.82,
+              "avg_r": 0.0947,
+              "max_dd": 26.68,
+              "r_dd": 0.93,
+              "golazos_3r": 24,
+              "golazos_6r": 9,
+              "filtered_3r": 0,
+              "filtered_6r": 1
+            },
+            "OOS": {
+              "n": 174,
+              "tpm": 12.82,
+              "wr": 37.93,
+              "pf": 0.818,
+              "total_r": -19.63,
+              "avg_r": -0.1128,
+              "max_dd": 31.79,
+              "r_dd": -0.62,
+              "golazos_3r": 13,
+              "golazos_6r": 3,
+              "filtered_3r": 1,
+              "filtered_6r": 1
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 263,
+              "tpm": 13.05,
+              "wr": 36.88,
+              "pf": 1.182,
+              "total_r": 30.21,
+              "avg_r": 0.1149,
+              "max_dd": 26.68,
+              "r_dd": 1.13,
+              "golazos_3r": 24,
+              "golazos_6r": 10,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 176,
+              "tpm": 12.97,
+              "wr": 38.07,
+              "pf": 0.856,
+              "total_r": -15.66,
+              "avg_r": -0.089,
+              "max_dd": 30.62,
+              "r_dd": -0.51,
+              "golazos_3r": 14,
+              "golazos_6r": 4,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        }
+      }
+    },
+    "SQUEEZE_H1": {
+      "BTCUSD": {
+        "baseline": {
+          "IS": {
+            "n": 263,
+            "tpm": 13.05,
+            "wr": 41.44,
+            "pf": 1.156,
+            "total_r": 23.88,
+            "avg_r": 0.0908,
+            "max_dd": 19.9,
+            "r_dd": 1.2,
+            "golazos_3r": 20,
+            "golazos_6r": 7
+          },
+          "OOS": {
+            "n": 185,
+            "tpm": 13.63,
+            "wr": 44.32,
+            "pf": 1.225,
+            "total_r": 23.17,
+            "avg_r": 0.1252,
+            "max_dd": 18.68,
+            "r_dd": 1.24,
+            "golazos_3r": 13,
+            "golazos_6r": 6
+          }
+        },
+        "range_atr": {
+          "1.8": {
+            "IS": {
+              "n": 259,
+              "tpm": 12.85,
+              "wr": 37.45,
+              "pf": 0.895,
+              "total_r": -16.94,
+              "avg_r": -0.0654,
+              "max_dd": 37.77,
+              "r_dd": -0.45,
+              "golazos_3r": 20,
+              "golazos_6r": 7,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 169,
+              "tpm": 12.45,
+              "wr": 42.01,
+              "pf": 1.127,
+              "total_r": 12.47,
+              "avg_r": 0.0738,
+              "max_dd": 17.52,
+              "r_dd": 0.71,
+              "golazos_3r": 12,
+              "golazos_6r": 5,
+              "filtered_3r": 1,
+              "filtered_6r": 1
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 249,
+              "tpm": 12.35,
+              "wr": 40.16,
+              "pf": 1.034,
+              "total_r": 5.06,
+              "avg_r": 0.0203,
+              "max_dd": 22.05,
+              "r_dd": 0.23,
+              "golazos_3r": 20,
+              "golazos_6r": 7,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 174,
+              "tpm": 12.82,
+              "wr": 44.83,
+              "pf": 1.216,
+              "total_r": 20.74,
+              "avg_r": 0.1192,
+              "max_dd": 15.32,
+              "r_dd": 1.35,
+              "golazos_3r": 12,
+              "golazos_6r": 6,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 252,
+              "tpm": 12.5,
+              "wr": 40.48,
+              "pf": 1.043,
+              "total_r": 6.35,
+              "avg_r": 0.0252,
+              "max_dd": 22.02,
+              "r_dd": 0.29,
+              "golazos_3r": 20,
+              "golazos_6r": 7,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 180,
+              "tpm": 13.26,
+              "wr": 44.44,
+              "pf": 1.223,
+              "total_r": 22.34,
+              "avg_r": 0.1241,
+              "max_dd": 17.32,
+              "r_dd": 1.29,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 254,
+              "tpm": 12.6,
+              "wr": 40.94,
+              "pf": 1.139,
+              "total_r": 20.7,
+              "avg_r": 0.0815,
+              "max_dd": 20.27,
+              "r_dd": 1.02,
+              "golazos_3r": 21,
+              "golazos_6r": 7,
+              "filtered_3r": -1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 182,
+              "tpm": 13.41,
+              "wr": 45.05,
+              "pf": 1.218,
+              "total_r": 21.78,
+              "avg_r": 0.1197,
+              "max_dd": 19.05,
+              "r_dd": 1.14,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "3.0": {
+            "IS": {
+              "n": 257,
+              "tpm": 12.75,
+              "wr": 40.86,
+              "pf": 1.142,
+              "total_r": 21.4,
+              "avg_r": 0.0833,
+              "max_dd": 17.9,
+              "r_dd": 1.2,
+              "golazos_3r": 19,
+              "golazos_6r": 7,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 183,
+              "tpm": 13.48,
+              "wr": 44.81,
+              "pf": 1.21,
+              "total_r": 21.2,
+              "avg_r": 0.1158,
+              "max_dd": 18.68,
+              "r_dd": 1.13,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        },
+        "body_atr": {
+          "1.5": {
+            "IS": {
+              "n": 260,
+              "tpm": 12.9,
+              "wr": 40.0,
+              "pf": 1.06,
+              "total_r": 9.43,
+              "avg_r": 0.0363,
+              "max_dd": 24.13,
+              "r_dd": 0.39,
+              "golazos_3r": 21,
+              "golazos_6r": 8,
+              "filtered_3r": -1,
+              "filtered_6r": -1
+            },
+            "OOS": {
+              "n": 178,
+              "tpm": 13.11,
+              "wr": 43.82,
+              "pf": 1.199,
+              "total_r": 19.85,
+              "avg_r": 0.1115,
+              "max_dd": 18.81,
+              "r_dd": 1.06,
+              "golazos_3r": 13,
+              "golazos_6r": 5,
+              "filtered_3r": 0,
+              "filtered_6r": 1
+            }
+          },
+          "1.8": {
+            "IS": {
+              "n": 254,
+              "tpm": 12.6,
+              "wr": 41.34,
+              "pf": 1.125,
+              "total_r": 18.5,
+              "avg_r": 0.0728,
+              "max_dd": 18.71,
+              "r_dd": 0.99,
+              "golazos_3r": 20,
+              "golazos_6r": 7,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 184,
+              "tpm": 13.55,
+              "wr": 44.57,
+              "pf": 1.215,
+              "total_r": 21.97,
+              "avg_r": 0.1194,
+              "max_dd": 17.86,
+              "r_dd": 1.23,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 256,
+              "tpm": 12.7,
+              "wr": 41.02,
+              "pf": 1.12,
+              "total_r": 18.03,
+              "avg_r": 0.0704,
+              "max_dd": 21.81,
+              "r_dd": 0.83,
+              "golazos_3r": 21,
+              "golazos_6r": 7,
+              "filtered_3r": -1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 184,
+              "tpm": 13.55,
+              "wr": 44.57,
+              "pf": 1.216,
+              "total_r": 22.02,
+              "avg_r": 0.1197,
+              "max_dd": 17.86,
+              "r_dd": 1.23,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 258,
+              "tpm": 12.8,
+              "wr": 41.09,
+              "pf": 1.132,
+              "total_r": 19.94,
+              "avg_r": 0.0773,
+              "max_dd": 18.9,
+              "r_dd": 1.06,
+              "golazos_3r": 21,
+              "golazos_6r": 7,
+              "filtered_3r": -1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 184,
+              "tpm": 13.55,
+              "wr": 44.57,
+              "pf": 1.198,
+              "total_r": 20.2,
+              "avg_r": 0.1098,
+              "max_dd": 18.68,
+              "r_dd": 1.08,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 263,
+              "tpm": 13.05,
+              "wr": 41.44,
+              "pf": 1.151,
+              "total_r": 23.14,
+              "avg_r": 0.088,
+              "max_dd": 18.9,
+              "r_dd": 1.22,
+              "golazos_3r": 21,
+              "golazos_6r": 7,
+              "filtered_3r": -1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 184,
+              "tpm": 13.55,
+              "wr": 44.57,
+              "pf": 1.198,
+              "total_r": 20.2,
+              "avg_r": 0.1098,
+              "max_dd": 18.68,
+              "r_dd": 1.08,
+              "golazos_3r": 13,
+              "golazos_6r": 6,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            }
+          }
+        }
+      },
+      "ETHUSD": {
+        "baseline": {
+          "IS": {
+            "n": 275,
+            "tpm": 13.64,
+            "wr": 33.09,
+            "pf": 1.192,
+            "total_r": 35.08,
+            "avg_r": 0.1276,
+            "max_dd": 25.87,
+            "r_dd": 1.36,
+            "golazos_3r": 25,
+            "golazos_6r": 11
+          },
+          "OOS": {
+            "n": 176,
+            "tpm": 12.97,
+            "wr": 38.64,
+            "pf": 1.049,
+            "total_r": 5.26,
+            "avg_r": 0.0299,
+            "max_dd": 22.63,
+            "r_dd": 0.23,
+            "golazos_3r": 14,
+            "golazos_6r": 1
+          }
+        },
+        "range_atr": {
+          "1.8": {
+            "IS": {
+              "n": 247,
+              "tpm": 12.25,
+              "wr": 35.63,
+              "pf": 1.339,
+              "total_r": 53.36,
+              "avg_r": 0.216,
+              "max_dd": 18.09,
+              "r_dd": 2.95,
+              "golazos_3r": 24,
+              "golazos_6r": 11,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 170,
+              "tpm": 12.52,
+              "wr": 37.06,
+              "pf": 0.987,
+              "total_r": -1.43,
+              "avg_r": -0.0084,
+              "max_dd": 27.14,
+              "r_dd": -0.05,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 255,
+              "tpm": 12.65,
+              "wr": 34.9,
+              "pf": 1.303,
+              "total_r": 49.76,
+              "avg_r": 0.1952,
+              "max_dd": 19.36,
+              "r_dd": 2.57,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 173,
+              "tpm": 12.74,
+              "wr": 36.99,
+              "pf": 0.975,
+              "total_r": -2.73,
+              "avg_r": -0.0158,
+              "max_dd": 29.45,
+              "r_dd": -0.09,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 259,
+              "tpm": 12.85,
+              "wr": 33.98,
+              "pf": 1.277,
+              "total_r": 46.84,
+              "avg_r": 0.1809,
+              "max_dd": 20.36,
+              "r_dd": 2.3,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 172,
+              "tpm": 12.67,
+              "wr": 37.21,
+              "pf": 1.009,
+              "total_r": 1.01,
+              "avg_r": 0.0059,
+              "max_dd": 24.8,
+              "r_dd": 0.04,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 265,
+              "tpm": 13.15,
+              "wr": 33.21,
+              "pf": 1.233,
+              "total_r": 40.84,
+              "avg_r": 0.1541,
+              "max_dd": 21.36,
+              "r_dd": 1.91,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 174,
+              "tpm": 12.82,
+              "wr": 36.78,
+              "pf": 0.996,
+              "total_r": -0.49,
+              "avg_r": -0.0028,
+              "max_dd": 25.8,
+              "r_dd": -0.02,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "3.0": {
+            "IS": {
+              "n": 275,
+              "tpm": 13.64,
+              "wr": 32.36,
+              "pf": 1.175,
+              "total_r": 32.38,
+              "avg_r": 0.1178,
+              "max_dd": 23.87,
+              "r_dd": 1.36,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 175,
+              "tpm": 12.89,
+              "wr": 38.29,
+              "pf": 1.024,
+              "total_r": 2.54,
+              "avg_r": 0.0145,
+              "max_dd": 23.24,
+              "r_dd": 0.11,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          }
+        },
+        "body_atr": {
+          "1.5": {
+            "IS": {
+              "n": 267,
+              "tpm": 13.25,
+              "wr": 32.58,
+              "pf": 1.207,
+              "total_r": 36.86,
+              "avg_r": 0.1381,
+              "max_dd": 19.11,
+              "r_dd": 1.93,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 172,
+              "tpm": 12.67,
+              "wr": 37.21,
+              "pf": 1.021,
+              "total_r": 2.24,
+              "avg_r": 0.013,
+              "max_dd": 23.44,
+              "r_dd": 0.1,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "1.8": {
+            "IS": {
+              "n": 273,
+              "tpm": 13.54,
+              "wr": 32.23,
+              "pf": 1.181,
+              "total_r": 33.1,
+              "avg_r": 0.1212,
+              "max_dd": 23.11,
+              "r_dd": 1.43,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 173,
+              "tpm": 12.74,
+              "wr": 36.99,
+              "pf": 1.011,
+              "total_r": 1.24,
+              "avg_r": 0.0072,
+              "max_dd": 23.44,
+              "r_dd": 0.05,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.0": {
+            "IS": {
+              "n": 274,
+              "tpm": 13.59,
+              "wr": 32.12,
+              "pf": 1.18,
+              "total_r": 33.14,
+              "avg_r": 0.1209,
+              "max_dd": 22.11,
+              "r_dd": 1.5,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 173,
+              "tpm": 12.74,
+              "wr": 37.57,
+              "pf": 1.022,
+              "total_r": 2.34,
+              "avg_r": 0.0135,
+              "max_dd": 22.91,
+              "r_dd": 0.1,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.2": {
+            "IS": {
+              "n": 275,
+              "tpm": 13.64,
+              "wr": 32.36,
+              "pf": 1.175,
+              "total_r": 32.38,
+              "avg_r": 0.1178,
+              "max_dd": 23.87,
+              "r_dd": 1.36,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 173,
+              "tpm": 12.74,
+              "wr": 38.15,
+              "pf": 1.032,
+              "total_r": 3.44,
+              "avg_r": 0.0199,
+              "max_dd": 21.81,
+              "r_dd": 0.16,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          },
+          "2.5": {
+            "IS": {
+              "n": 274,
+              "tpm": 13.59,
+              "wr": 32.48,
+              "pf": 1.184,
+              "total_r": 33.88,
+              "avg_r": 0.1236,
+              "max_dd": 23.87,
+              "r_dd": 1.42,
+              "golazos_3r": 25,
+              "golazos_6r": 11,
+              "filtered_3r": 0,
+              "filtered_6r": 0
+            },
+            "OOS": {
+              "n": 175,
+              "tpm": 12.89,
+              "wr": 37.71,
+              "pf": 1.013,
+              "total_r": 1.44,
+              "avg_r": 0.0083,
+              "max_dd": 23.81,
+              "r_dd": 0.06,
+              "golazos_3r": 13,
+              "golazos_6r": 1,
+              "filtered_3r": 1,
+              "filtered_6r": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

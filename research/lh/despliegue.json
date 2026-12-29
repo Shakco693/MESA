@@ -1,0 +1,31 @@
+{
+ "estado": "EXPERIMENTAL",
+ "familia": "LH",
+ "nombre": "H4-M1 LIQUIDITY HUNTER",
+ "simbolos": [
+  "GOLD",
+  "US100Cash"
+ ],
+ "riesgo_pct": 0.1,
+ "params": {
+  "mecha_min": 0.15,
+  "cuerpo_min": 0.1,
+  "barrido_max_velas": 150,
+  "recupera_max": 25,
+  "estructura_n": 12,
+  "desplaza_atr": 1.0,
+  "retro_max": 60,
+  "retro_min_pct": 0.2,
+  "retro_max_pct": 0.85,
+  "atr_n": 14,
+  "margen_sl": 0.15,
+  "tp_r": 1.0,
+  "max_horas": 4.0,
+  "una_por_vela_h4": true,
+  "desplaza_max": 45,
+  "sl_min_atr": 0.5
+ },
+ "nota": "EXPERIMENTAL desde el 8-dic-2026. Politica del usuario 8-dic-2026: nada en SOMBRA, todo se prueba en DEMO hasta confirmar en vivo. No se congela ni se apaga nada por backtest; la vigilancia sigue activa y puede cortar. Medicion preliminar: 61 senales en 82 dias, PF 1,81 con TP 1,5R (t +2,25), pero un solo regimen y todo dentro de muestra. research/lh/PROTOCOLO.md sigue sin completarse.",
+ "nota_calibracion": "Deteccion aflojada el 7-dic-2026 (config C del barrido de parametros). Se relajo SOLO el contexto H4 (mecha 25%->15%, cuerpo 15%->10%) y los plazos (recuperacion 15->25 velas, ventana de barrido 90->150, retroceso 25->60). NO se toco la banda del retroceso, el tamano del desplazamiento ni la ventana de estructura: eso ES la hipotesis que se quiere probar, y aflojar lo que se mide es como se enganaron las decisiones del consenso.",
+ "nota_eurusd": "EURUSD retirado el 8-dic-2026: PF 0,54 y expectativa -0,236 R en la primera medicion, con las compras en n=3. Tampoco funciona con ninguna otra familia probada."
+}

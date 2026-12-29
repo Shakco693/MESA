@@ -1,0 +1,18 @@
+== lh0-1_BTCUSD | IS n= 941 PF=1.17 R=+112.7 $= +18234 DD$= 4820 green=31.6% worst= -652 gol/d=0.243 wr=32% | OOS n= 620 PF=1.33 R=+132.2 $= +14955 DD$= 6632 green=37.5% worst= -676 gol/d=0.269 wr=36%
+== asia18-1_BTCUSD | IS n= 925 PF=1.19 R=+119.9 $= +18555 DD$= 5061 green=31.4% worst= -776 gol/d=0.241 wr=32% | OOS n= 629 PF=1.32 R=+129.3 $= +14581 DD$= 6416 green=36.8% worst= -676 gol/d=0.273 wr=36%
+== lh0-1_ETHUSD | IS n= 931 PF=1.19 R=+120.2 $= +20178 DD$= 5096 green=31.3% worst= -652 gol/d=0.243 wr=32% | OOS n= 618 PF=1.34 R=+134.2 $= +15351 DD$= 6491 green=38.0% worst= -676 gol/d=0.269 wr=36%
+== asia18-1_ETHUSD | IS n= 931 PF=1.16 R=+101.7 $= +15469 DD$= 5932 green=30.9% worst= -695 gol/d=0.236 wr=32% | OOS n= 610 PF=1.36 R=+140.7 $= +15674 DD$= 6230 green=38.7% worst= -676 gol/d=0.266 wr=37%
+== lh0-1_GOLD | IS n= 928 PF=1.19 R=+118.3 $= +19447 DD$= 5227 green=32.2% worst= -652 gol/d=0.240 wr=32% | OOS n= 620 PF=1.33 R=+130.8 $= +14854 DD$= 6865 green=37.4% worst= -817 gol/d=0.269 wr=36%
+== asia18-1_GOLD | IS n= 922 PF=1.18 R=+113.9 $= +19706 DD$= 5245 green=31.8% worst= -613 gol/d=0.240 wr=32% | OOS n= 616 PF=1.34 R=+133.1 $= +15223 DD$= 6901 green=37.8% worst= -817 gol/d=0.271 wr=36%
+== lh0-1_US100Cash | IS n= 940 PF=1.17 R=+109.3 $= +17871 DD$= 5021 green=31.9% worst= -652 gol/d=0.243 wr=32% | OOS n= 615 PF=1.34 R=+132.8 $= +15176 DD$= 6673 green=37.4% worst= -676 gol/d=0.269 wr=36%
+== asia18-1_US100Cash | IS n= 943 PF=1.15 R=+100.1 $= +16744 DD$= 5374 green=31.7% worst= -652 gol/d=0.241 wr=31% | OOS n= 608 PF=1.36 R=+140.6 $= +16450 DD$= 5857 green=37.7% worst= -554 gol/d=0.273 wr=36%
+== lh0-2_all | IS n= 906 PF=1.21 R=+131.1 $= +21470 DD$= 4664 green=32.4% worst= -652 gol/d=0.240 wr=33% | OOS n= 620 PF=1.27 R=+110.7 $= +12298 DD$= 6785 green=36.7% worst= -735 gol/d=0.259 wr=36%
+== lh23-1_all | IS n= 922 PF=1.20 R=+125.1 $= +21186 DD$= 5285 green=32.0% worst= -652 gol/d=0.240 wr=32% | OOS n= 618 PF=1.33 R=+131.5 $= +14967 DD$= 6518 green=38.0% worst= -817 gol/d=0.271 wr=37%
+== lh0-1_all | IS n= 926 PF=1.20 R=+123.3 $= +20430 DD$= 5122 green=31.3% worst= -652 gol/d=0.240 wr=32% | OOS n= 613 PF=1.34 R=+133.0 $= +15220 DD$= 6641 green=38.2% worst= -817 gol/d=0.269 wr=36%
+== lh1_all | IS n= 930 PF=1.19 R=+120.6 $= +20056 DD$= 4851 green=31.6% worst= -652 gol/d=0.243 wr=32% | OOS n= 617 PF=1.32 R=+129.2 $= +14748 DD$= 6757 green=37.4% worst= -676 gol/d=0.269 wr=36%
+== lh0_all | IS n= 933 PF=1.18 R=+112.0 $= +18250 DD$= 5212 green=31.4% worst= -652 gol/d=0.240 wr=32% | OOS n= 618 PF=1.34 R=+134.1 $= +15183 DD$= 6557 green=38.1% worst= -817 gol/d=0.269 wr=36%
+== lh0-1_noUS100 | IS n= 924 PF=1.20 R=+126.4 $= +20992 DD$= 4981 green=31.3% worst= -652 gol/d=0.240 wr=32% | OOS n= 618 PF=1.33 R=+132.6 $= +15082 DD$= 6641 green=38.2% worst= -817 gol/d=0.269 wr=36%
+== symloss {'BTCUSD': 3} | IS n= 938 PF=1.18 R=+112.4 $= +18433 DD$= 4881 green=31.9% worst= -652 gol/d=0.243 wr=32% | OOS n= 620 PF=1.33 R=+132.3 $= +15039 DD$= 6673 green=37.4% worst= -676 gol/d=0.269 wr=36%
+== symloss {'BTCUSD': 2} | IS n= 934 PF=1.17 R=+107.1 $= +17579 DD$= 5065 green=31.9% worst= -652 gol/d=0.243 wr=32% | OOS n= 622 PF=1.32 R=+127.9 $= +14421 DD$= 6428 green=36.4% worst= -676 gol/d=0.266 wr=36%
+== symloss {'BTCUSD': 3, 'ETHUSD': 1} | IS n= 918 PF=1.15 R= +94.6 $= +16139 DD$= 5189 green=29.9% worst= -613 gol/d=0.233 wr=32% | OOS n= 601 PF=1.36 R=+139.3 $= +17056 DD$= 5935 green=37.6% worst= -554 gol/d=0.266 wr=36%
+== symloss {'BTCUSD': 2, 'ETHUSD': 1, 'GOLD': 1, 'US100Cash': 1} | IS n= 896 PF=1.10 R= +64.7 $= +11844 DD$= 5589 green=29.2% worst= -490 gol/d=0.222 wr=30% | OOS n= 577 PF=1.37 R=+137.6 $= +17767 DD$= 5586 green=35.0% worst= -531 gol/d=0.257 wr=36%

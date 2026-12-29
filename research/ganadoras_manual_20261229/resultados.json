@@ -1,0 +1,170 @@
+[
+ [
+  "base",
+  "IS",
+  {
+   "n": 706,
+   "usd": 15604,
+   "pf": 1.25,
+   "dd": 4868,
+   "gol": 116,
+   "green_act": 31.9,
+   "green_cal": 21.6,
+   "tpd": 1.38
+  }
+ ],
+ [
+  "base",
+  "OOS",
+  {
+   "n": 851,
+   "usd": 17523,
+   "pf": 1.24,
+   "dd": 6655,
+   "gol": 147,
+   "green_act": 35.8,
+   "green_cal": 25.7,
+   "tpd": 1.51
+  }
+ ],
+ [
+  "H1 bloquear contra H4+D1",
+  "IS",
+  {
+   "n": 681,
+   "usd": 16397,
+   "pf": 1.27,
+   "dd": 4379,
+   "gol": 113,
+   "green_act": 32.5,
+   "green_cal": 21.6,
+   "tpd": 1.33
+  }
+ ],
+ [
+  "H1 bloquear contra H4+D1",
+  "OOS",
+  {
+   "n": 801,
+   "usd": 16244,
+   "pf": 1.24,
+   "dd": 6222,
+   "gol": 139,
+   "green_act": 36.1,
+   "green_cal": 25.2,
+   "tpd": 1.42
+  }
+ ],
+ [
+  "H2 cierre 16:00UTC(10:15 UTC-6) si>=0.7R",
+  "IS",
+  {
+   "n": 706,
+   "usd": 3069,
+   "pf": 1.05,
+   "dd": 3950,
+   "gol": 204,
+   "green_act": 41.1,
+   "green_cal": 27.9,
+   "tpd": 1.38
+  }
+ ],
+ [
+  "H2 cierre 16:00UTC(10:15 UTC-6) si>=0.7R",
+  "OOS",
+  {
+   "n": 851,
+   "usd": 2781,
+   "pf": 1.04,
+   "dd": 6030,
+   "gol": 255,
+   "green_act": 41.5,
+   "green_cal": 29.8,
+   "tpd": 1.51
+  }
+ ],
+ [
+  "H2 cierre 16:00UTC(10:15 UTC-6) si>=1.0R",
+  "IS",
+  {
+   "n": 706,
+   "usd": 4090,
+   "pf": 1.07,
+   "dd": 3921,
+   "gol": 193,
+   "green_act": 39.7,
+   "green_cal": 26.9,
+   "tpd": 1.38
+  }
+ ],
+ [
+  "H2 cierre 16:00UTC(10:15 UTC-6) si>=1.0R",
+  "OOS",
+  {
+   "n": 851,
+   "usd": 6890,
+   "pf": 1.1,
+   "dd": 5520,
+   "gol": 249,
+   "green_act": 42.2,
+   "green_cal": 30.3,
+   "tpd": 1.51
+  }
+ ],
+ [
+  "H3 giveback act1.0 g0.5",
+  "IS",
+  {
+   "n": 706,
+   "usd": 3707,
+   "pf": 1.08,
+   "dd": 4163,
+   "gol": 118,
+   "green_act": 44.0,
+   "green_cal": 29.8,
+   "tpd": 1.38
+  }
+ ],
+ [
+  "H3 giveback act1.0 g0.5",
+  "OOS",
+  {
+   "n": 851,
+   "usd": 1697,
+   "pf": 1.03,
+   "dd": 4412,
+   "gol": 150,
+   "green_act": 43.2,
+   "green_cal": 31.0,
+   "tpd": 1.51
+  }
+ ],
+ [
+  "H3 giveback act1.2 g0.5",
+  "IS",
+  {
+   "n": 706,
+   "usd": 3517,
+   "pf": 1.07,
+   "dd": 4323,
+   "gol": 147,
+   "green_act": 41.1,
+   "green_cal": 27.9,
+   "tpd": 1.38
+  }
+ ],
+ [
+  "H3 giveback act1.2 g0.5",
+  "OOS",
+  {
+   "n": 851,
+   "usd": 194,
+   "pf": 1.0,
+   "dd": 5121,
+   "gol": 171,
+   "green_act": 42.5,
+   "green_cal": 30.5,
+   "tpd": 1.51
+  }
+ ]
+]

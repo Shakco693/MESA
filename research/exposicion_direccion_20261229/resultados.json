@@ -1,0 +1,6320 @@
+{
+ "primary": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 938,
+     "usd": 18433.19,
+     "R": 112.36,
+     "pf": 1.175,
+     "pf_usd": 1.222,
+     "dd": 4881,
+     "green": 31.9,
+     "gol": 152,
+     "golpd": 0.243,
+     "gol_days": 126,
+     "worst": -652,
+     "active_days": 455
+    },
+    "combined": {
+     "n": 3899,
+     "usd": 38963.83,
+     "R": 118.79,
+     "pf": 1.049,
+     "pf_usd": 1.144,
+     "dd": 11957,
+     "green": 41.3,
+     "gol": 695,
+     "golpd": 1.11,
+     "gol_days": 346,
+     "worst": -1634,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 620,
+     "usd": 15038.66,
+     "R": 132.3,
+     "pf": 1.331,
+     "pf_usd": 1.287,
+     "dd": 6673,
+     "green": 37.4,
+     "gol": 112,
+     "golpd": 0.269,
+     "gol_days": 94,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2605,
+     "usd": 35087.53,
+     "R": 234.03,
+     "pf": 1.147,
+     "pf_usd": 1.18,
+     "dd": 12603,
+     "green": 39.6,
+     "gol": 605,
+     "golpd": 1.451,
+     "gol_days": 289,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 777,
+     "usd": 18268.39,
+     "R": 112.1,
+     "pf": 1.211,
+     "pf_usd": 1.267,
+     "dd": 5124,
+     "green": 33.6,
+     "gol": 128,
+     "golpd": 0.204,
+     "gol_days": 113,
+     "worst": -652,
+     "active_days": 408
+    },
+    "combined": {
+     "n": 3738,
+     "usd": 38799.04,
+     "R": 118.53,
+     "pf": 1.051,
+     "pf_usd": 1.151,
+     "dd": 12553,
+     "green": 42.2,
+     "gol": 671,
+     "golpd": 1.072,
+     "gol_days": 345,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 2289,
+     "R": 705.25,
+     "usd": 101655.93,
+     "gol": 478
+    },
+    "removed": {
+     "n": 253,
+     "R": 54.54,
+     "usd": 8109.3,
+     "gol": 47
+    },
+    "replacement": {
+     "n": 92,
+     "R": 54.27,
+     "usd": 7944.51,
+     "gol": 23
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 542,
+     "usd": 14660.24,
+     "R": 132.21,
+     "pf": 1.38,
+     "pf_usd": 1.323,
+     "dd": 7402,
+     "green": 38.1,
+     "gol": 97,
+     "golpd": 0.233,
+     "gol_days": 84,
+     "worst": -676,
+     "active_days": 286
+    },
+    "combined": {
+     "n": 2527,
+     "usd": 34709.1,
+     "R": 233.94,
+     "pf": 1.152,
+     "pf_usd": 1.185,
+     "dd": 13027,
+     "green": 40.5,
+     "gol": 590,
+     "golpd": 1.415,
+     "gol_days": 285,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 867,
+     "R": 206.55,
+     "usd": 32972.17,
+     "gol": 152
+    },
+    "removed": {
+     "n": 123,
+     "R": 13.73,
+     "usd": 1702.12,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 45,
+     "R": 13.64,
+     "usd": 1323.7,
+     "gol": 8
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 900,
+     "usd": 18899.21,
+     "R": 122.42,
+     "pf": 1.199,
+     "pf_usd": 1.238,
+     "dd": 4905,
+     "green": 32.4,
+     "gol": 147,
+     "golpd": 0.235,
+     "gol_days": 123,
+     "worst": -652,
+     "active_days": 441
+    },
+    "combined": {
+     "n": 3861,
+     "usd": 39429.86,
+     "R": 128.84,
+     "pf": 1.053,
+     "pf_usd": 1.147,
+     "dd": 11223,
+     "green": 41.7,
+     "gol": 690,
+     "golpd": 1.102,
+     "gol_days": 347,
+     "worst": -1634,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 433,
+     "R": 49.24,
+     "usd": 7580.01,
+     "gol": 101
+    },
+    "removed": {
+     "n": 72,
+     "R": -8.78,
+     "usd": -316.51,
+     "gol": 12
+    },
+    "replacement": {
+     "n": 34,
+     "R": 1.27,
+     "usd": 149.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 615,
+     "usd": 13731.54,
+     "R": 123.63,
+     "pf": 1.309,
+     "pf_usd": 1.261,
+     "dd": 6993,
+     "green": 36.4,
+     "gol": 110,
+     "golpd": 0.264,
+     "gol_days": 93,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2600,
+     "usd": 33780.41,
+     "R": 225.37,
+     "pf": 1.142,
+     "pf_usd": 1.173,
+     "dd": 13206,
+     "green": 39.6,
+     "gol": 603,
+     "golpd": 1.446,
+     "gol_days": 288,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 118,
+     "R": -23.45,
+     "usd": -3434.35,
+     "gol": 15
+    },
+    "removed": {
+     "n": 19,
+     "R": 0.07,
+     "usd": 8.51,
+     "gol": 3
+    },
+    "replacement": {
+     "n": 14,
+     "R": -8.59,
+     "usd": -1298.61,
+     "gol": 1
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 500,
+     "usd": 8173.72,
+     "R": 37.72,
+     "pf": 1.104,
+     "pf_usd": 1.175,
+     "dd": 3585,
+     "green": 31.8,
+     "gol": 75,
+     "golpd": 0.12,
+     "gol_days": 75,
+     "worst": -613,
+     "active_days": 308
+    },
+    "combined": {
+     "n": 3461,
+     "usd": 28704.36,
+     "R": 44.15,
+     "pf": 1.02,
+     "pf_usd": 1.122,
+     "dd": 10495,
+     "green": 41.9,
+     "gol": 618,
+     "golpd": 0.987,
+     "gol_days": 338,
+     "worst": -1634,
+     "active_days": 618
+    },
+    "blocked": {
+     "n": 5994,
+     "R": 739.02,
+     "usd": 104939.53,
+     "gol": 1099
+    },
+    "removed": {
+     "n": 585,
+     "R": 94.05,
+     "usd": 13431.85,
+     "gol": 100
+    },
+    "replacement": {
+     "n": 147,
+     "R": 19.4,
+     "usd": 3172.38,
+     "gol": 23
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 341,
+     "usd": 5659.79,
+     "R": 53.04,
+     "pf": 1.234,
+     "pf_usd": 1.194,
+     "dd": 5237,
+     "green": 35.8,
+     "gol": 54,
+     "golpd": 0.129,
+     "gol_days": 50,
+     "worst": -531,
+     "active_days": 226
+    },
+    "combined": {
+     "n": 2326,
+     "usd": 25708.65,
+     "R": 154.77,
+     "pf": 1.109,
+     "pf_usd": 1.15,
+     "dd": 10531,
+     "green": 40.3,
+     "gol": 547,
+     "golpd": 1.312,
+     "gol_days": 274,
+     "worst": -1136,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 3206,
+     "R": 660.13,
+     "usd": 97474.04,
+     "gol": 587
+    },
+    "removed": {
+     "n": 387,
+     "R": 100.36,
+     "usd": 11777.52,
+     "gol": 74
+    },
+    "replacement": {
+     "n": 108,
+     "R": 21.1,
+     "usd": 2398.65,
+     "gol": 16
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 712,
+     "usd": 12598.64,
+     "R": 72.86,
+     "pf": 1.148,
+     "pf_usd": 1.199,
+     "dd": 5491,
+     "green": 33.7,
+     "gol": 110,
+     "golpd": 0.176,
+     "gol_days": 103,
+     "worst": -613,
+     "active_days": 389
+    },
+    "combined": {
+     "n": 3673,
+     "usd": 33129.28,
+     "R": 79.29,
+     "pf": 1.035,
+     "pf_usd": 1.132,
+     "dd": 12720,
+     "green": 42.0,
+     "gol": 653,
+     "golpd": 1.043,
+     "gol_days": 342,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 3437,
+     "R": 524.96,
+     "usd": 78011.27,
+     "gol": 669
+    },
+    "removed": {
+     "n": 386,
+     "R": 61.84,
+     "usd": 8916.36,
+     "gol": 67
+    },
+    "replacement": {
+     "n": 160,
+     "R": 22.34,
+     "usd": 3081.81,
+     "gol": 25
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 459,
+     "usd": 17177.17,
+     "R": 134.58,
+     "pf": 1.456,
+     "pf_usd": 1.456,
+     "dd": 5222,
+     "green": 38.2,
+     "gol": 84,
+     "golpd": 0.201,
+     "gol_days": 75,
+     "worst": -490,
+     "active_days": 267
+    },
+    "combined": {
+     "n": 2444,
+     "usd": 37226.04,
+     "R": 236.32,
+     "pf": 1.159,
+     "pf_usd": 1.206,
+     "dd": 11190,
+     "green": 41.3,
+     "gol": 577,
+     "golpd": 1.384,
+     "gol_days": 281,
+     "worst": -1258,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 1735,
+     "R": -40.06,
+     "usd": -3104.75,
+     "gol": 256
+    },
+    "removed": {
+     "n": 242,
+     "R": 36.02,
+     "usd": 3684.7,
+     "gol": 44
+    },
+    "replacement": {
+     "n": 81,
+     "R": 38.31,
+     "usd": 5823.21,
+     "gol": 16
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 814,
+     "usd": 18114.8,
+     "R": 114.98,
+     "pf": 1.206,
+     "pf_usd": 1.252,
+     "dd": 4386,
+     "green": 34.1,
+     "gol": 135,
+     "golpd": 0.216,
+     "gol_days": 117,
+     "worst": -652,
+     "active_days": 422
+    },
+    "combined": {
+     "n": 3775,
+     "usd": 38645.44,
+     "R": 121.4,
+     "pf": 1.051,
+     "pf_usd": 1.149,
+     "dd": 11426,
+     "green": 42.2,
+     "gol": 678,
+     "golpd": 1.083,
+     "gol_days": 343,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 1750,
+     "R": 596.72,
+     "usd": 87009.68,
+     "gol": 387
+    },
+    "removed": {
+     "n": 245,
+     "R": 48.51,
+     "usd": 7350.87,
+     "gol": 44
+    },
+    "replacement": {
+     "n": 121,
+     "R": 51.12,
+     "usd": 7032.47,
+     "gol": 27
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 550,
+     "usd": 14714.19,
+     "R": 124.05,
+     "pf": 1.352,
+     "pf_usd": 1.325,
+     "dd": 6463,
+     "green": 38.1,
+     "gol": 100,
+     "golpd": 0.24,
+     "gol_days": 86,
+     "worst": -595,
+     "active_days": 289
+    },
+    "combined": {
+     "n": 2535,
+     "usd": 34763.05,
+     "R": 225.78,
+     "pf": 1.146,
+     "pf_usd": 1.185,
+     "dd": 12088,
+     "green": 41.2,
+     "gol": 593,
+     "golpd": 1.422,
+     "gol_days": 286,
+     "worst": -1204,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 851,
+     "R": -34.61,
+     "usd": -3213.3,
+     "gol": 107
+    },
+    "removed": {
+     "n": 143,
+     "R": 24.03,
+     "usd": 2474.67,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 73,
+     "R": 15.78,
+     "usd": 2150.2,
+     "gol": 11
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 725,
+     "usd": 20044.03,
+     "R": 122.48,
+     "pf": 1.251,
+     "pf_usd": 1.32,
+     "dd": 3848,
+     "green": 35.3,
+     "gol": 121,
+     "golpd": 0.193,
+     "gol_days": 112,
+     "worst": -652,
+     "active_days": 411
+    },
+    "combined": {
+     "n": 3686,
+     "usd": 40574.68,
+     "R": 128.91,
+     "pf": 1.056,
+     "pf_usd": 1.162,
+     "dd": 11397,
+     "green": 42.5,
+     "gol": 664,
+     "golpd": 1.061,
+     "gol_days": 342,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 2570,
+     "R": 5.83,
+     "usd": 11956.64,
+     "gol": 417
+    },
+    "removed": {
+     "n": 247,
+     "R": 4.44,
+     "usd": 433.68,
+     "gol": 38
+    },
+    "replacement": {
+     "n": 34,
+     "R": 14.56,
+     "usd": 2044.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 481,
+     "usd": 11485.84,
+     "R": 102.43,
+     "pf": 1.325,
+     "pf_usd": 1.279,
+     "dd": 4993,
+     "green": 37.9,
+     "gol": 86,
+     "golpd": 0.206,
+     "gol_days": 81,
+     "worst": -613,
+     "active_days": 282
+    },
+    "combined": {
+     "n": 2466,
+     "usd": 31534.71,
+     "R": 204.17,
+     "pf": 1.136,
+     "pf_usd": 1.172,
+     "dd": 11046,
+     "green": 40.5,
+     "gol": 579,
+     "golpd": 1.388,
+     "gol_days": 283,
+     "worst": -1278,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 1435,
+     "R": 172.66,
+     "usd": 28121.02,
+     "gol": 230
+    },
+    "removed": {
+     "n": 162,
+     "R": 22.89,
+     "usd": 3201.76,
+     "gol": 28
+    },
+    "replacement": {
+     "n": 23,
+     "R": -6.97,
+     "usd": -351.06,
+     "gol": 2
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 655,
+     "usd": 7994.86,
+     "R": 43.49,
+     "pf": 1.094,
+     "pf_usd": 1.136,
+     "dd": 5880,
+     "green": 31.3,
+     "gol": 99,
+     "golpd": 0.158,
+     "gol_days": 93,
+     "worst": -652,
+     "active_days": 380
+    },
+    "combined": {
+     "n": 3616,
+     "usd": 28525.5,
+     "R": 49.92,
+     "pf": 1.022,
+     "pf_usd": 1.116,
+     "dd": 13266,
+     "green": 41.7,
+     "gol": 642,
+     "golpd": 1.026,
+     "gol_days": 336,
+     "worst": -1652,
+     "active_days": 618
+    },
+    "blocked": {
+     "n": 4040,
+     "R": 629.23,
+     "usd": 106763.76,
+     "gol": 731
+    },
+    "removed": {
+     "n": 363,
+     "R": 33.08,
+     "usd": 5779.17,
+     "gol": 57
+    },
+    "replacement": {
+     "n": 80,
+     "R": -35.8,
+     "usd": -4659.16,
+     "gol": 4
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 421,
+     "usd": 7871.12,
+     "R": 75.34,
+     "pf": 1.259,
+     "pf_usd": 1.212,
+     "dd": 5478,
+     "green": 35.0,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 69,
+     "worst": -520,
+     "active_days": 263
+    },
+    "combined": {
+     "n": 2406,
+     "usd": 27919.99,
+     "R": 177.07,
+     "pf": 1.12,
+     "pf_usd": 1.155,
+     "dd": 9945,
+     "green": 40.4,
+     "gol": 566,
+     "golpd": 1.357,
+     "gol_days": 281,
+     "worst": -1156,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 2507,
+     "R": 579.89,
+     "usd": 79597.08,
+     "gol": 416
+    },
+    "removed": {
+     "n": 270,
+     "R": 52.1,
+     "usd": 6490.03,
+     "gol": 46
+    },
+    "replacement": {
+     "n": 71,
+     "R": -4.86,
+     "usd": -677.51,
+     "gol": 7
+    }
+   }
+  }
+ },
+ "ea_only": {
+  "IS": {
+   "n": 2961,
+   "usd": 20530.64,
+   "R": 6.43,
+   "pf": 1.004,
+   "pf_usd": 1.109,
+   "dd": 9177,
+   "green": 39.5,
+   "gol": 543,
+   "golpd": 0.867,
+   "gol_days": 307,
+   "worst": -1114,
+   "active_days": 608
+  },
+  "OOS": {
+   "n": 1985,
+   "usd": 20048.86,
+   "R": 101.73,
+   "pf": 1.085,
+   "pf_usd": 1.14,
+   "dd": 8158,
+   "green": 42.6,
+   "gol": 493,
+   "golpd": 1.182,
+   "gol_days": 266,
+   "worst": -1033,
+   "active_days": 406
+  }
+ },
+ "live_existing_ea_rules": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 701,
+     "usd": 2492.2,
+     "R": 10.76,
+     "pf": 1.022,
+     "pf_usd": 1.039,
+     "dd": 5556,
+     "green": 30.2,
+     "gol": 107,
+     "golpd": 0.171,
+     "gol_days": 100,
+     "worst": -695,
+     "active_days": 391
+    },
+    "combined": {
+     "n": 3662,
+     "usd": 23022.84,
+     "R": 17.19,
+     "pf": 1.007,
+     "pf_usd": 1.091,
+     "dd": 10869,
+     "green": 40.2,
+     "gol": 650,
+     "golpd": 1.038,
+     "gol_days": 340,
+     "worst": -1530,
+     "active_days": 617
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 447,
+     "usd": 7465.89,
+     "R": 69.31,
+     "pf": 1.238,
+     "pf_usd": 1.198,
+     "dd": 6337,
+     "green": 35.1,
+     "gol": 74,
+     "golpd": 0.177,
+     "gol_days": 63,
+     "worst": -640,
+     "active_days": 248
+    },
+    "combined": {
+     "n": 2432,
+     "usd": 27514.75,
+     "R": 171.04,
+     "pf": 1.115,
+     "pf_usd": 1.152,
+     "dd": 12679,
+     "green": 39.9,
+     "gol": 567,
+     "golpd": 1.36,
+     "gol_days": 282,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 618,
+     "usd": 4523.11,
+     "R": 26.66,
+     "pf": 1.061,
+     "pf_usd": 1.081,
+     "dd": 4446,
+     "green": 31.7,
+     "gol": 97,
+     "golpd": 0.155,
+     "gol_days": 94,
+     "worst": -695,
+     "active_days": 366
+    },
+    "combined": {
+     "n": 3579,
+     "usd": 25053.75,
+     "R": 33.09,
+     "pf": 1.015,
+     "pf_usd": 1.103,
+     "dd": 10606,
+     "green": 40.7,
+     "gol": 640,
+     "golpd": 1.022,
+     "gol_days": 337,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 441,
+     "R": 98.17,
+     "usd": 15196.7,
+     "gol": 68
+    },
+    "removed": {
+     "n": 113,
+     "R": -8.07,
+     "usd": -1234.55,
+     "gol": 15
+    },
+    "replacement": {
+     "n": 30,
+     "R": 7.83,
+     "usd": 796.36,
+     "gol": 5
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 406,
+     "usd": 8403.66,
+     "R": 80.47,
+     "pf": 1.303,
+     "pf_usd": 1.245,
+     "dd": 5824,
+     "green": 36.8,
+     "gol": 70,
+     "golpd": 0.168,
+     "gol_days": 61,
+     "worst": -640,
+     "active_days": 239
+    },
+    "combined": {
+     "n": 2391,
+     "usd": 28452.52,
+     "R": 182.2,
+     "pf": 1.125,
+     "pf_usd": 1.161,
+     "dd": 11863,
+     "green": 40.6,
+     "gol": 563,
+     "golpd": 1.35,
+     "gol_days": 281,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 195,
+     "R": 86.6,
+     "usd": 12280.62,
+     "gol": 30
+    },
+    "removed": {
+     "n": 50,
+     "R": -3.41,
+     "usd": 72.49,
+     "gol": 6
+    },
+    "replacement": {
+     "n": 9,
+     "R": 7.74,
+     "usd": 1010.26,
+     "gol": 2
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 688,
+     "usd": 3238.35,
+     "R": 16.18,
+     "pf": 1.033,
+     "pf_usd": 1.052,
+     "dd": 5189,
+     "green": 30.6,
+     "gol": 105,
+     "golpd": 0.168,
+     "gol_days": 99,
+     "worst": -695,
+     "active_days": 389
+    },
+    "combined": {
+     "n": 3649,
+     "usd": 23768.99,
+     "R": 22.61,
+     "pf": 1.01,
+     "pf_usd": 1.095,
+     "dd": 10275,
+     "green": 40.4,
+     "gol": 648,
+     "golpd": 1.035,
+     "gol_days": 340,
+     "worst": -1530,
+     "active_days": 617
+    },
+    "blocked": {
+     "n": 45,
+     "R": -28.86,
+     "usd": -3782.41,
+     "gol": 3
+    },
+    "removed": {
+     "n": 16,
+     "R": -8.42,
+     "usd": -1113.89,
+     "gol": 2
+    },
+    "replacement": {
+     "n": 3,
+     "R": -3.0,
+     "usd": -367.74,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 444,
+     "usd": 7359.65,
+     "R": 68.45,
+     "pf": 1.236,
+     "pf_usd": 1.195,
+     "dd": 6215,
+     "green": 35.2,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 63,
+     "worst": -640,
+     "active_days": 247
+    },
+    "combined": {
+     "n": 2429,
+     "usd": 27408.52,
+     "R": 170.18,
+     "pf": 1.115,
+     "pf_usd": 1.152,
+     "dd": 13004,
+     "green": 39.7,
+     "gol": 566,
+     "golpd": 1.357,
+     "gol_days": 282,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 7,
+     "R": -1.86,
+     "usd": -228.25,
+     "gol": 1
+    },
+    "removed": {
+     "n": 4,
+     "R": -0.13,
+     "usd": -16.34,
+     "gol": 1
+    },
+    "replacement": {
+     "n": 1,
+     "R": -1.0,
+     "usd": -122.58,
+     "gol": 0
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 457,
+     "usd": 1159.12,
+     "R": -6.09,
+     "pf": 0.982,
+     "pf_usd": 1.027,
+     "dd": 4562,
+     "green": 28.7,
+     "gol": 67,
+     "golpd": 0.107,
+     "gol_days": 67,
+     "worst": -613,
+     "active_days": 293
+    },
+    "combined": {
+     "n": 3418,
+     "usd": 21689.76,
+     "R": 0.34,
+     "pf": 1.0,
+     "pf_usd": 1.094,
+     "dd": 12804,
+     "green": 40.8,
+     "gol": 610,
+     "golpd": 0.974,
+     "gol_days": 334,
+     "worst": -1407,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 1456,
+     "R": 235.5,
+     "usd": 32982.91,
+     "gol": 258
+    },
+    "removed": {
+     "n": 324,
+     "R": -15.5,
+     "usd": -2949.86,
+     "gol": 48
+    },
+    "replacement": {
+     "n": 80,
+     "R": -32.35,
+     "usd": -4282.94,
+     "gol": 8
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 283,
+     "usd": 2608.95,
+     "R": 30.56,
+     "pf": 1.16,
+     "pf_usd": 1.106,
+     "dd": 4378,
+     "green": 36.3,
+     "gol": 45,
+     "golpd": 0.108,
+     "gol_days": 43,
+     "worst": -940,
+     "active_days": 190
+    },
+    "combined": {
+     "n": 2268,
+     "usd": 22657.82,
+     "R": 132.29,
+     "pf": 1.096,
+     "pf_usd": 1.135,
+     "dd": 10502,
+     "green": 41.1,
+     "gol": 538,
+     "golpd": 1.29,
+     "gol_days": 277,
+     "worst": -1136,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 908,
+     "R": 242.43,
+     "usd": 30261.83,
+     "gol": 145
+    },
+    "removed": {
+     "n": 212,
+     "R": 40.15,
+     "usd": 4701.22,
+     "gol": 34
+    },
+    "replacement": {
+     "n": 48,
+     "R": 1.4,
+     "usd": -155.72,
+     "gol": 5
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 604,
+     "usd": 2362.05,
+     "R": 7.62,
+     "pf": 1.018,
+     "pf_usd": 1.043,
+     "dd": 5379,
+     "green": 29.5,
+     "gol": 89,
+     "golpd": 0.142,
+     "gol_days": 85,
+     "worst": -695,
+     "active_days": 349
+    },
+    "combined": {
+     "n": 3565,
+     "usd": 22892.7,
+     "R": 14.05,
+     "pf": 1.006,
+     "pf_usd": 1.094,
+     "dd": 12904,
+     "green": 40.7,
+     "gol": 632,
+     "golpd": 1.01,
+     "gol_days": 336,
+     "worst": -1530,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 681,
+     "R": -39.86,
+     "usd": -7065.19,
+     "gol": 95
+    },
+    "removed": {
+     "n": 177,
+     "R": -9.12,
+     "usd": -1526.45,
+     "gol": 27
+    },
+    "replacement": {
+     "n": 80,
+     "R": -12.25,
+     "usd": -1656.6,
+     "gol": 9
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 372,
+     "usd": 10770.24,
+     "R": 87.87,
+     "pf": 1.361,
+     "pf_usd": 1.346,
+     "dd": 4334,
+     "green": 36.3,
+     "gol": 66,
+     "golpd": 0.158,
+     "gol_days": 57,
+     "worst": -640,
+     "active_days": 234
+    },
+    "combined": {
+     "n": 2357,
+     "usd": 30819.1,
+     "R": 189.6,
+     "pf": 1.132,
+     "pf_usd": 1.177,
+     "dd": 10999,
+     "green": 40.8,
+     "gol": 559,
+     "golpd": 1.341,
+     "gol_days": 279,
+     "worst": -1258,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 404,
+     "R": 1.13,
+     "usd": 317.77,
+     "gol": 49
+    },
+    "removed": {
+     "n": 109,
+     "R": 4.79,
+     "usd": 774.9,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 34,
+     "R": 23.35,
+     "usd": 4079.24,
+     "gol": 6
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 658,
+     "usd": 3835.73,
+     "R": 19.08,
+     "pf": 1.041,
+     "pf_usd": 1.064,
+     "dd": 4691,
+     "green": 30.3,
+     "gol": 100,
+     "golpd": 0.16,
+     "gol_days": 96,
+     "worst": -695,
+     "active_days": 379
+    },
+    "combined": {
+     "n": 3619,
+     "usd": 24366.37,
+     "R": 25.51,
+     "pf": 1.011,
+     "pf_usd": 1.098,
+     "dd": 11278,
+     "green": 40.6,
+     "gol": 643,
+     "golpd": 1.027,
+     "gol_days": 338,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 265,
+     "R": -110.69,
+     "usd": -14485.9,
+     "gol": 24
+    },
+    "removed": {
+     "n": 90,
+     "R": -34.96,
+     "usd": -4693.95,
+     "gol": 10
+    },
+    "replacement": {
+     "n": 47,
+     "R": -26.64,
+     "usd": -3350.42,
+     "gol": 3
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 418,
+     "usd": 7865.54,
+     "R": 74.18,
+     "pf": 1.275,
+     "pf_usd": 1.226,
+     "dd": 5047,
+     "green": 36.3,
+     "gol": 70,
+     "golpd": 0.168,
+     "gol_days": 60,
+     "worst": -640,
+     "active_days": 245
+    },
+    "combined": {
+     "n": 2403,
+     "usd": 27914.4,
+     "R": 175.91,
+     "pf": 1.12,
+     "pf_usd": 1.157,
+     "dd": 11406,
+     "green": 40.3,
+     "gol": 563,
+     "golpd": 1.35,
+     "gol_days": 280,
+     "worst": -1136,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 160,
+     "R": 6.12,
+     "usd": -55.12,
+     "gol": 25
+    },
+    "removed": {
+     "n": 43,
+     "R": 3.64,
+     "usd": 949.11,
+     "gol": 6
+    },
+    "replacement": {
+     "n": 14,
+     "R": 8.51,
+     "usd": 1348.76,
+     "gol": 2
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 560,
+     "usd": 7930.37,
+     "R": 46.46,
+     "pf": 1.12,
+     "pf_usd": 1.163,
+     "dd": 3179,
+     "green": 34.2,
+     "gol": 91,
+     "golpd": 0.145,
+     "gol_days": 89,
+     "worst": -490,
+     "active_days": 348
+    },
+    "combined": {
+     "n": 3521,
+     "usd": 28461.01,
+     "R": 52.89,
+     "pf": 1.024,
+     "pf_usd": 1.12,
+     "dd": 10334,
+     "green": 41.4,
+     "gol": 634,
+     "golpd": 1.013,
+     "gol_days": 337,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 731,
+     "R": -55.85,
+     "usd": -3376.77,
+     "gol": 95
+    },
+    "removed": {
+     "n": 155,
+     "R": -49.7,
+     "usd": -7236.01,
+     "gol": 16
+    },
+    "replacement": {
+     "n": 14,
+     "R": -14.0,
+     "usd": -1797.84,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 352,
+     "usd": 4420.74,
+     "R": 47.91,
+     "pf": 1.207,
+     "pf_usd": 1.148,
+     "dd": 5414,
+     "green": 38.9,
+     "gol": 60,
+     "golpd": 0.144,
+     "gol_days": 57,
+     "worst": -595,
+     "active_days": 229
+    },
+    "combined": {
+     "n": 2337,
+     "usd": 24469.61,
+     "R": 149.64,
+     "pf": 1.105,
+     "pf_usd": 1.142,
+     "dd": 10996,
+     "green": 41.1,
+     "gol": 553,
+     "golpd": 1.326,
+     "gol_days": 280,
+     "worst": -1156,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 481,
+     "R": 162.56,
+     "usd": 21650.69,
+     "gol": 70
+    },
+    "removed": {
+     "n": 105,
+     "R": 11.43,
+     "usd": 1739.71,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 10,
+     "R": -9.98,
+     "usd": -1305.44,
+     "gol": 0
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 505,
+     "usd": 3441.95,
+     "R": 17.57,
+     "pf": 1.049,
+     "pf_usd": 1.077,
+     "dd": 4084,
+     "green": 32.0,
+     "gol": 77,
+     "golpd": 0.123,
+     "gol_days": 75,
+     "worst": -490,
+     "active_days": 316
+    },
+    "combined": {
+     "n": 3466,
+     "usd": 23972.59,
+     "R": 24.0,
+     "pf": 1.011,
+     "pf_usd": 1.103,
+     "dd": 11407,
+     "green": 41.1,
+     "gol": 620,
+     "golpd": 0.99,
+     "gol_days": 331,
+     "worst": -1407,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 1206,
+     "R": -15.84,
+     "usd": 1913.96,
+     "gol": 177
+    },
+    "removed": {
+     "n": 245,
+     "R": -44.97,
+     "usd": -5816.78,
+     "gol": 32
+    },
+    "replacement": {
+     "n": 49,
+     "R": -38.16,
+     "usd": -4867.03,
+     "gol": 2
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 320,
+     "usd": 3755.73,
+     "R": 37.91,
+     "pf": 1.171,
+     "pf_usd": 1.133,
+     "dd": 5114,
+     "green": 33.5,
+     "gol": 54,
+     "golpd": 0.129,
+     "gol_days": 51,
+     "worst": -472,
+     "active_days": 215
+    },
+    "combined": {
+     "n": 2305,
+     "usd": 23804.59,
+     "R": 139.64,
+     "pf": 1.099,
+     "pf_usd": 1.139,
+     "dd": 9926,
+     "green": 40.6,
+     "gol": 547,
+     "golpd": 1.312,
+     "gol_days": 278,
+     "worst": -1156,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 907,
+     "R": 278.34,
+     "usd": 33387.98,
+     "gol": 130
+    },
+    "removed": {
+     "n": 178,
+     "R": 32.39,
+     "usd": 3749.74,
+     "gol": 26
+    },
+    "replacement": {
+     "n": 51,
+     "R": 0.99,
+     "usd": 39.58,
+     "gol": 6
+    }
+   }
+  }
+ },
+ "reverse_order": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 938,
+     "usd": 18433.19,
+     "R": 112.36,
+     "pf": 1.175,
+     "pf_usd": 1.222,
+     "dd": 4881,
+     "green": 31.9,
+     "gol": 152,
+     "golpd": 0.243,
+     "gol_days": 126,
+     "worst": -652,
+     "active_days": 455
+    },
+    "combined": {
+     "n": 3899,
+     "usd": 38963.83,
+     "R": 118.79,
+     "pf": 1.049,
+     "pf_usd": 1.144,
+     "dd": 11957,
+     "green": 41.3,
+     "gol": 695,
+     "golpd": 1.11,
+     "gol_days": 346,
+     "worst": -1634,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 620,
+     "usd": 15038.66,
+     "R": 132.3,
+     "pf": 1.331,
+     "pf_usd": 1.287,
+     "dd": 6673,
+     "green": 37.4,
+     "gol": 112,
+     "golpd": 0.269,
+     "gol_days": 94,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2605,
+     "usd": 35087.53,
+     "R": 234.03,
+     "pf": 1.147,
+     "pf_usd": 1.18,
+     "dd": 12603,
+     "green": 39.6,
+     "gol": 605,
+     "golpd": 1.451,
+     "gol_days": 289,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 773,
+     "usd": 18779.92,
+     "R": 119.39,
+     "pf": 1.226,
+     "pf_usd": 1.276,
+     "dd": 4783,
+     "green": 34.2,
+     "gol": 128,
+     "golpd": 0.204,
+     "gol_days": 114,
+     "worst": -652,
+     "active_days": 407
+    },
+    "combined": {
+     "n": 3734,
+     "usd": 39310.56,
+     "R": 125.82,
+     "pf": 1.054,
+     "pf_usd": 1.153,
+     "dd": 12007,
+     "green": 42.4,
+     "gol": 671,
+     "golpd": 1.072,
+     "gol_days": 346,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 2329,
+     "R": 685.61,
+     "usd": 100323.05,
+     "gol": 483
+    },
+    "removed": {
+     "n": 252,
+     "R": 68.54,
+     "usd": 9825.42,
+     "gol": 48
+    },
+    "replacement": {
+     "n": 87,
+     "R": 75.56,
+     "usd": 10172.15,
+     "gol": 24
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 545,
+     "usd": 14812.7,
+     "R": 125.31,
+     "pf": 1.358,
+     "pf_usd": 1.325,
+     "dd": 7402,
+     "green": 38.5,
+     "gol": 97,
+     "golpd": 0.233,
+     "gol_days": 84,
+     "worst": -676,
+     "active_days": 288
+    },
+    "combined": {
+     "n": 2530,
+     "usd": 34861.57,
+     "R": 227.04,
+     "pf": 1.147,
+     "pf_usd": 1.185,
+     "dd": 13293,
+     "green": 40.5,
+     "gol": 590,
+     "golpd": 1.415,
+     "gol_days": 285,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 950,
+     "R": 47.46,
+     "usd": 10564.19,
+     "gol": 155
+    },
+    "removed": {
+     "n": 119,
+     "R": 17.22,
+     "usd": 1376.98,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 44,
+     "R": 10.23,
+     "usd": 1151.02,
+     "gol": 8
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 898,
+     "usd": 19486.55,
+     "R": 127.21,
+     "pf": 1.208,
+     "pf_usd": 1.246,
+     "dd": 4905,
+     "green": 32.8,
+     "gol": 148,
+     "golpd": 0.236,
+     "gol_days": 123,
+     "worst": -652,
+     "active_days": 442
+    },
+    "combined": {
+     "n": 3859,
+     "usd": 40017.2,
+     "R": 133.64,
+     "pf": 1.055,
+     "pf_usd": 1.15,
+     "dd": 10668,
+     "green": 42.0,
+     "gol": 691,
+     "golpd": 1.104,
+     "gol_days": 347,
+     "worst": -1634,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 431,
+     "R": 17.47,
+     "usd": 3685.7,
+     "gol": 93
+    },
+    "removed": {
+     "n": 71,
+     "R": -15.51,
+     "usd": -1141.06,
+     "gol": 10
+    },
+    "replacement": {
+     "n": 31,
+     "R": -0.67,
+     "usd": -87.69,
+     "gol": 6
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 612,
+     "usd": 13845.32,
+     "R": 124.56,
+     "pf": 1.314,
+     "pf_usd": 1.265,
+     "dd": 6755,
+     "green": 36.4,
+     "gol": 109,
+     "golpd": 0.261,
+     "gol_days": 91,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2597,
+     "usd": 33894.19,
+     "R": 226.29,
+     "pf": 1.143,
+     "pf_usd": 1.174,
+     "dd": 13061,
+     "green": 39.3,
+     "gol": 602,
+     "golpd": 1.444,
+     "gol_days": 287,
+     "worst": -1204,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 118,
+     "R": -21.26,
+     "usd": -3084.08,
+     "gol": 16
+    },
+    "removed": {
+     "n": 20,
+     "R": 4.3,
+     "usd": 526.96,
+     "gol": 4
+    },
+    "replacement": {
+     "n": 12,
+     "R": -3.44,
+     "usd": -666.38,
+     "gol": 1
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 498,
+     "usd": 8891.25,
+     "R": 44.34,
+     "pf": 1.124,
+     "pf_usd": 1.191,
+     "dd": 3498,
+     "green": 31.8,
+     "gol": 76,
+     "golpd": 0.121,
+     "gol_days": 76,
+     "worst": -613,
+     "active_days": 308
+    },
+    "combined": {
+     "n": 3459,
+     "usd": 29421.9,
+     "R": 50.77,
+     "pf": 1.023,
+     "pf_usd": 1.125,
+     "dd": 10262,
+     "green": 41.7,
+     "gol": 619,
+     "golpd": 0.989,
+     "gol_days": 338,
+     "worst": -1634,
+     "active_days": 618
+    },
+    "blocked": {
+     "n": 5985,
+     "R": 723.78,
+     "usd": 101709.13,
+     "gol": 1089
+    },
+    "removed": {
+     "n": 587,
+     "R": 96.51,
+     "usd": 13733.16,
+     "gol": 100
+    },
+    "replacement": {
+     "n": 147,
+     "R": 28.48,
+     "usd": 4191.23,
+     "gol": 24
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 342,
+     "usd": 6561.36,
+     "R": 60.4,
+     "pf": 1.266,
+     "pf_usd": 1.225,
+     "dd": 5237,
+     "green": 36.1,
+     "gol": 56,
+     "golpd": 0.134,
+     "gol_days": 52,
+     "worst": -531,
+     "active_days": 227
+    },
+    "combined": {
+     "n": 2327,
+     "usd": 26610.22,
+     "R": 162.13,
+     "pf": 1.114,
+     "pf_usd": 1.155,
+     "dd": 10531,
+     "green": 40.3,
+     "gol": 549,
+     "golpd": 1.317,
+     "gol_days": 274,
+     "worst": -1136,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 3216,
+     "R": 646.22,
+     "usd": 95653.72,
+     "gol": 579
+    },
+    "removed": {
+     "n": 386,
+     "R": 102.63,
+     "usd": 12137.43,
+     "gol": 73
+    },
+    "replacement": {
+     "n": 108,
+     "R": 30.73,
+     "usd": 3660.13,
+     "gol": 17
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 710,
+     "usd": 12831.54,
+     "R": 74.86,
+     "pf": 1.153,
+     "pf_usd": 1.204,
+     "dd": 5380,
+     "green": 33.7,
+     "gol": 110,
+     "golpd": 0.176,
+     "gol_days": 103,
+     "worst": -613,
+     "active_days": 389
+    },
+    "combined": {
+     "n": 3671,
+     "usd": 33362.19,
+     "R": 81.29,
+     "pf": 1.035,
+     "pf_usd": 1.133,
+     "dd": 12609,
+     "green": 42.0,
+     "gol": 653,
+     "golpd": 1.043,
+     "gol_days": 342,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 3431,
+     "R": 542.81,
+     "usd": 80199.32,
+     "gol": 670
+    },
+    "removed": {
+     "n": 387,
+     "R": 60.84,
+     "usd": 8793.78,
+     "gol": 67
+    },
+    "replacement": {
+     "n": 159,
+     "R": 23.34,
+     "usd": 3192.13,
+     "gol": 25
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 458,
+     "usd": 17337.96,
+     "R": 136.0,
+     "pf": 1.463,
+     "pf_usd": 1.461,
+     "dd": 5068,
+     "green": 38.3,
+     "gol": 84,
+     "golpd": 0.201,
+     "gol_days": 74,
+     "worst": -676,
+     "active_days": 264
+    },
+    "combined": {
+     "n": 2443,
+     "usd": 37386.83,
+     "R": 237.73,
+     "pf": 1.16,
+     "pf_usd": 1.207,
+     "dd": 11035,
+     "green": 41.3,
+     "gol": 577,
+     "golpd": 1.384,
+     "gol_days": 281,
+     "worst": -1258,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 1777,
+     "R": -77.45,
+     "usd": -7536.76,
+     "gol": 258
+    },
+    "removed": {
+     "n": 245,
+     "R": 32.73,
+     "usd": 3293.54,
+     "gol": 43
+    },
+    "replacement": {
+     "n": 83,
+     "R": 36.43,
+     "usd": 5592.84,
+     "gol": 15
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 813,
+     "usd": 18609.05,
+     "R": 119.01,
+     "pf": 1.214,
+     "pf_usd": 1.259,
+     "dd": 4330,
+     "green": 34.4,
+     "gol": 136,
+     "golpd": 0.217,
+     "gol_days": 118,
+     "worst": -652,
+     "active_days": 422
+    },
+    "combined": {
+     "n": 3774,
+     "usd": 39139.69,
+     "R": 125.44,
+     "pf": 1.053,
+     "pf_usd": 1.151,
+     "dd": 10809,
+     "green": 42.2,
+     "gol": 679,
+     "golpd": 1.085,
+     "gol_days": 344,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 1743,
+     "R": 610.06,
+     "usd": 88996.08,
+     "gol": 386
+    },
+    "removed": {
+     "n": 245,
+     "R": 49.66,
+     "usd": 7491.83,
+     "gol": 44
+    },
+    "replacement": {
+     "n": 120,
+     "R": 56.3,
+     "usd": 7667.69,
+     "gol": 28
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 550,
+     "usd": 15974.52,
+     "R": 118.99,
+     "pf": 1.337,
+     "pf_usd": 1.352,
+     "dd": 6545,
+     "green": 38.1,
+     "gol": 98,
+     "golpd": 0.235,
+     "gol_days": 84,
+     "worst": -595,
+     "active_days": 289
+    },
+    "combined": {
+     "n": 2535,
+     "usd": 36023.38,
+     "R": 220.72,
+     "pf": 1.143,
+     "pf_usd": 1.192,
+     "dd": 12170,
+     "green": 41.2,
+     "gol": 591,
+     "golpd": 1.417,
+     "gol_days": 285,
+     "worst": -1204,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 861,
+     "R": 24.23,
+     "usd": 2748.65,
+     "gol": 125
+    },
+    "removed": {
+     "n": 142,
+     "R": 43.83,
+     "usd": 4003.43,
+     "gol": 27
+    },
+    "replacement": {
+     "n": 72,
+     "R": 30.53,
+     "usd": 4939.29,
+     "gol": 13
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 724,
+     "usd": 20639.74,
+     "R": 127.44,
+     "pf": 1.262,
+     "pf_usd": 1.33,
+     "dd": 3810,
+     "green": 35.3,
+     "gol": 123,
+     "golpd": 0.196,
+     "gol_days": 113,
+     "worst": -652,
+     "active_days": 411
+    },
+    "combined": {
+     "n": 3685,
+     "usd": 41170.39,
+     "R": 133.87,
+     "pf": 1.058,
+     "pf_usd": 1.164,
+     "dd": 10895,
+     "green": 42.7,
+     "gol": 666,
+     "golpd": 1.064,
+     "gol_days": 343,
+     "worst": -1634,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 2570,
+     "R": -17.03,
+     "usd": 9690.11,
+     "gol": 409
+    },
+    "removed": {
+     "n": 247,
+     "R": 2.43,
+     "usd": 174.37,
+     "gol": 37
+    },
+    "replacement": {
+     "n": 33,
+     "R": 17.51,
+     "usd": 2380.92,
+     "gol": 8
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 478,
+     "usd": 12147.75,
+     "R": 95.94,
+     "pf": 1.307,
+     "pf_usd": 1.299,
+     "dd": 4767,
+     "green": 37.5,
+     "gol": 85,
+     "golpd": 0.204,
+     "gol_days": 80,
+     "worst": -613,
+     "active_days": 280
+    },
+    "combined": {
+     "n": 2463,
+     "usd": 32196.62,
+     "R": 197.67,
+     "pf": 1.132,
+     "pf_usd": 1.176,
+     "dd": 10819,
+     "green": 40.0,
+     "gol": 578,
+     "golpd": 1.386,
+     "gol_days": 283,
+     "worst": -1278,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 1673,
+     "R": 475.35,
+     "usd": 68778.97,
+     "gol": 310
+    },
+    "removed": {
+     "n": 172,
+     "R": 34.21,
+     "usd": 3458.04,
+     "gol": 30
+    },
+    "replacement": {
+     "n": 30,
+     "R": -2.14,
+     "usd": 567.13,
+     "gol": 3
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 658,
+     "usd": 7569.76,
+     "R": 41.35,
+     "pf": 1.089,
+     "pf_usd": 1.128,
+     "dd": 5880,
+     "green": 31.3,
+     "gol": 100,
+     "golpd": 0.16,
+     "gol_days": 94,
+     "worst": -695,
+     "active_days": 380
+    },
+    "combined": {
+     "n": 3619,
+     "usd": 28100.41,
+     "R": 47.78,
+     "pf": 1.021,
+     "pf_usd": 1.114,
+     "dd": 13266,
+     "green": 41.9,
+     "gol": 643,
+     "golpd": 1.027,
+     "gol_days": 337,
+     "worst": -1652,
+     "active_days": 618
+    },
+    "blocked": {
+     "n": 4058,
+     "R": 621.37,
+     "usd": 106044.7,
+     "gol": 729
+    },
+    "removed": {
+     "n": 364,
+     "R": 31.22,
+     "usd": 5632.23,
+     "gol": 56
+    },
+    "replacement": {
+     "n": 84,
+     "R": -39.8,
+     "usd": -5231.2,
+     "gol": 4
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 415,
+     "usd": 9745.59,
+     "R": 83.3,
+     "pf": 1.294,
+     "pf_usd": 1.269,
+     "dd": 4896,
+     "green": 35.4,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 68,
+     "worst": -520,
+     "active_days": 260
+    },
+    "combined": {
+     "n": 2400,
+     "usd": 29794.46,
+     "R": 185.03,
+     "pf": 1.126,
+     "pf_usd": 1.166,
+     "dd": 9731,
+     "green": 40.5,
+     "gol": 566,
+     "golpd": 1.357,
+     "gol_days": 281,
+     "worst": -1156,
+     "active_days": 410
+    },
+    "blocked": {
+     "n": 2595,
+     "R": 417.64,
+     "usd": 56969.21,
+     "gol": 414
+    },
+    "removed": {
+     "n": 271,
+     "R": 46.96,
+     "usd": 4879.6,
+     "gol": 45
+    },
+    "replacement": {
+     "n": 66,
+     "R": -2.04,
+     "usd": -413.47,
+     "gol": 6
+    }
+   }
+  }
+ },
+ "sensitivity_gold429": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 938,
+     "usd": 18433.19,
+     "R": 112.36,
+     "pf": 1.175,
+     "pf_usd": 1.222,
+     "dd": 4881,
+     "green": 31.9,
+     "gol": 152,
+     "golpd": 0.243,
+     "gol_days": 126,
+     "worst": -652,
+     "active_days": 455
+    },
+    "combined": {
+     "n": 3823,
+     "usd": 38741.08,
+     "R": 145.66,
+     "pf": 1.062,
+     "pf_usd": 1.17,
+     "dd": 10138,
+     "green": 39.3,
+     "gol": 546,
+     "golpd": 0.872,
+     "gol_days": 316,
+     "worst": -1326,
+     "active_days": 628
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 620,
+     "usd": 15038.66,
+     "R": 132.3,
+     "pf": 1.331,
+     "pf_usd": 1.287,
+     "dd": 6673,
+     "green": 37.4,
+     "gol": 112,
+     "golpd": 0.269,
+     "gol_days": 94,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2541,
+     "usd": 35750.21,
+     "R": 262.84,
+     "pf": 1.173,
+     "pf_usd": 1.195,
+     "dd": 12080,
+     "green": 41.5,
+     "gol": 577,
+     "golpd": 1.384,
+     "gol_days": 280,
+     "worst": -1190,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 777,
+     "usd": 18268.39,
+     "R": 112.1,
+     "pf": 1.211,
+     "pf_usd": 1.267,
+     "dd": 5124,
+     "green": 33.6,
+     "gol": 128,
+     "golpd": 0.204,
+     "gol_days": 113,
+     "worst": -652,
+     "active_days": 408
+    },
+    "combined": {
+     "n": 3662,
+     "usd": 38576.29,
+     "R": 145.39,
+     "pf": 1.065,
+     "pf_usd": 1.181,
+     "dd": 10568,
+     "green": 40.3,
+     "gol": 522,
+     "golpd": 0.834,
+     "gol_days": 315,
+     "worst": -1326,
+     "active_days": 625
+    },
+    "blocked": {
+     "n": 2289,
+     "R": 705.25,
+     "usd": 101655.93,
+     "gol": 478
+    },
+    "removed": {
+     "n": 253,
+     "R": 54.54,
+     "usd": 8109.3,
+     "gol": 47
+    },
+    "replacement": {
+     "n": 92,
+     "R": 54.27,
+     "usd": 7944.51,
+     "gol": 23
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 542,
+     "usd": 14660.24,
+     "R": 132.21,
+     "pf": 1.38,
+     "pf_usd": 1.323,
+     "dd": 7402,
+     "green": 38.1,
+     "gol": 97,
+     "golpd": 0.233,
+     "gol_days": 84,
+     "worst": -676,
+     "active_days": 286
+    },
+    "combined": {
+     "n": 2463,
+     "usd": 35371.79,
+     "R": 262.74,
+     "pf": 1.179,
+     "pf_usd": 1.201,
+     "dd": 12354,
+     "green": 42.5,
+     "gol": 562,
+     "golpd": 1.348,
+     "gol_days": 277,
+     "worst": -1190,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 867,
+     "R": 206.55,
+     "usd": 32972.17,
+     "gol": 152
+    },
+    "removed": {
+     "n": 123,
+     "R": 13.73,
+     "usd": 1702.12,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 45,
+     "R": 13.64,
+     "usd": 1323.7,
+     "gol": 8
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 900,
+     "usd": 18899.21,
+     "R": 122.42,
+     "pf": 1.199,
+     "pf_usd": 1.238,
+     "dd": 4905,
+     "green": 32.4,
+     "gol": 147,
+     "golpd": 0.235,
+     "gol_days": 123,
+     "worst": -652,
+     "active_days": 441
+    },
+    "combined": {
+     "n": 3785,
+     "usd": 39207.11,
+     "R": 155.71,
+     "pf": 1.067,
+     "pf_usd": 1.175,
+     "dd": 9564,
+     "green": 39.8,
+     "gol": 541,
+     "golpd": 0.864,
+     "gol_days": 316,
+     "worst": -1326,
+     "active_days": 628
+    },
+    "blocked": {
+     "n": 433,
+     "R": 49.24,
+     "usd": 7580.01,
+     "gol": 101
+    },
+    "removed": {
+     "n": 72,
+     "R": -8.78,
+     "usd": -316.51,
+     "gol": 12
+    },
+    "replacement": {
+     "n": 34,
+     "R": 1.27,
+     "usd": 149.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 615,
+     "usd": 13731.54,
+     "R": 123.63,
+     "pf": 1.309,
+     "pf_usd": 1.261,
+     "dd": 6993,
+     "green": 36.4,
+     "gol": 110,
+     "golpd": 0.264,
+     "gol_days": 93,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2536,
+     "usd": 34443.09,
+     "R": 254.17,
+     "pf": 1.167,
+     "pf_usd": 1.188,
+     "dd": 12494,
+     "green": 41.1,
+     "gol": 575,
+     "golpd": 1.379,
+     "gol_days": 279,
+     "worst": -1190,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 118,
+     "R": -23.45,
+     "usd": -3434.35,
+     "gol": 15
+    },
+    "removed": {
+     "n": 19,
+     "R": 0.07,
+     "usd": 8.51,
+     "gol": 3
+    },
+    "replacement": {
+     "n": 14,
+     "R": -8.59,
+     "usd": -1298.61,
+     "gol": 1
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 508,
+     "usd": 6882.92,
+     "R": 37.6,
+     "pf": 1.103,
+     "pf_usd": 1.144,
+     "dd": 3976,
+     "green": 31.6,
+     "gol": 77,
+     "golpd": 0.123,
+     "gol_days": 75,
+     "worst": -613,
+     "active_days": 310
+    },
+    "combined": {
+     "n": 3393,
+     "usd": 27190.81,
+     "R": 70.89,
+     "pf": 1.034,
+     "pf_usd": 1.141,
+     "dd": 7887,
+     "green": 41.6,
+     "gol": 471,
+     "golpd": 0.752,
+     "gol_days": 308,
+     "worst": -1326,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 5969,
+     "R": 930.19,
+     "usd": 133808.89,
+     "gol": 1117
+    },
+    "removed": {
+     "n": 582,
+     "R": 112.84,
+     "usd": 17003.45,
+     "gol": 101
+    },
+    "replacement": {
+     "n": 152,
+     "R": 38.07,
+     "usd": 5453.18,
+     "gol": 26
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 348,
+     "usd": 7516.99,
+     "R": 60.86,
+     "pf": 1.258,
+     "pf_usd": 1.248,
+     "dd": 5500,
+     "green": 33.3,
+     "gol": 55,
+     "golpd": 0.132,
+     "gol_days": 50,
+     "worst": -531,
+     "active_days": 228
+    },
+    "combined": {
+     "n": 2269,
+     "usd": 28228.54,
+     "R": 191.4,
+     "pf": 1.141,
+     "pf_usd": 1.175,
+     "dd": 10450,
+     "green": 42.1,
+     "gol": 520,
+     "golpd": 1.247,
+     "gol_days": 269,
+     "worst": -1205,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 3115,
+     "R": 657.97,
+     "usd": 97049.51,
+     "gol": 545
+    },
+    "removed": {
+     "n": 374,
+     "R": 103.49,
+     "usd": 12243.23,
+     "gol": 72
+    },
+    "replacement": {
+     "n": 102,
+     "R": 32.05,
+     "usd": 4721.56,
+     "gol": 15
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 706,
+     "usd": 11329.11,
+     "R": 61.57,
+     "pf": 1.127,
+     "pf_usd": 1.181,
+     "dd": 4405,
+     "green": 34.2,
+     "gol": 109,
+     "golpd": 0.174,
+     "gol_days": 102,
+     "worst": -695,
+     "active_days": 392
+    },
+    "combined": {
+     "n": 3591,
+     "usd": 31637.0,
+     "R": 94.86,
+     "pf": 1.043,
+     "pf_usd": 1.152,
+     "dd": 10063,
+     "green": 41.2,
+     "gol": 503,
+     "golpd": 0.804,
+     "gol_days": 311,
+     "worst": -1326,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 3541,
+     "R": 747.52,
+     "usd": 108440.53,
+     "gol": 714
+    },
+    "removed": {
+     "n": 391,
+     "R": 78.2,
+     "usd": 10839.82,
+     "gol": 70
+    },
+    "replacement": {
+     "n": 159,
+     "R": 27.41,
+     "usd": 3735.74,
+     "gol": 27
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 470,
+     "usd": 12325.19,
+     "R": 107.5,
+     "pf": 1.349,
+     "pf_usd": 1.311,
+     "dd": 5327,
+     "green": 38.3,
+     "gol": 82,
+     "golpd": 0.197,
+     "gol_days": 74,
+     "worst": -613,
+     "active_days": 264
+    },
+    "combined": {
+     "n": 2391,
+     "usd": 33036.74,
+     "R": 238.04,
+     "pf": 1.166,
+     "pf_usd": 1.194,
+     "dd": 10912,
+     "green": 43.1,
+     "gol": 547,
+     "golpd": 1.312,
+     "gol_days": 274,
+     "worst": -1215,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 1666,
+     "R": 7.73,
+     "usd": 3961.57,
+     "gol": 258
+    },
+    "removed": {
+     "n": 230,
+     "R": 30.75,
+     "usd": 3202.05,
+     "gol": 42
+    },
+    "replacement": {
+     "n": 80,
+     "R": 5.95,
+     "usd": 488.58,
+     "gol": 12
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 820,
+     "usd": 15888.95,
+     "R": 98.72,
+     "pf": 1.175,
+     "pf_usd": 1.218,
+     "dd": 4452,
+     "green": 33.7,
+     "gol": 135,
+     "golpd": 0.216,
+     "gol_days": 118,
+     "worst": -652,
+     "active_days": 427
+    },
+    "combined": {
+     "n": 3705,
+     "usd": 36196.84,
+     "R": 132.01,
+     "pf": 1.058,
+     "pf_usd": 1.166,
+     "dd": 9835,
+     "green": 40.8,
+     "gol": 529,
+     "golpd": 0.845,
+     "gol_days": 314,
+     "worst": -1326,
+     "active_days": 625
+    },
+    "blocked": {
+     "n": 1774,
+     "R": 632.5,
+     "usd": 92906.72,
+     "gol": 417
+    },
+    "removed": {
+     "n": 233,
+     "R": 48.65,
+     "usd": 7412.15,
+     "gol": 40
+    },
+    "replacement": {
+     "n": 115,
+     "R": 35.0,
+     "usd": 4867.91,
+     "gol": 23
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 555,
+     "usd": 13724.47,
+     "R": 110.54,
+     "pf": 1.308,
+     "pf_usd": 1.297,
+     "dd": 6218,
+     "green": 38.2,
+     "gol": 97,
+     "golpd": 0.233,
+     "gol_days": 84,
+     "worst": -595,
+     "active_days": 293
+    },
+    "combined": {
+     "n": 2476,
+     "usd": 34436.02,
+     "R": 241.07,
+     "pf": 1.163,
+     "pf_usd": 1.195,
+     "dd": 11252,
+     "green": 42.3,
+     "gol": 562,
+     "golpd": 1.348,
+     "gol_days": 277,
+     "worst": -1215,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 847,
+     "R": 53.32,
+     "usd": 9178.77,
+     "gol": 133
+    },
+    "removed": {
+     "n": 138,
+     "R": 20.06,
+     "usd": 1089.6,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 73,
+     "R": -1.7,
+     "usd": -224.59,
+     "gol": 8
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 725,
+     "usd": 20044.03,
+     "R": 122.48,
+     "pf": 1.251,
+     "pf_usd": 1.32,
+     "dd": 3848,
+     "green": 35.3,
+     "gol": 121,
+     "golpd": 0.193,
+     "gol_days": 112,
+     "worst": -652,
+     "active_days": 411
+    },
+    "combined": {
+     "n": 3610,
+     "usd": 40351.93,
+     "R": 155.78,
+     "pf": 1.071,
+     "pf_usd": 1.194,
+     "dd": 9578,
+     "green": 40.0,
+     "gol": 515,
+     "golpd": 0.823,
+     "gol_days": 311,
+     "worst": -1326,
+     "active_days": 625
+    },
+    "blocked": {
+     "n": 2570,
+     "R": 5.83,
+     "usd": 11956.64,
+     "gol": 417
+    },
+    "removed": {
+     "n": 247,
+     "R": 4.44,
+     "usd": 433.68,
+     "gol": 38
+    },
+    "replacement": {
+     "n": 34,
+     "R": 14.56,
+     "usd": 2044.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 481,
+     "usd": 11485.84,
+     "R": 102.43,
+     "pf": 1.325,
+     "pf_usd": 1.279,
+     "dd": 4993,
+     "green": 37.9,
+     "gol": 86,
+     "golpd": 0.206,
+     "gol_days": 81,
+     "worst": -613,
+     "active_days": 282
+    },
+    "combined": {
+     "n": 2402,
+     "usd": 32197.39,
+     "R": 232.97,
+     "pf": 1.162,
+     "pf_usd": 1.187,
+     "dd": 10523,
+     "green": 42.3,
+     "gol": 551,
+     "golpd": 1.321,
+     "gol_days": 275,
+     "worst": -1209,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 1435,
+     "R": 172.66,
+     "usd": 28121.02,
+     "gol": 230
+    },
+    "removed": {
+     "n": 162,
+     "R": 22.89,
+     "usd": 3201.76,
+     "gol": 28
+    },
+    "replacement": {
+     "n": 23,
+     "R": -6.97,
+     "usd": -351.06,
+     "gol": 2
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 660,
+     "usd": 7430.99,
+     "R": 40.79,
+     "pf": 1.088,
+     "pf_usd": 1.125,
+     "dd": 5880,
+     "green": 31.7,
+     "gol": 99,
+     "golpd": 0.158,
+     "gol_days": 93,
+     "worst": -652,
+     "active_days": 382
+    },
+    "combined": {
+     "n": 3545,
+     "usd": 27738.88,
+     "R": 74.08,
+     "pf": 1.034,
+     "pf_usd": 1.136,
+     "dd": 10908,
+     "green": 38.7,
+     "gol": 493,
+     "golpd": 0.788,
+     "gol_days": 305,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 4000,
+     "R": 665.78,
+     "usd": 112036.75,
+     "gol": 731
+    },
+    "removed": {
+     "n": 358,
+     "R": 35.78,
+     "usd": 6261.32,
+     "gol": 57
+    },
+    "replacement": {
+     "n": 80,
+     "R": -35.8,
+     "usd": -4740.88,
+     "gol": 4
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 422,
+     "usd": 7889.51,
+     "R": 75.49,
+     "pf": 1.26,
+     "pf_usd": 1.213,
+     "dd": 5478,
+     "green": 35.0,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 69,
+     "worst": -520,
+     "active_days": 263
+    },
+    "combined": {
+     "n": 2343,
+     "usd": 28601.06,
+     "R": 206.03,
+     "pf": 1.146,
+     "pf_usd": 1.171,
+     "dd": 9421,
+     "green": 42.4,
+     "gol": 538,
+     "golpd": 1.29,
+     "gol_days": 273,
+     "worst": -1086,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 2499,
+     "R": 582.14,
+     "usd": 79917.84,
+     "gol": 416
+    },
+    "removed": {
+     "n": 268,
+     "R": 52.95,
+     "usd": 6594.22,
+     "gol": 46
+    },
+    "replacement": {
+     "n": 70,
+     "R": -3.86,
+     "usd": -554.93,
+     "gol": 7
+    }
+   }
+  }
+ },
+ "sensitivity_no_us100_ea": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 938,
+     "usd": 18433.19,
+     "R": 112.36,
+     "pf": 1.175,
+     "pf_usd": 1.222,
+     "dd": 4881,
+     "green": 31.9,
+     "gol": 152,
+     "golpd": 0.243,
+     "gol_days": 126,
+     "worst": -652,
+     "active_days": 455
+    },
+    "combined": {
+     "n": 3442,
+     "usd": 37088.94,
+     "R": 132.68,
+     "pf": 1.061,
+     "pf_usd": 1.182,
+     "dd": 9839,
+     "green": 38.1,
+     "gol": 463,
+     "golpd": 0.74,
+     "gol_days": 281,
+     "worst": -1326,
+     "active_days": 628
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 620,
+     "usd": 15038.66,
+     "R": 132.3,
+     "pf": 1.331,
+     "pf_usd": 1.287,
+     "dd": 6673,
+     "green": 37.4,
+     "gol": 112,
+     "golpd": 0.269,
+     "gol_days": 94,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2301,
+     "usd": 29200.43,
+     "R": 216.69,
+     "pf": 1.155,
+     "pf_usd": 1.174,
+     "dd": 15478,
+     "green": 38.9,
+     "gol": 515,
+     "golpd": 1.235,
+     "gol_days": 265,
+     "worst": -1169,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 777,
+     "usd": 18268.39,
+     "R": 112.1,
+     "pf": 1.211,
+     "pf_usd": 1.267,
+     "dd": 5124,
+     "green": 33.6,
+     "gol": 128,
+     "golpd": 0.204,
+     "gol_days": 113,
+     "worst": -652,
+     "active_days": 408
+    },
+    "combined": {
+     "n": 3281,
+     "usd": 36924.15,
+     "R": 132.42,
+     "pf": 1.065,
+     "pf_usd": 1.195,
+     "dd": 10540,
+     "green": 38.6,
+     "gol": 439,
+     "golpd": 0.701,
+     "gol_days": 279,
+     "worst": -1326,
+     "active_days": 625
+    },
+    "blocked": {
+     "n": 2289,
+     "R": 705.25,
+     "usd": 101655.93,
+     "gol": 478
+    },
+    "removed": {
+     "n": 253,
+     "R": 54.54,
+     "usd": 8109.3,
+     "gol": 47
+    },
+    "replacement": {
+     "n": 92,
+     "R": 54.27,
+     "usd": 7944.51,
+     "gol": 23
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 542,
+     "usd": 14660.24,
+     "R": 132.21,
+     "pf": 1.38,
+     "pf_usd": 1.323,
+     "dd": 7402,
+     "green": 38.1,
+     "gol": 97,
+     "golpd": 0.233,
+     "gol_days": 84,
+     "worst": -676,
+     "active_days": 286
+    },
+    "combined": {
+     "n": 2223,
+     "usd": 28822.0,
+     "R": 216.6,
+     "pf": 1.161,
+     "pf_usd": 1.179,
+     "dd": 15795,
+     "green": 41.1,
+     "gol": 500,
+     "golpd": 1.199,
+     "gol_days": 260,
+     "worst": -1169,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 867,
+     "R": 206.55,
+     "usd": 32972.17,
+     "gol": 152
+    },
+    "removed": {
+     "n": 123,
+     "R": 13.73,
+     "usd": 1702.12,
+     "gol": 23
+    },
+    "replacement": {
+     "n": 45,
+     "R": 13.64,
+     "usd": 1323.7,
+     "gol": 8
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 900,
+     "usd": 18899.21,
+     "R": 122.42,
+     "pf": 1.199,
+     "pf_usd": 1.238,
+     "dd": 4905,
+     "green": 32.4,
+     "gol": 147,
+     "golpd": 0.235,
+     "gol_days": 123,
+     "worst": -652,
+     "active_days": 441
+    },
+    "combined": {
+     "n": 3404,
+     "usd": 37554.97,
+     "R": 142.74,
+     "pf": 1.067,
+     "pf_usd": 1.188,
+     "dd": 9899,
+     "green": 38.4,
+     "gol": 458,
+     "golpd": 0.732,
+     "gol_days": 281,
+     "worst": -1326,
+     "active_days": 628
+    },
+    "blocked": {
+     "n": 433,
+     "R": 49.24,
+     "usd": 7580.01,
+     "gol": 101
+    },
+    "removed": {
+     "n": 72,
+     "R": -8.78,
+     "usd": -316.51,
+     "gol": 12
+    },
+    "replacement": {
+     "n": 34,
+     "R": 1.27,
+     "usd": 149.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 615,
+     "usd": 13731.54,
+     "R": 123.63,
+     "pf": 1.309,
+     "pf_usd": 1.261,
+     "dd": 6993,
+     "green": 36.4,
+     "gol": 110,
+     "golpd": 0.264,
+     "gol_days": 93,
+     "worst": -676,
+     "active_days": 302
+    },
+    "combined": {
+     "n": 2296,
+     "usd": 27893.31,
+     "R": 208.03,
+     "pf": 1.149,
+     "pf_usd": 1.166,
+     "dd": 16297,
+     "green": 38.6,
+     "gol": 513,
+     "golpd": 1.23,
+     "gol_days": 264,
+     "worst": -1169,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 118,
+     "R": -23.45,
+     "usd": -3434.35,
+     "gol": 15
+    },
+    "removed": {
+     "n": 19,
+     "R": 0.07,
+     "usd": 8.51,
+     "gol": 3
+    },
+    "replacement": {
+     "n": 14,
+     "R": -8.59,
+     "usd": -1298.61,
+     "gol": 1
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 586,
+     "usd": 5861.06,
+     "R": 28.61,
+     "pf": 1.068,
+     "pf_usd": 1.108,
+     "dd": 5564,
+     "green": 31.0,
+     "gol": 84,
+     "golpd": 0.134,
+     "gol_days": 82,
+     "worst": -695,
+     "active_days": 342
+    },
+    "combined": {
+     "n": 3090,
+     "usd": 24516.81,
+     "R": 48.93,
+     "pf": 1.025,
+     "pf_usd": 1.14,
+     "dd": 10682,
+     "green": 38.7,
+     "gol": 395,
+     "golpd": 0.631,
+     "gol_days": 271,
+     "worst": -1326,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 5244,
+     "R": 1004.91,
+     "usd": 142293.29,
+     "gol": 1002
+    },
+    "removed": {
+     "n": 530,
+     "R": 102.92,
+     "usd": 15844.55,
+     "gol": 94
+    },
+    "replacement": {
+     "n": 178,
+     "R": 19.16,
+     "usd": 3272.43,
+     "gol": 26
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 398,
+     "usd": 6856.27,
+     "R": 67.07,
+     "pf": 1.248,
+     "pf_usd": 1.198,
+     "dd": 6278,
+     "green": 34.0,
+     "gol": 64,
+     "golpd": 0.153,
+     "gol_days": 59,
+     "worst": -531,
+     "active_days": 244
+    },
+    "combined": {
+     "n": 2079,
+     "usd": 21018.03,
+     "R": 151.46,
+     "pf": 1.119,
+     "pf_usd": 1.14,
+     "dd": 12889,
+     "green": 38.4,
+     "gol": 467,
+     "golpd": 1.12,
+     "gol_days": 254,
+     "worst": -1169,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 2734,
+     "R": 467.95,
+     "usd": 74509.05,
+     "gol": 460
+    },
+    "removed": {
+     "n": 338,
+     "R": 74.26,
+     "usd": 8810.76,
+     "gol": 65
+    },
+    "replacement": {
+     "n": 116,
+     "R": 9.03,
+     "usd": 628.37,
+     "gol": 17
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 761,
+     "usd": 11947.62,
+     "R": 69.7,
+     "pf": 1.133,
+     "pf_usd": 1.176,
+     "dd": 4719,
+     "green": 33.2,
+     "gol": 122,
+     "golpd": 0.195,
+     "gol_days": 110,
+     "worst": -695,
+     "active_days": 404
+    },
+    "combined": {
+     "n": 3265,
+     "usd": 30603.38,
+     "R": 90.01,
+     "pf": 1.044,
+     "pf_usd": 1.162,
+     "dd": 9847,
+     "green": 39.6,
+     "gol": 433,
+     "golpd": 0.692,
+     "gol_days": 278,
+     "worst": -1326,
+     "active_days": 624
+    },
+    "blocked": {
+     "n": 2809,
+     "R": 669.32,
+     "usd": 97199.89,
+     "gol": 562
+    },
+    "removed": {
+     "n": 334,
+     "R": 68.85,
+     "usd": 9700.54,
+     "gol": 58
+    },
+    "replacement": {
+     "n": 157,
+     "R": 26.18,
+     "usd": 3214.97,
+     "gol": 28
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 511,
+     "usd": 13493.85,
+     "R": 110.47,
+     "pf": 1.33,
+     "pf_usd": 1.314,
+     "dd": 5803,
+     "green": 37.3,
+     "gol": 89,
+     "golpd": 0.213,
+     "gol_days": 80,
+     "worst": -554,
+     "active_days": 279
+    },
+    "combined": {
+     "n": 2192,
+     "usd": 27655.62,
+     "R": 194.86,
+     "pf": 1.146,
+     "pf_usd": 1.174,
+     "dd": 14157,
+     "green": 39.6,
+     "gol": 492,
+     "golpd": 1.18,
+     "gol_days": 260,
+     "worst": -1169,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 1342,
+     "R": -88.32,
+     "usd": -8713.69,
+     "gol": 197
+    },
+    "removed": {
+     "n": 190,
+     "R": 19.13,
+     "usd": 879.18,
+     "gol": 32
+    },
+    "replacement": {
+     "n": 81,
+     "R": -2.7,
+     "usd": -665.63,
+     "gol": 9
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 845,
+     "usd": 17683.73,
+     "R": 114.57,
+     "pf": 1.197,
+     "pf_usd": 1.235,
+     "dd": 5107,
+     "green": 32.6,
+     "gol": 140,
+     "golpd": 0.224,
+     "gol_days": 117,
+     "worst": -652,
+     "active_days": 427
+    },
+    "combined": {
+     "n": 3349,
+     "usd": 36339.48,
+     "R": 134.89,
+     "pf": 1.064,
+     "pf_usd": 1.186,
+     "dd": 10242,
+     "green": 38.3,
+     "gol": 451,
+     "golpd": 0.72,
+     "gol_days": 279,
+     "worst": -1326,
+     "active_days": 626
+    },
+    "blocked": {
+     "n": 1162,
+     "R": 369.02,
+     "usd": 55635.8,
+     "gol": 244
+    },
+    "removed": {
+     "n": 184,
+     "R": 36.56,
+     "usd": 6073.18,
+     "gol": 33
+    },
+    "replacement": {
+     "n": 91,
+     "R": 38.76,
+     "usd": 5323.72,
+     "gol": 21
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 574,
+     "usd": 13085.95,
+     "R": 109.02,
+     "pf": 1.292,
+     "pf_usd": 1.271,
+     "dd": 6241,
+     "green": 37.8,
+     "gol": 100,
+     "golpd": 0.24,
+     "gol_days": 86,
+     "worst": -676,
+     "active_days": 291
+    },
+    "combined": {
+     "n": 2255,
+     "usd": 27247.72,
+     "R": 193.41,
+     "pf": 1.141,
+     "pf_usd": 1.166,
+     "dd": 15612,
+     "green": 40.7,
+     "gol": 503,
+     "golpd": 1.206,
+     "gol_days": 261,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 596,
+     "R": 198.11,
+     "usd": 29558.78,
+     "gol": 116
+    },
+    "removed": {
+     "n": 104,
+     "R": 42.26,
+     "usd": 4201.81,
+     "gol": 21
+    },
+    "replacement": {
+     "n": 58,
+     "R": 18.98,
+     "usd": 2249.1,
+     "gol": 9
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 725,
+     "usd": 20044.03,
+     "R": 122.48,
+     "pf": 1.251,
+     "pf_usd": 1.32,
+     "dd": 3848,
+     "green": 35.3,
+     "gol": 121,
+     "golpd": 0.193,
+     "gol_days": 112,
+     "worst": -652,
+     "active_days": 411
+    },
+    "combined": {
+     "n": 3229,
+     "usd": 38699.79,
+     "R": 142.8,
+     "pf": 1.071,
+     "pf_usd": 1.211,
+     "dd": 9188,
+     "green": 38.6,
+     "gol": 432,
+     "golpd": 0.69,
+     "gol_days": 274,
+     "worst": -1326,
+     "active_days": 625
+    },
+    "blocked": {
+     "n": 2570,
+     "R": 5.83,
+     "usd": 11956.64,
+     "gol": 417
+    },
+    "removed": {
+     "n": 247,
+     "R": 4.44,
+     "usd": 433.68,
+     "gol": 38
+    },
+    "replacement": {
+     "n": 34,
+     "R": 14.56,
+     "usd": 2044.52,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 481,
+     "usd": 11485.84,
+     "R": 102.43,
+     "pf": 1.325,
+     "pf_usd": 1.279,
+     "dd": 4993,
+     "green": 37.9,
+     "gol": 86,
+     "golpd": 0.206,
+     "gol_days": 81,
+     "worst": -613,
+     "active_days": 282
+    },
+    "combined": {
+     "n": 2162,
+     "usd": 25647.61,
+     "R": 186.83,
+     "pf": 1.142,
+     "pf_usd": 1.163,
+     "dd": 13169,
+     "green": 39.4,
+     "gol": 489,
+     "golpd": 1.173,
+     "gol_days": 259,
+     "worst": -1209,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 1435,
+     "R": 172.66,
+     "usd": 28121.02,
+     "gol": 230
+    },
+    "removed": {
+     "n": 162,
+     "R": 22.89,
+     "usd": 3201.76,
+     "gol": 28
+    },
+    "replacement": {
+     "n": 23,
+     "R": -6.97,
+     "usd": -351.06,
+     "gol": 2
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 660,
+     "usd": 7430.99,
+     "R": 40.79,
+     "pf": 1.088,
+     "pf_usd": 1.125,
+     "dd": 5880,
+     "green": 31.7,
+     "gol": 99,
+     "golpd": 0.158,
+     "gol_days": 93,
+     "worst": -652,
+     "active_days": 382
+    },
+    "combined": {
+     "n": 3164,
+     "usd": 26086.74,
+     "R": 61.11,
+     "pf": 1.031,
+     "pf_usd": 1.145,
+     "dd": 10415,
+     "green": 37.1,
+     "gol": 410,
+     "golpd": 0.655,
+     "gol_days": 268,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 4000,
+     "R": 665.78,
+     "usd": 112036.75,
+     "gol": 731
+    },
+    "removed": {
+     "n": 358,
+     "R": 35.78,
+     "usd": 6261.32,
+     "gol": 57
+    },
+    "replacement": {
+     "n": 80,
+     "R": -35.8,
+     "usd": -4740.88,
+     "gol": 4
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 422,
+     "usd": 7889.51,
+     "R": 75.49,
+     "pf": 1.26,
+     "pf_usd": 1.213,
+     "dd": 5478,
+     "green": 35.0,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 69,
+     "worst": -520,
+     "active_days": 263
+    },
+    "combined": {
+     "n": 2103,
+     "usd": 22051.28,
+     "R": 159.89,
+     "pf": 1.124,
+     "pf_usd": 1.144,
+     "dd": 11890,
+     "green": 38.7,
+     "gol": 476,
+     "golpd": 1.141,
+     "gol_days": 257,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 2499,
+     "R": 582.14,
+     "usd": 79917.84,
+     "gol": 416
+    },
+    "removed": {
+     "n": 268,
+     "R": 52.95,
+     "usd": 6594.22,
+     "gol": 46
+    },
+    "replacement": {
+     "n": 70,
+     "R": -3.86,
+     "usd": -554.93,
+     "gol": 7
+    }
+   }
+  }
+ },
+ "live_gold429": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 719,
+     "usd": 1329.7,
+     "R": 5.52,
+     "pf": 1.011,
+     "pf_usd": 1.02,
+     "dd": 5911,
+     "green": 30.4,
+     "gol": 109,
+     "golpd": 0.174,
+     "gol_days": 101,
+     "worst": -695,
+     "active_days": 395
+    },
+    "combined": {
+     "n": 3604,
+     "usd": 21637.59,
+     "R": 38.82,
+     "pf": 1.017,
+     "pf_usd": 1.103,
+     "dd": 8978,
+     "green": 39.9,
+     "gol": 503,
+     "golpd": 0.804,
+     "gol_days": 310,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 459,
+     "usd": 5631.99,
+     "R": 54.32,
+     "pf": 1.18,
+     "pf_usd": 1.144,
+     "dd": 7521,
+     "green": 34.6,
+     "gol": 76,
+     "golpd": 0.182,
+     "gol_days": 65,
+     "worst": -640,
+     "active_days": 254
+    },
+    "combined": {
+     "n": 2380,
+     "usd": 26343.54,
+     "R": 184.86,
+     "pf": 1.13,
+     "pf_usd": 1.155,
+     "dd": 13538,
+     "green": 40.9,
+     "gol": 541,
+     "golpd": 1.297,
+     "gol_days": 275,
+     "worst": -1074,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 634,
+     "usd": 2239.51,
+     "R": 11.71,
+     "pf": 1.026,
+     "pf_usd": 1.039,
+     "dd": 4315,
+     "green": 31.2,
+     "gol": 97,
+     "golpd": 0.155,
+     "gol_days": 93,
+     "worst": -695,
+     "active_days": 369
+    },
+    "combined": {
+     "n": 3519,
+     "usd": 22547.4,
+     "R": 45.0,
+     "pf": 1.021,
+     "pf_usd": 1.111,
+     "dd": 8787,
+     "green": 40.6,
+     "gol": 491,
+     "golpd": 0.784,
+     "gol_days": 308,
+     "worst": -1345,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 557,
+     "R": 192.32,
+     "usd": 28970.9,
+     "gol": 108
+    },
+    "removed": {
+     "n": 118,
+     "R": -7.46,
+     "usd": -1229.08,
+     "gol": 16
+    },
+    "replacement": {
+     "n": 33,
+     "R": -1.27,
+     "usd": -319.27,
+     "gol": 4
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 424,
+     "usd": 3571.87,
+     "R": 44.08,
+     "pf": 1.155,
+     "pf_usd": 1.097,
+     "dd": 7633,
+     "green": 35.4,
+     "gol": 68,
+     "golpd": 0.163,
+     "gol_days": 59,
+     "worst": -640,
+     "active_days": 246
+    },
+    "combined": {
+     "n": 2345,
+     "usd": 24283.42,
+     "R": 174.62,
+     "pf": 1.124,
+     "pf_usd": 1.145,
+     "dd": 13374,
+     "green": 41.4,
+     "gol": 533,
+     "golpd": 1.278,
+     "gol_days": 274,
+     "worst": -1074,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 220,
+     "R": 97.14,
+     "usd": 13684.08,
+     "gol": 38
+    },
+    "removed": {
+     "n": 50,
+     "R": 10.54,
+     "usd": 1945.71,
+     "gol": 9
+    },
+    "replacement": {
+     "n": 15,
+     "R": 0.3,
+     "usd": -114.41,
+     "gol": 1
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 701,
+     "usd": 2547.78,
+     "R": 14.79,
+     "pf": 1.03,
+     "pf_usd": 1.04,
+     "dd": 5194,
+     "green": 30.8,
+     "gol": 107,
+     "golpd": 0.171,
+     "gol_days": 100,
+     "worst": -695,
+     "active_days": 390
+    },
+    "combined": {
+     "n": 3586,
+     "usd": 22855.67,
+     "R": 48.09,
+     "pf": 1.022,
+     "pf_usd": 1.109,
+     "dd": 8388,
+     "green": 40.0,
+     "gol": 501,
+     "golpd": 0.8,
+     "gol_days": 310,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 60,
+     "R": -42.71,
+     "usd": -5316.7,
+     "gol": 3
+    },
+    "removed": {
+     "n": 20,
+     "R": -11.27,
+     "usd": -1463.24,
+     "gol": 2
+    },
+    "replacement": {
+     "n": 2,
+     "R": -2.0,
+     "usd": -245.16,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 458,
+     "usd": 5280.59,
+     "R": 51.46,
+     "pf": 1.17,
+     "pf_usd": 1.134,
+     "dd": 7969,
+     "green": 34.5,
+     "gol": 75,
+     "golpd": 0.18,
+     "gol_days": 65,
+     "worst": -640,
+     "active_days": 255
+    },
+    "combined": {
+     "n": 2379,
+     "usd": 25992.14,
+     "R": 182.0,
+     "pf": 1.128,
+     "pf_usd": 1.153,
+     "dd": 14055,
+     "green": 40.7,
+     "gol": 540,
+     "golpd": 1.295,
+     "gol_days": 275,
+     "worst": -1074,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 6,
+     "R": -0.86,
+     "usd": -105.67,
+     "gol": 1
+    },
+    "removed": {
+     "n": 4,
+     "R": -0.13,
+     "usd": -16.34,
+     "gol": 1
+    },
+    "replacement": {
+     "n": 3,
+     "R": -3.0,
+     "usd": -367.74,
+     "gol": 0
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 472,
+     "usd": -72.42,
+     "R": -17.63,
+     "pf": 0.949,
+     "pf_usd": 0.998,
+     "dd": 5288,
+     "green": 29.5,
+     "gol": 68,
+     "golpd": 0.109,
+     "gol_days": 67,
+     "worst": -613,
+     "active_days": 298
+    },
+    "combined": {
+     "n": 3357,
+     "usd": 20235.47,
+     "R": 15.66,
+     "pf": 1.008,
+     "pf_usd": 1.107,
+     "dd": 8414,
+     "green": 41.2,
+     "gol": 462,
+     "golpd": 0.738,
+     "gol_days": 303,
+     "worst": -1345,
+     "active_days": 619
+    },
+    "blocked": {
+     "n": 1633,
+     "R": 326.07,
+     "usd": 48239.55,
+     "gol": 303
+    },
+    "removed": {
+     "n": 342,
+     "R": 0.97,
+     "usd": -1245.66,
+     "gol": 53
+    },
+    "replacement": {
+     "n": 95,
+     "R": -22.18,
+     "usd": -2647.77,
+     "gol": 12
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 303,
+     "usd": 660.07,
+     "R": 5.36,
+     "pf": 1.025,
+     "pf_usd": 1.024,
+     "dd": 5220,
+     "green": 33.5,
+     "gol": 44,
+     "golpd": 0.106,
+     "gol_days": 41,
+     "worst": -640,
+     "active_days": 200
+    },
+    "combined": {
+     "n": 2224,
+     "usd": 21371.62,
+     "R": 135.9,
+     "pf": 1.102,
+     "pf_usd": 1.135,
+     "dd": 11339,
+     "green": 41.1,
+     "gol": 509,
+     "golpd": 1.221,
+     "gol_days": 270,
+     "worst": -1074,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 942,
+     "R": 234.87,
+     "usd": 30469.3,
+     "gol": 150
+    },
+    "removed": {
+     "n": 202,
+     "R": 53.69,
+     "usd": 6380.62,
+     "gol": 36
+    },
+    "replacement": {
+     "n": 46,
+     "R": 4.73,
+     "usd": 1408.7,
+     "gol": 4
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 611,
+     "usd": 774.33,
+     "R": -3.57,
+     "pf": 0.992,
+     "pf_usd": 1.014,
+     "dd": 4766,
+     "green": 29.9,
+     "gol": 89,
+     "golpd": 0.142,
+     "gol_days": 85,
+     "worst": -695,
+     "active_days": 351
+    },
+    "combined": {
+     "n": 3496,
+     "usd": 21082.22,
+     "R": 29.72,
+     "pf": 1.014,
+     "pf_usd": 1.105,
+     "dd": 10467,
+     "green": 40.8,
+     "gol": 483,
+     "golpd": 0.772,
+     "gol_days": 305,
+     "worst": -1345,
+     "active_days": 620
+    },
+    "blocked": {
+     "n": 805,
+     "R": 143.79,
+     "usd": 18837.54,
+     "gol": 150
+    },
+    "removed": {
+     "n": 189,
+     "R": -1.45,
+     "usd": -819.35,
+     "gol": 30
+    },
+    "replacement": {
+     "n": 81,
+     "R": -10.54,
+     "usd": -1374.72,
+     "gol": 10
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 385,
+     "usd": 4615.46,
+     "R": 50.86,
+     "pf": 1.196,
+     "pf_usd": 1.137,
+     "dd": 5503,
+     "green": 35.4,
+     "gol": 64,
+     "golpd": 0.153,
+     "gol_days": 56,
+     "worst": -640,
+     "active_days": 237
+    },
+    "combined": {
+     "n": 2306,
+     "usd": 25327.01,
+     "R": 181.4,
+     "pf": 1.131,
+     "pf_usd": 1.154,
+     "dd": 12267,
+     "green": 41.6,
+     "gol": 529,
+     "golpd": 1.269,
+     "gol_days": 272,
+     "worst": -1093,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 431,
+     "R": -57.22,
+     "usd": -7962.3,
+     "gol": 57
+    },
+    "removed": {
+     "n": 113,
+     "R": 5.06,
+     "usd": 910.69,
+     "gol": 16
+    },
+    "replacement": {
+     "n": 39,
+     "R": 1.6,
+     "usd": -105.84,
+     "gol": 4
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 667,
+     "usd": 1822.67,
+     "R": 6.24,
+     "pf": 1.013,
+     "pf_usd": 1.03,
+     "dd": 5151,
+     "green": 30.5,
+     "gol": 100,
+     "golpd": 0.16,
+     "gol_days": 94,
+     "worst": -695,
+     "active_days": 380
+    },
+    "combined": {
+     "n": 3552,
+     "usd": 22130.56,
+     "R": 39.53,
+     "pf": 1.018,
+     "pf_usd": 1.107,
+     "dd": 8838,
+     "green": 40.3,
+     "gol": 494,
+     "golpd": 0.789,
+     "gol_days": 308,
+     "worst": -1345,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 366,
+     "R": 53.44,
+     "usd": 8842.62,
+     "gol": 71
+    },
+    "removed": {
+     "n": 93,
+     "R": -12.26,
+     "usd": -1992.96,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 41,
+     "R": -11.54,
+     "usd": -1499.99,
+     "gol": 5
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 432,
+     "usd": 4987.39,
+     "R": 45.8,
+     "pf": 1.162,
+     "pf_usd": 1.137,
+     "dd": 5984,
+     "green": 34.9,
+     "gol": 69,
+     "golpd": 0.165,
+     "gol_days": 59,
+     "worst": -640,
+     "active_days": 252
+    },
+    "combined": {
+     "n": 2353,
+     "usd": 25698.94,
+     "R": 176.33,
+     "pf": 1.126,
+     "pf_usd": 1.154,
+     "dd": 12777,
+     "green": 40.8,
+     "gol": 534,
+     "golpd": 1.281,
+     "gol_days": 272,
+     "worst": -1074,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 149,
+     "R": 2.51,
+     "usd": -625.77,
+     "gol": 23
+    },
+    "removed": {
+     "n": 42,
+     "R": 3.69,
+     "usd": -18.12,
+     "gol": 8
+    },
+    "replacement": {
+     "n": 15,
+     "R": -4.84,
+     "usd": -662.72,
+     "gol": 1
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 573,
+     "usd": 6183.23,
+     "R": 35.89,
+     "pf": 1.091,
+     "pf_usd": 1.123,
+     "dd": 3082,
+     "green": 34.7,
+     "gol": 92,
+     "golpd": 0.147,
+     "gol_days": 89,
+     "worst": -613,
+     "active_days": 352
+    },
+    "combined": {
+     "n": 3458,
+     "usd": 26491.12,
+     "R": 69.18,
+     "pf": 1.033,
+     "pf_usd": 1.135,
+     "dd": 8501,
+     "green": 41.0,
+     "gol": 486,
+     "golpd": 0.776,
+     "gol_days": 306,
+     "worst": -1345,
+     "active_days": 620
+    },
+    "blocked": {
+     "n": 853,
+     "R": 50.41,
+     "usd": 11812.73,
+     "gol": 137
+    },
+    "removed": {
+     "n": 161,
+     "R": -45.36,
+     "usd": -6773.95,
+     "gol": 17
+    },
+    "replacement": {
+     "n": 15,
+     "R": -15.0,
+     "usd": -1920.42,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 362,
+     "usd": 2832.0,
+     "R": 34.92,
+     "pf": 1.145,
+     "pf_usd": 1.091,
+     "dd": 5466,
+     "green": 38.0,
+     "gol": 62,
+     "golpd": 0.149,
+     "gol_days": 59,
+     "worst": -595,
+     "active_days": 234
+    },
+    "combined": {
+     "n": 2283,
+     "usd": 23543.55,
+     "R": 165.45,
+     "pf": 1.121,
+     "pf_usd": 1.146,
+     "dd": 10653,
+     "green": 43.1,
+     "gol": 527,
+     "golpd": 1.264,
+     "gol_days": 274,
+     "worst": -1086,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 516,
+     "R": 160.11,
+     "usd": 22622.46,
+     "gol": 72
+    },
+    "removed": {
+     "n": 107,
+     "R": 9.43,
+     "usd": 1494.55,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 10,
+     "R": -9.98,
+     "usd": -1305.44,
+     "gol": 0
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 518,
+     "usd": 1754.06,
+     "R": 8.15,
+     "pf": 1.022,
+     "pf_usd": 1.038,
+     "dd": 4415,
+     "green": 32.5,
+     "gol": 78,
+     "golpd": 0.125,
+     "gol_days": 75,
+     "worst": -490,
+     "active_days": 323
+    },
+    "combined": {
+     "n": 3403,
+     "usd": 22061.95,
+     "R": 41.44,
+     "pf": 1.02,
+     "pf_usd": 1.115,
+     "dd": 8926,
+     "green": 40.4,
+     "gol": 472,
+     "golpd": 0.754,
+     "gol_days": 300,
+     "worst": -1222,
+     "active_days": 619
+    },
+    "blocked": {
+     "n": 1322,
+     "R": 150.72,
+     "usd": 27845.55,
+     "gol": 223
+    },
+    "removed": {
+     "n": 250,
+     "R": -40.79,
+     "usd": -5373.11,
+     "gol": 33
+    },
+    "replacement": {
+     "n": 49,
+     "R": -38.16,
+     "usd": -4948.75,
+     "gol": 2
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 332,
+     "usd": 2062.79,
+     "R": 24.07,
+     "pf": 1.104,
+     "pf_usd": 1.07,
+     "dd": 4942,
+     "green": 32.7,
+     "gol": 56,
+     "golpd": 0.134,
+     "gol_days": 53,
+     "worst": -531,
+     "active_days": 220
+    },
+    "combined": {
+     "n": 2253,
+     "usd": 22774.34,
+     "R": 154.61,
+     "pf": 1.114,
+     "pf_usd": 1.142,
+     "dd": 9791,
+     "green": 42.1,
+     "gol": 521,
+     "golpd": 1.249,
+     "gol_days": 272,
+     "worst": -1086,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 935,
+     "R": 277.14,
+     "usd": 34639.64,
+     "gol": 132
+    },
+    "removed": {
+     "n": 179,
+     "R": 30.24,
+     "usd": 3404.48,
+     "gol": 26
+    },
+    "replacement": {
+     "n": 52,
+     "R": -0.01,
+     "usd": -164.72,
+     "gol": 6
+    }
+   }
+  }
+ },
+ "live_no_us100_ea": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 729,
+     "usd": 4211.17,
+     "R": 29.43,
+     "pf": 1.057,
+     "pf_usd": 1.063,
+     "dd": 6677,
+     "green": 30.3,
+     "gol": 112,
+     "golpd": 0.179,
+     "gol_days": 102,
+     "worst": -695,
+     "active_days": 402
+    },
+    "combined": {
+     "n": 3233,
+     "usd": 22866.93,
+     "R": 49.75,
+     "pf": 1.024,
+     "pf_usd": 1.122,
+     "dd": 8693,
+     "green": 37.9,
+     "gol": 423,
+     "golpd": 0.676,
+     "gol_days": 275,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 486,
+     "usd": 5285.81,
+     "R": 54.59,
+     "pf": 1.169,
+     "pf_usd": 1.125,
+     "dd": 9028,
+     "green": 34.6,
+     "gol": 79,
+     "golpd": 0.189,
+     "gol_days": 67,
+     "worst": -776,
+     "active_days": 266
+    },
+    "combined": {
+     "n": 2167,
+     "usd": 19447.57,
+     "R": 138.98,
+     "pf": 1.105,
+     "pf_usd": 1.123,
+     "dd": 17717,
+     "green": 39.7,
+     "gol": 482,
+     "golpd": 1.156,
+     "gol_days": 258,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 645,
+     "usd": 4630.11,
+     "R": 31.01,
+     "pf": 1.068,
+     "pf_usd": 1.079,
+     "dd": 4735,
+     "green": 31.6,
+     "gol": 100,
+     "golpd": 0.16,
+     "gol_days": 95,
+     "worst": -695,
+     "active_days": 376
+    },
+    "combined": {
+     "n": 3149,
+     "usd": 23285.87,
+     "R": 51.33,
+     "pf": 1.026,
+     "pf_usd": 1.13,
+     "dd": 9217,
+     "green": 38.5,
+     "gol": 411,
+     "golpd": 0.657,
+     "gol_days": 273,
+     "worst": -1345,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 749,
+     "R": 237.45,
+     "usd": 33906.41,
+     "gol": 147
+    },
+    "removed": {
+     "n": 130,
+     "R": -1.26,
+     "usd": -530.25,
+     "gol": 17
+    },
+    "replacement": {
+     "n": 46,
+     "R": 0.33,
+     "usd": -111.31,
+     "gol": 5
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 438,
+     "usd": 5217.21,
+     "R": 58.07,
+     "pf": 1.2,
+     "pf_usd": 1.138,
+     "dd": 7694,
+     "green": 35.7,
+     "gol": 71,
+     "golpd": 0.17,
+     "gol_days": 61,
+     "worst": -776,
+     "active_days": 255
+    },
+    "combined": {
+     "n": 2119,
+     "usd": 19378.97,
+     "R": 142.47,
+     "pf": 1.11,
+     "pf_usd": 1.126,
+     "dd": 16382,
+     "green": 40.7,
+     "gol": 474,
+     "golpd": 1.137,
+     "gol_days": 256,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 260,
+     "R": 50.06,
+     "usd": 7135.42,
+     "gol": 38
+    },
+    "removed": {
+     "n": 61,
+     "R": -1.18,
+     "usd": 281.07,
+     "gol": 9
+    },
+    "replacement": {
+     "n": 13,
+     "R": 2.3,
+     "usd": 212.47,
+     "gol": 1
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 713,
+     "usd": 4685.54,
+     "R": 32.64,
+     "pf": 1.065,
+     "pf_usd": 1.072,
+     "dd": 5990,
+     "green": 30.2,
+     "gol": 109,
+     "golpd": 0.174,
+     "gol_days": 100,
+     "worst": -695,
+     "active_days": 397
+    },
+    "combined": {
+     "n": 3217,
+     "usd": 23341.29,
+     "R": 52.96,
+     "pf": 1.026,
+     "pf_usd": 1.126,
+     "dd": 8448,
+     "green": 37.8,
+     "gol": 420,
+     "golpd": 0.671,
+     "gol_days": 275,
+     "worst": -1345,
+     "active_days": 622
+    },
+    "blocked": {
+     "n": 60,
+     "R": -28.96,
+     "usd": -3632.07,
+     "gol": 6
+    },
+    "removed": {
+     "n": 21,
+     "R": -7.05,
+     "usd": -946.3,
+     "gol": 3
+    },
+    "replacement": {
+     "n": 5,
+     "R": -3.85,
+     "usd": -471.93,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 489,
+     "usd": 4362.37,
+     "R": 47.72,
+     "pf": 1.145,
+     "pf_usd": 1.102,
+     "dd": 10048,
+     "green": 34.7,
+     "gol": 78,
+     "golpd": 0.187,
+     "gol_days": 67,
+     "worst": -776,
+     "active_days": 265
+    },
+    "combined": {
+     "n": 2170,
+     "usd": 18524.14,
+     "R": 132.12,
+     "pf": 1.099,
+     "pf_usd": 1.117,
+     "dd": 18368,
+     "green": 40.0,
+     "gol": 481,
+     "golpd": 1.153,
+     "gol_days": 258,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 42,
+     "R": -24.13,
+     "usd": -3284.51,
+     "gol": 1
+    },
+    "removed": {
+     "n": 5,
+     "R": -1.13,
+     "usd": -138.92,
+     "gol": 1
+    },
+    "replacement": {
+     "n": 8,
+     "R": -8.0,
+     "usd": -1062.36,
+     "gol": 0
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 518,
+     "usd": 2425.93,
+     "R": 7.12,
+     "pf": 1.019,
+     "pf_usd": 1.05,
+     "dd": 4520,
+     "green": 29.5,
+     "gol": 73,
+     "golpd": 0.117,
+     "gol_days": 72,
+     "worst": -613,
+     "active_days": 315
+    },
+    "combined": {
+     "n": 3022,
+     "usd": 21081.68,
+     "R": 27.44,
+     "pf": 1.015,
+     "pf_usd": 1.125,
+     "dd": 9598,
+     "green": 38.8,
+     "gol": 384,
+     "golpd": 0.613,
+     "gol_days": 266,
+     "worst": -1345,
+     "active_days": 619
+    },
+    "blocked": {
+     "n": 1750,
+     "R": 213.72,
+     "usd": 30359.85,
+     "gol": 300
+    },
+    "removed": {
+     "n": 315,
+     "R": 14.86,
+     "usd": 803.12,
+     "gol": 53
+    },
+    "replacement": {
+     "n": 104,
+     "R": -7.46,
+     "usd": -982.13,
+     "gol": 14
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 353,
+     "usd": 4156.76,
+     "R": 43.79,
+     "pf": 1.182,
+     "pf_usd": 1.134,
+     "dd": 5251,
+     "green": 35.3,
+     "gol": 56,
+     "golpd": 0.134,
+     "gol_days": 52,
+     "worst": -640,
+     "active_days": 224
+    },
+    "combined": {
+     "n": 2034,
+     "usd": 18318.52,
+     "R": 128.18,
+     "pf": 1.103,
+     "pf_usd": 1.125,
+     "dd": 14035,
+     "green": 39.9,
+     "gol": 459,
+     "golpd": 1.101,
+     "gol_days": 254,
+     "worst": -1169,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 895,
+     "R": -27.41,
+     "usd": -2127.96,
+     "gol": 106
+    },
+    "removed": {
+     "n": 189,
+     "R": 6.54,
+     "usd": 291.88,
+     "gol": 28
+    },
+    "replacement": {
+     "n": 56,
+     "R": -4.26,
+     "usd": -837.17,
+     "gol": 5
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 644,
+     "usd": 2865.05,
+     "R": 16.64,
+     "pf": 1.036,
+     "pf_usd": 1.049,
+     "dd": 4761,
+     "green": 30.4,
+     "gol": 95,
+     "golpd": 0.152,
+     "gol_days": 89,
+     "worst": -695,
+     "active_days": 368
+    },
+    "combined": {
+     "n": 3148,
+     "usd": 21520.81,
+     "R": 36.96,
+     "pf": 1.019,
+     "pf_usd": 1.12,
+     "dd": 9293,
+     "green": 38.3,
+     "gol": 406,
+     "golpd": 0.649,
+     "gol_days": 270,
+     "worst": -1345,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 906,
+     "R": 120.5,
+     "usd": 17666.09,
+     "gol": 169
+    },
+    "removed": {
+     "n": 166,
+     "R": 13.68,
+     "usd": 1219.04,
+     "gol": 28
+    },
+    "replacement": {
+     "n": 81,
+     "R": 0.89,
+     "usd": -127.09,
+     "gol": 11
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 432,
+     "usd": 4910.81,
+     "R": 45.27,
+     "pf": 1.157,
+     "pf_usd": 1.132,
+     "dd": 6854,
+     "green": 34.9,
+     "gol": 69,
+     "golpd": 0.165,
+     "gol_days": 61,
+     "worst": -640,
+     "active_days": 255
+    },
+    "combined": {
+     "n": 2113,
+     "usd": 19072.57,
+     "R": 129.67,
+     "pf": 1.101,
+     "pf_usd": 1.125,
+     "dd": 15574,
+     "green": 40.6,
+     "gol": 472,
+     "golpd": 1.132,
+     "gol_days": 255,
+     "worst": -1169,
+     "active_days": 414
+    },
+    "blocked": {
+     "n": 324,
+     "R": -39.38,
+     "usd": -6842.18,
+     "gol": 42
+    },
+    "removed": {
+     "n": 92,
+     "R": 2.55,
+     "usd": -605.41,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 38,
+     "R": -6.76,
+     "usd": -980.41,
+     "gol": 4
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 694,
+     "usd": 5860.67,
+     "R": 37.56,
+     "pf": 1.076,
+     "pf_usd": 1.093,
+     "dd": 5316,
+     "green": 31.0,
+     "gol": 108,
+     "golpd": 0.173,
+     "gol_days": 100,
+     "worst": -695,
+     "active_days": 390
+    },
+    "combined": {
+     "n": 3198,
+     "usd": 24516.42,
+     "R": 57.88,
+     "pf": 1.029,
+     "pf_usd": 1.133,
+     "dd": 8540,
+     "green": 38.5,
+     "gol": 419,
+     "golpd": 0.669,
+     "gol_days": 274,
+     "worst": -1345,
+     "active_days": 621
+    },
+    "blocked": {
+     "n": 268,
+     "R": -83.74,
+     "usd": -10801.54,
+     "gol": 32
+    },
+    "removed": {
+     "n": 72,
+     "R": -18.07,
+     "usd": -2787.31,
+     "gol": 10
+    },
+    "replacement": {
+     "n": 37,
+     "R": -9.94,
+     "usd": -1137.82,
+     "gol": 6
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 467,
+     "usd": 4252.06,
+     "R": 45.39,
+     "pf": 1.146,
+     "pf_usd": 1.105,
+     "dd": 8356,
+     "green": 35.4,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 62,
+     "worst": -776,
+     "active_days": 263
+    },
+    "combined": {
+     "n": 2148,
+     "usd": 18413.83,
+     "R": 129.78,
+     "pf": 1.099,
+     "pf_usd": 1.118,
+     "dd": 17803,
+     "green": 40.0,
+     "gol": 476,
+     "golpd": 1.141,
+     "gol_days": 256,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 102,
+     "R": 20.52,
+     "usd": 2052.32,
+     "gol": 21
+    },
+    "removed": {
+     "n": 29,
+     "R": 3.8,
+     "usd": 302.35,
+     "gol": 6
+    },
+    "replacement": {
+     "n": 10,
+     "R": -5.4,
+     "usd": -731.39,
+     "gol": 0
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 583,
+     "usd": 9064.7,
+     "R": 59.8,
+     "pf": 1.149,
+     "pf_usd": 1.176,
+     "dd": 3438,
+     "green": 34.3,
+     "gol": 95,
+     "golpd": 0.152,
+     "gol_days": 91,
+     "worst": -613,
+     "active_days": 359
+    },
+    "combined": {
+     "n": 3087,
+     "usd": 27720.46,
+     "R": 80.12,
+     "pf": 1.042,
+     "pf_usd": 1.161,
+     "dd": 8437,
+     "green": 38.1,
+     "gol": 406,
+     "golpd": 0.649,
+     "gol_days": 269,
+     "worst": -1345,
+     "active_days": 620
+    },
+    "blocked": {
+     "n": 853,
+     "R": 50.41,
+     "usd": 11812.73,
+     "gol": 137
+    },
+    "removed": {
+     "n": 161,
+     "R": -45.36,
+     "usd": -6773.95,
+     "gol": 17
+    },
+    "replacement": {
+     "n": 15,
+     "R": -15.0,
+     "usd": -1920.42,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 389,
+     "usd": 2485.82,
+     "R": 35.18,
+     "pf": 1.134,
+     "pf_usd": 1.073,
+     "dd": 6099,
+     "green": 38.0,
+     "gol": 65,
+     "golpd": 0.156,
+     "gol_days": 61,
+     "worst": -776,
+     "active_days": 245
+    },
+    "combined": {
+     "n": 2070,
+     "usd": 16647.59,
+     "R": 119.57,
+     "pf": 1.095,
+     "pf_usd": 1.111,
+     "dd": 14832,
+     "green": 41.2,
+     "gol": 468,
+     "golpd": 1.122,
+     "gol_days": 257,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 516,
+     "R": 160.11,
+     "usd": 22622.46,
+     "gol": 72
+    },
+    "removed": {
+     "n": 107,
+     "R": 9.43,
+     "usd": 1494.55,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 10,
+     "R": -9.98,
+     "usd": -1305.44,
+     "gol": 0
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 528,
+     "usd": 4635.53,
+     "R": 32.06,
+     "pf": 1.086,
+     "pf_usd": 1.098,
+     "dd": 4227,
+     "green": 32.3,
+     "gol": 81,
+     "golpd": 0.129,
+     "gol_days": 77,
+     "worst": -490,
+     "active_days": 328
+    },
+    "combined": {
+     "n": 3032,
+     "usd": 23291.29,
+     "R": 52.38,
+     "pf": 1.028,
+     "pf_usd": 1.139,
+     "dd": 8715,
+     "green": 38.0,
+     "gol": 392,
+     "golpd": 0.626,
+     "gol_days": 263,
+     "worst": -1222,
+     "active_days": 619
+    },
+    "blocked": {
+     "n": 1322,
+     "R": 150.72,
+     "usd": 27845.55,
+     "gol": 223
+    },
+    "removed": {
+     "n": 250,
+     "R": -40.79,
+     "usd": -5373.11,
+     "gol": 33
+    },
+    "replacement": {
+     "n": 49,
+     "R": -38.16,
+     "usd": -4948.75,
+     "gol": 2
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 359,
+     "usd": 1716.62,
+     "R": 24.34,
+     "pf": 1.096,
+     "pf_usd": 1.053,
+     "dd": 6026,
+     "green": 33.3,
+     "gol": 59,
+     "golpd": 0.141,
+     "gol_days": 55,
+     "worst": -654,
+     "active_days": 231
+    },
+    "combined": {
+     "n": 2040,
+     "usd": 15878.38,
+     "R": 108.73,
+     "pf": 1.087,
+     "pf_usd": 1.107,
+     "dd": 14002,
+     "green": 39.7,
+     "gol": 462,
+     "golpd": 1.108,
+     "gol_days": 255,
+     "worst": -1169,
+     "active_days": 413
+    },
+    "blocked": {
+     "n": 935,
+     "R": 277.14,
+     "usd": 34639.64,
+     "gol": 132
+    },
+    "removed": {
+     "n": 179,
+     "R": 30.24,
+     "usd": 3404.48,
+     "gol": 26
+    },
+    "replacement": {
+     "n": 52,
+     "R": -0.01,
+     "usd": -164.72,
+     "gol": 6
+    }
+   }
+  }
+ },
+ "live_reverse_order": {
+  "a_base": {
+   "IS": {
+    "mesa": {
+     "n": 701,
+     "usd": 2492.2,
+     "R": 10.76,
+     "pf": 1.022,
+     "pf_usd": 1.039,
+     "dd": 5556,
+     "green": 30.2,
+     "gol": 107,
+     "golpd": 0.171,
+     "gol_days": 100,
+     "worst": -695,
+     "active_days": 391
+    },
+    "combined": {
+     "n": 3662,
+     "usd": 23022.84,
+     "R": 17.19,
+     "pf": 1.007,
+     "pf_usd": 1.091,
+     "dd": 10869,
+     "green": 40.2,
+     "gol": 650,
+     "golpd": 1.038,
+     "gol_days": 340,
+     "worst": -1530,
+     "active_days": 617
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 447,
+     "usd": 7465.89,
+     "R": 69.31,
+     "pf": 1.238,
+     "pf_usd": 1.198,
+     "dd": 6337,
+     "green": 35.1,
+     "gol": 74,
+     "golpd": 0.177,
+     "gol_days": 63,
+     "worst": -640,
+     "active_days": 248
+    },
+    "combined": {
+     "n": 2432,
+     "usd": 27514.75,
+     "R": 171.04,
+     "pf": 1.115,
+     "pf_usd": 1.152,
+     "dd": 12679,
+     "green": 39.9,
+     "gol": 567,
+     "golpd": 1.36,
+     "gol_days": 282,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "removed": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    },
+    "replacement": {
+     "n": 0,
+     "R": 0,
+     "usd": 0,
+     "gol": 0
+    }
+   }
+  },
+  "b_mesa_max2": {
+   "IS": {
+    "mesa": {
+     "n": 615,
+     "usd": 5192.06,
+     "R": 32.12,
+     "pf": 1.074,
+     "pf_usd": 1.094,
+     "dd": 4446,
+     "green": 31.6,
+     "gol": 98,
+     "golpd": 0.157,
+     "gol_days": 94,
+     "worst": -695,
+     "active_days": 364
+    },
+    "combined": {
+     "n": 3576,
+     "usd": 25722.7,
+     "R": 38.55,
+     "pf": 1.017,
+     "pf_usd": 1.106,
+     "dd": 10606,
+     "green": 40.7,
+     "gol": 641,
+     "golpd": 1.024,
+     "gol_days": 337,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 445,
+     "R": 91.71,
+     "usd": 14405.17,
+     "gol": 67
+    },
+    "removed": {
+     "n": 116,
+     "R": -13.53,
+     "usd": -1903.5,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 30,
+     "R": 7.83,
+     "usd": 796.36,
+     "gol": 5
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 409,
+     "usd": 8937.69,
+     "R": 78.16,
+     "pf": 1.293,
+     "pf_usd": 1.258,
+     "dd": 5906,
+     "green": 37.3,
+     "gol": 71,
+     "golpd": 0.17,
+     "gol_days": 62,
+     "worst": -640,
+     "active_days": 241
+    },
+    "combined": {
+     "n": 2394,
+     "usd": 28986.55,
+     "R": 179.89,
+     "pf": 1.123,
+     "pf_usd": 1.163,
+     "dd": 11863,
+     "green": 40.6,
+     "gol": 564,
+     "golpd": 1.353,
+     "gol_days": 281,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 214,
+     "R": 56.11,
+     "usd": 6104.01,
+     "gol": 34
+    },
+    "removed": {
+     "n": 49,
+     "R": -2.41,
+     "usd": -622.13,
+     "gol": 6
+    },
+    "replacement": {
+     "n": 11,
+     "R": 6.43,
+     "usd": 849.67,
+     "gol": 3
+    }
+   }
+  },
+  "c_mesa_max3": {
+   "IS": {
+    "mesa": {
+     "n": 687,
+     "usd": 3662.13,
+     "R": 19.64,
+     "pf": 1.04,
+     "pf_usd": 1.059,
+     "dd": 5189,
+     "green": 30.6,
+     "gol": 106,
+     "golpd": 0.169,
+     "gol_days": 99,
+     "worst": -695,
+     "active_days": 389
+    },
+    "combined": {
+     "n": 3648,
+     "usd": 24192.78,
+     "R": 26.07,
+     "pf": 1.011,
+     "pf_usd": 1.097,
+     "dd": 10275,
+     "green": 40.4,
+     "gol": 649,
+     "golpd": 1.037,
+     "gol_days": 340,
+     "worst": -1530,
+     "active_days": 617
+    },
+    "blocked": {
+     "n": 46,
+     "R": -32.31,
+     "usd": -4206.19,
+     "gol": 2
+    },
+    "removed": {
+     "n": 17,
+     "R": -11.88,
+     "usd": -1537.67,
+     "gol": 1
+    },
+    "replacement": {
+     "n": 3,
+     "R": -3.0,
+     "usd": -367.74,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 444,
+     "usd": 7359.65,
+     "R": 68.45,
+     "pf": 1.236,
+     "pf_usd": 1.195,
+     "dd": 6215,
+     "green": 35.2,
+     "gol": 73,
+     "golpd": 0.175,
+     "gol_days": 63,
+     "worst": -640,
+     "active_days": 247
+    },
+    "combined": {
+     "n": 2429,
+     "usd": 27408.52,
+     "R": 170.18,
+     "pf": 1.115,
+     "pf_usd": 1.152,
+     "dd": 13004,
+     "green": 39.7,
+     "gol": 566,
+     "golpd": 1.357,
+     "gol_days": 282,
+     "worst": -1136,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 7,
+     "R": -1.86,
+     "usd": -228.25,
+     "gol": 1
+    },
+    "removed": {
+     "n": 4,
+     "R": -0.13,
+     "usd": -16.34,
+     "gol": 1
+    },
+    "replacement": {
+     "n": 1,
+     "R": -1.0,
+     "usd": -122.58,
+     "gol": 0
+    }
+   }
+  },
+  "d2_mesa_ea_max2": {
+   "IS": {
+    "mesa": {
+     "n": 457,
+     "usd": 1206.05,
+     "R": -5.71,
+     "pf": 0.983,
+     "pf_usd": 1.028,
+     "dd": 4562,
+     "green": 28.7,
+     "gol": 67,
+     "golpd": 0.107,
+     "gol_days": 67,
+     "worst": -613,
+     "active_days": 293
+    },
+    "combined": {
+     "n": 3418,
+     "usd": 21736.69,
+     "R": 0.72,
+     "pf": 1.0,
+     "pf_usd": 1.094,
+     "dd": 12804,
+     "green": 40.8,
+     "gol": 610,
+     "golpd": 0.974,
+     "gol_days": 334,
+     "worst": -1407,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 1458,
+     "R": 233.91,
+     "usd": 32787.8,
+     "gol": 257
+    },
+    "removed": {
+     "n": 325,
+     "R": -17.36,
+     "usd": -3178.52,
+     "gol": 47
+    },
+    "replacement": {
+     "n": 81,
+     "R": -33.83,
+     "usd": -4464.67,
+     "gol": 7
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 283,
+     "usd": 2527.23,
+     "R": 30.56,
+     "pf": 1.16,
+     "pf_usd": 1.102,
+     "dd": 4214,
+     "green": 36.1,
+     "gol": 45,
+     "golpd": 0.108,
+     "gol_days": 43,
+     "worst": -940,
+     "active_days": 191
+    },
+    "combined": {
+     "n": 2268,
+     "usd": 22576.1,
+     "R": 132.29,
+     "pf": 1.096,
+     "pf_usd": 1.135,
+     "dd": 10502,
+     "green": 40.8,
+     "gol": 538,
+     "golpd": 1.29,
+     "gol_days": 277,
+     "worst": -1136,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 918,
+     "R": 227.67,
+     "usd": 28942.9,
+     "gol": 145
+    },
+    "removed": {
+     "n": 208,
+     "R": 44.15,
+     "usd": 5354.98,
+     "gol": 34
+    },
+    "replacement": {
+     "n": 44,
+     "R": 5.4,
+     "usd": 416.32,
+     "gol": 5
+    }
+   }
+  },
+  "d3_mesa_ea_max3": {
+   "IS": {
+    "mesa": {
+     "n": 601,
+     "usd": 3145.82,
+     "R": 14.12,
+     "pf": 1.033,
+     "pf_usd": 1.058,
+     "dd": 5005,
+     "green": 29.8,
+     "gol": 90,
+     "golpd": 0.144,
+     "gol_days": 85,
+     "worst": -695,
+     "active_days": 349
+    },
+    "combined": {
+     "n": 3562,
+     "usd": 23676.46,
+     "R": 20.55,
+     "pf": 1.009,
+     "pf_usd": 1.098,
+     "dd": 12531,
+     "green": 40.7,
+     "gol": 633,
+     "golpd": 1.011,
+     "gol_days": 336,
+     "worst": -1530,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 680,
+     "R": -45.66,
+     "usd": -7776.53,
+     "gol": 94
+    },
+    "removed": {
+     "n": 178,
+     "R": -10.91,
+     "usd": -1746.09,
+     "gol": 27
+    },
+    "replacement": {
+     "n": 78,
+     "R": -7.55,
+     "usd": -1092.47,
+     "gol": 10
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 372,
+     "usd": 11010.3,
+     "R": 89.83,
+     "pf": 1.37,
+     "pf_usd": 1.355,
+     "dd": 4304,
+     "green": 36.2,
+     "gol": 66,
+     "golpd": 0.158,
+     "gol_days": 56,
+     "worst": -640,
+     "active_days": 232
+    },
+    "combined": {
+     "n": 2357,
+     "usd": 31059.17,
+     "R": 191.56,
+     "pf": 1.134,
+     "pf_usd": 1.179,
+     "dd": 10949,
+     "green": 40.8,
+     "gol": 559,
+     "golpd": 1.341,
+     "gol_days": 279,
+     "worst": -1258,
+     "active_days": 409
+    },
+    "blocked": {
+     "n": 415,
+     "R": -10.71,
+     "usd": -1215.02,
+     "gol": 48
+    },
+    "removed": {
+     "n": 108,
+     "R": 1.65,
+     "usd": 390.27,
+     "gol": 13
+    },
+    "replacement": {
+     "n": 33,
+     "R": 22.17,
+     "usd": 3934.68,
+     "gol": 5
+    }
+   }
+  },
+  "d4_mesa_ea_max4": {
+   "IS": {
+    "mesa": {
+     "n": 656,
+     "usd": 4523.06,
+     "R": 24.69,
+     "pf": 1.053,
+     "pf_usd": 1.076,
+     "dd": 4691,
+     "green": 30.2,
+     "gol": 101,
+     "golpd": 0.161,
+     "gol_days": 96,
+     "worst": -695,
+     "active_days": 377
+    },
+    "combined": {
+     "n": 3617,
+     "usd": 25053.7,
+     "R": 31.12,
+     "pf": 1.014,
+     "pf_usd": 1.101,
+     "dd": 11014,
+     "green": 40.7,
+     "gol": 644,
+     "golpd": 1.029,
+     "gol_days": 338,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 262,
+     "R": -117.31,
+     "usd": -15297.19,
+     "gol": 22
+    },
+    "removed": {
+     "n": 90,
+     "R": -38.57,
+     "usd": -5136.12,
+     "gol": 9
+    },
+    "replacement": {
+     "n": 45,
+     "R": -24.64,
+     "usd": -3105.26,
+     "gol": 3
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 418,
+     "usd": 9826.82,
+     "R": 74.18,
+     "pf": 1.275,
+     "pf_usd": 1.283,
+     "dd": 5047,
+     "green": 36.3,
+     "gol": 70,
+     "golpd": 0.168,
+     "gol_days": 60,
+     "worst": -640,
+     "active_days": 245
+    },
+    "combined": {
+     "n": 2403,
+     "usd": 29875.68,
+     "R": 175.91,
+     "pf": 1.12,
+     "pf_usd": 1.168,
+     "dd": 11406,
+     "green": 40.3,
+     "gol": 563,
+     "golpd": 1.35,
+     "gol_days": 280,
+     "worst": -1136,
+     "active_days": 412
+    },
+    "blocked": {
+     "n": 160,
+     "R": 6.12,
+     "usd": -1035.76,
+     "gol": 25
+    },
+    "removed": {
+     "n": 43,
+     "R": 3.64,
+     "usd": -31.53,
+     "gol": 6
+    },
+    "replacement": {
+     "n": 14,
+     "R": 8.51,
+     "usd": 2329.4,
+     "gol": 2
+    }
+   }
+  },
+  "e_cripto_max1": {
+   "IS": {
+    "mesa": {
+     "n": 562,
+     "usd": 7709.57,
+     "R": 45.32,
+     "pf": 1.117,
+     "pf_usd": 1.157,
+     "dd": 3179,
+     "green": 34.5,
+     "gol": 92,
+     "golpd": 0.147,
+     "gol_days": 90,
+     "worst": -695,
+     "active_days": 348
+    },
+    "combined": {
+     "n": 3523,
+     "usd": 28240.21,
+     "R": 51.75,
+     "pf": 1.024,
+     "pf_usd": 1.119,
+     "dd": 10334,
+     "green": 41.6,
+     "gol": 635,
+     "golpd": 1.014,
+     "gol_days": 338,
+     "worst": -1530,
+     "active_days": 616
+    },
+    "blocked": {
+     "n": 742,
+     "R": -57.72,
+     "usd": -3605.7,
+     "gol": 93
+    },
+    "removed": {
+     "n": 154,
+     "R": -49.56,
+     "usd": -7137.79,
+     "gol": 15
+    },
+    "replacement": {
+     "n": 15,
+     "R": -15.0,
+     "usd": -1920.42,
+     "gol": 0
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 349,
+     "usd": 5736.04,
+     "R": 51.3,
+     "pf": 1.224,
+     "pf_usd": 1.193,
+     "dd": 5128,
+     "green": 39.2,
+     "gol": 60,
+     "golpd": 0.144,
+     "gol_days": 57,
+     "worst": -595,
+     "active_days": 227
+    },
+    "combined": {
+     "n": 2334,
+     "usd": 25784.9,
+     "R": 153.03,
+     "pf": 1.108,
+     "pf_usd": 1.15,
+     "dd": 10996,
+     "green": 41.1,
+     "gol": 553,
+     "golpd": 1.326,
+     "gol_days": 280,
+     "worst": -1156,
+     "active_days": 411
+    },
+    "blocked": {
+     "n": 560,
+     "R": 122.35,
+     "usd": 14718.89,
+     "gol": 83
+    },
+    "removed": {
+     "n": 105,
+     "R": 11.03,
+     "usd": 792.15,
+     "gol": 14
+    },
+    "replacement": {
+     "n": 7,
+     "R": -6.98,
+     "usd": -937.7,
+     "gol": 0
+    }
+   }
+  },
+  "e2_cripto_max1_mesa_ea": {
+   "IS": {
+    "mesa": {
+     "n": 508,
+     "usd": 3016.85,
+     "R": 15.44,
+     "pf": 1.043,
+     "pf_usd": 1.066,
+     "dd": 4493,
+     "green": 32.0,
+     "gol": 78,
+     "golpd": 0.125,
+     "gol_days": 76,
+     "worst": -695,
+     "active_days": 316
+    },
+    "combined": {
+     "n": 3469,
+     "usd": 23547.5,
+     "R": 21.87,
+     "pf": 1.01,
+     "pf_usd": 1.101,
+     "dd": 11407,
+     "green": 41.3,
+     "gol": 621,
+     "golpd": 0.992,
+     "gol_days": 332,
+     "worst": -1407,
+     "active_days": 615
+    },
+    "blocked": {
+     "n": 1223,
+     "R": -23.71,
+     "usd": 786.11,
+     "gol": 175
+    },
+    "removed": {
+     "n": 239,
+     "R": -39.84,
+     "usd": -4860.5,
+     "gol": 31
+    },
+    "replacement": {
+     "n": 46,
+     "R": -35.16,
+     "usd": -4335.85,
+     "gol": 2
+    }
+   },
+   "OOS": {
+    "mesa": {
+     "n": 314,
+     "usd": 5548.48,
+     "R": 45.87,
+     "pf": 1.213,
+     "pf_usd": 1.202,
+     "dd": 4614,
+     "green": 34.1,
+     "gol": 54,
+     "golpd": 0.129,
+     "gol_days": 50,
+     "worst": -472,
+     "active_days": 211
+    },
+    "combined": {
+     "n": 2299,
+     "usd": 25597.34,
+     "R": 147.6,
+     "pf": 1.105,
+     "pf_usd": 1.15,
+     "dd": 9712,
+     "green": 40.7,
+     "gol": 547,
+     "golpd": 1.312,
+     "gol_days": 278,
+     "worst": -1156,
+     "active_days": 410
+    },
+    "blocked": {
+     "n": 983,
+     "R": 232.32,
+     "usd": 25989.02,
+     "gol": 143
+    },
+    "removed": {
+     "n": 175,
+     "R": 31.25,
+     "usd": 2793.08,
+     "gol": 25
+    },
+    "replacement": {
+     "n": 42,
+     "R": 7.81,
+     "usd": 875.66,
+     "gol": 5
+    }
+   }
+  }
+ }
+}

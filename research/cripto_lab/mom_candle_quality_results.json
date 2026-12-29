@@ -1,0 +1,3054 @@
+{
+  "meta": {
+    "strategy": "MOM_H1",
+    "split": "IS 60% / OOS 40%",
+    "btc_range": [
+      "2024-02-07T20:45:00.000000000",
+      "2026-12-06T18:45:00.000000000"
+    ],
+    "btc_split": "2025-10-19T14:30:00.000000000",
+    "eth_range": [
+      "2024-02-07T20:45:00.000000000",
+      "2026-12-06T18:45:00.000000000"
+    ],
+    "eth_split": "2025-10-19T14:45:00.000000000"
+  },
+  "stage1": {
+    "BTCUSD": {
+      "BASE": {
+        "IS": {
+          "n": 266,
+          "tpm": 13.2,
+          "wr": 37.97,
+          "pf": 1.215,
+          "total_r": 35.27,
+          "avg_r": 0.1326,
+          "max_dd": 13.67,
+          "r_dd": 2.58,
+          "golazos_3r": 25,
+          "golazos_6r": 9,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 172,
+          "tpm": 12.67,
+          "wr": 46.51,
+          "pf": 1.236,
+          "total_r": 21.7,
+          "avg_r": 0.1261,
+          "max_dd": 18.54,
+          "r_dd": 1.17,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "BODY>=0.35": {
+        "IS": {
+          "n": 263,
+          "tpm": 13.05,
+          "wr": 37.64,
+          "pf": 1.188,
+          "total_r": 30.62,
+          "avg_r": 0.1164,
+          "max_dd": 20.67,
+          "r_dd": 1.48,
+          "golazos_3r": 24,
+          "golazos_6r": 9,
+          "freq_pct": 98.9,
+          "delta_3r": -1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 172,
+          "tpm": 12.67,
+          "wr": 44.77,
+          "pf": 1.165,
+          "total_r": 15.64,
+          "avg_r": 0.0909,
+          "max_dd": 17.9,
+          "r_dd": 0.87,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "BODY>=0.45": {
+        "IS": {
+          "n": 260,
+          "tpm": 12.9,
+          "wr": 38.46,
+          "pf": 1.153,
+          "total_r": 24.42,
+          "avg_r": 0.0939,
+          "max_dd": 19.67,
+          "r_dd": 1.24,
+          "golazos_3r": 22,
+          "golazos_6r": 8,
+          "freq_pct": 97.7,
+          "delta_3r": -3,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 164,
+          "tpm": 12.08,
+          "wr": 43.9,
+          "pf": 1.24,
+          "total_r": 22.1,
+          "avg_r": 0.1347,
+          "max_dd": 16.3,
+          "r_dd": 1.36,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 95.3,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "BODY>=0.55": {
+        "IS": {
+          "n": 238,
+          "tpm": 11.81,
+          "wr": 40.76,
+          "pf": 1.285,
+          "total_r": 39.91,
+          "avg_r": 0.1677,
+          "max_dd": 15.67,
+          "r_dd": 2.55,
+          "golazos_3r": 22,
+          "golazos_6r": 7,
+          "freq_pct": 89.5,
+          "delta_3r": -3,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 158,
+          "tpm": 11.64,
+          "wr": 43.67,
+          "pf": 1.268,
+          "total_r": 23.81,
+          "avg_r": 0.1507,
+          "max_dd": 17.43,
+          "r_dd": 1.37,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 91.9,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "WICK<=0.35": {
+        "IS": {
+          "n": 253,
+          "tpm": 12.55,
+          "wr": 39.53,
+          "pf": 1.163,
+          "total_r": 24.85,
+          "avg_r": 0.0982,
+          "max_dd": 15.03,
+          "r_dd": 1.65,
+          "golazos_3r": 23,
+          "golazos_6r": 7,
+          "freq_pct": 95.1,
+          "delta_3r": -2,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.93,
+          "wr": 44.44,
+          "pf": 1.286,
+          "total_r": 25.72,
+          "avg_r": 0.1588,
+          "max_dd": 17.41,
+          "r_dd": 1.48,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 94.2,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "WICK<=0.25": {
+        "IS": {
+          "n": 234,
+          "tpm": 11.61,
+          "wr": 40.17,
+          "pf": 1.074,
+          "total_r": 10.32,
+          "avg_r": 0.0441,
+          "max_dd": 20.4,
+          "r_dd": 0.51,
+          "golazos_3r": 19,
+          "golazos_6r": 8,
+          "freq_pct": 88.0,
+          "delta_3r": -6,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 154,
+          "tpm": 11.34,
+          "wr": 42.86,
+          "pf": 1.066,
+          "total_r": 5.85,
+          "avg_r": 0.038,
+          "max_dd": 20.01,
+          "r_dd": 0.29,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 89.5,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      },
+      "WICK<=0.15": {
+        "IS": {
+          "n": 196,
+          "tpm": 9.72,
+          "wr": 41.33,
+          "pf": 1.107,
+          "total_r": 12.23,
+          "avg_r": 0.0624,
+          "max_dd": 15.23,
+          "r_dd": 0.8,
+          "golazos_3r": 16,
+          "golazos_6r": 7,
+          "freq_pct": 73.7,
+          "delta_3r": -9,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 119,
+          "tpm": 8.77,
+          "wr": 39.5,
+          "pf": 1.048,
+          "total_r": 3.44,
+          "avg_r": 0.0289,
+          "max_dd": 18.92,
+          "r_dd": 0.18,
+          "golazos_3r": 8,
+          "golazos_6r": 3,
+          "freq_pct": 69.2,
+          "delta_3r": -4,
+          "delta_6r": -2
+        }
+      },
+      "CLV>=0.65": {
+        "IS": {
+          "n": 253,
+          "tpm": 12.55,
+          "wr": 39.53,
+          "pf": 1.163,
+          "total_r": 24.85,
+          "avg_r": 0.0982,
+          "max_dd": 15.03,
+          "r_dd": 1.65,
+          "golazos_3r": 23,
+          "golazos_6r": 7,
+          "freq_pct": 95.1,
+          "delta_3r": -2,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.93,
+          "wr": 44.44,
+          "pf": 1.286,
+          "total_r": 25.72,
+          "avg_r": 0.1588,
+          "max_dd": 17.41,
+          "r_dd": 1.48,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 94.2,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "CLV>=0.70": {
+        "IS": {
+          "n": 245,
+          "tpm": 12.16,
+          "wr": 40.41,
+          "pf": 1.105,
+          "total_r": 15.21,
+          "avg_r": 0.0621,
+          "max_dd": 20.4,
+          "r_dd": 0.75,
+          "golazos_3r": 21,
+          "golazos_6r": 8,
+          "freq_pct": 92.1,
+          "delta_3r": -4,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 159,
+          "tpm": 11.71,
+          "wr": 43.4,
+          "pf": 1.073,
+          "total_r": 6.57,
+          "avg_r": 0.0413,
+          "max_dd": 19.16,
+          "r_dd": 0.34,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 92.4,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      },
+      "CLV>=0.75": {
+        "IS": {
+          "n": 234,
+          "tpm": 11.61,
+          "wr": 40.17,
+          "pf": 1.074,
+          "total_r": 10.32,
+          "avg_r": 0.0441,
+          "max_dd": 20.4,
+          "r_dd": 0.51,
+          "golazos_3r": 19,
+          "golazos_6r": 8,
+          "freq_pct": 88.0,
+          "delta_3r": -6,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 154,
+          "tpm": 11.34,
+          "wr": 42.86,
+          "pf": 1.066,
+          "total_r": 5.85,
+          "avg_r": 0.038,
+          "max_dd": 20.01,
+          "r_dd": 0.29,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 89.5,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      },
+      "CLV>=0.80": {
+        "IS": {
+          "n": 216,
+          "tpm": 10.72,
+          "wr": 41.2,
+          "pf": 1.171,
+          "total_r": 21.52,
+          "avg_r": 0.0996,
+          "max_dd": 16.23,
+          "r_dd": 1.33,
+          "golazos_3r": 19,
+          "golazos_6r": 9,
+          "freq_pct": 81.2,
+          "delta_3r": -6,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 141,
+          "tpm": 10.39,
+          "wr": 40.43,
+          "pf": 0.956,
+          "total_r": -3.72,
+          "avg_r": -0.0264,
+          "max_dd": 22.63,
+          "r_dd": -0.16,
+          "golazos_3r": 9,
+          "golazos_6r": 2,
+          "freq_pct": 82.0,
+          "delta_3r": -3,
+          "delta_6r": -3
+        }
+      },
+      "MARG>=0.05": {
+        "IS": {
+          "n": 263,
+          "tpm": 13.05,
+          "wr": 38.4,
+          "pf": 1.21,
+          "total_r": 33.78,
+          "avg_r": 0.1284,
+          "max_dd": 13.58,
+          "r_dd": 2.49,
+          "golazos_3r": 24,
+          "golazos_6r": 9,
+          "freq_pct": 98.9,
+          "delta_3r": -1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 175,
+          "tpm": 12.89,
+          "wr": 44.0,
+          "pf": 1.073,
+          "total_r": 7.18,
+          "avg_r": 0.041,
+          "max_dd": 21.57,
+          "r_dd": 0.33,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 101.7,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG>=0.10": {
+        "IS": {
+          "n": 259,
+          "tpm": 12.85,
+          "wr": 40.15,
+          "pf": 1.248,
+          "total_r": 38.22,
+          "avg_r": 0.1476,
+          "max_dd": 18.23,
+          "r_dd": 2.1,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 97.4,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 171,
+          "tpm": 12.6,
+          "wr": 43.86,
+          "pf": 1.094,
+          "total_r": 8.98,
+          "avg_r": 0.0525,
+          "max_dd": 19.57,
+          "r_dd": 0.46,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 99.4,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG>=0.15": {
+        "IS": {
+          "n": 258,
+          "tpm": 12.8,
+          "wr": 39.53,
+          "pf": 1.235,
+          "total_r": 36.45,
+          "avg_r": 0.1413,
+          "max_dd": 19.13,
+          "r_dd": 1.91,
+          "golazos_3r": 24,
+          "golazos_6r": 11,
+          "freq_pct": 97.0,
+          "delta_3r": -1,
+          "delta_6r": 2
+        },
+        "OOS": {
+          "n": 174,
+          "tpm": 12.82,
+          "wr": 42.53,
+          "pf": 1.03,
+          "total_r": 2.98,
+          "avg_r": 0.0171,
+          "max_dd": 22.24,
+          "r_dd": 0.13,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 101.2,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG>=0.20": {
+        "IS": {
+          "n": 254,
+          "tpm": 12.6,
+          "wr": 38.19,
+          "pf": 1.173,
+          "total_r": 26.98,
+          "avg_r": 0.1062,
+          "max_dd": 19.67,
+          "r_dd": 1.37,
+          "golazos_3r": 23,
+          "golazos_6r": 10,
+          "freq_pct": 95.5,
+          "delta_3r": -2,
+          "delta_6r": 1
+        },
+        "OOS": {
+          "n": 175,
+          "tpm": 12.89,
+          "wr": 41.14,
+          "pf": 0.989,
+          "total_r": -1.17,
+          "avg_r": -0.0067,
+          "max_dd": 24.34,
+          "r_dd": -0.05,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 101.7,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "RNG<=3.0": {
+        "IS": {
+          "n": 255,
+          "tpm": 12.65,
+          "wr": 38.43,
+          "pf": 1.085,
+          "total_r": 13.34,
+          "avg_r": 0.0523,
+          "max_dd": 18.32,
+          "r_dd": 0.73,
+          "golazos_3r": 21,
+          "golazos_6r": 7,
+          "freq_pct": 95.9,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 157,
+          "tpm": 11.57,
+          "wr": 47.77,
+          "pf": 1.404,
+          "total_r": 33.17,
+          "avg_r": 0.2113,
+          "max_dd": 15.67,
+          "r_dd": 2.12,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 91.3,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "RNG<=2.6": {
+        "IS": {
+          "n": 248,
+          "tpm": 12.3,
+          "wr": 39.52,
+          "pf": 1.107,
+          "total_r": 16.08,
+          "avg_r": 0.0649,
+          "max_dd": 19.73,
+          "r_dd": 0.82,
+          "golazos_3r": 21,
+          "golazos_6r": 7,
+          "freq_pct": 93.2,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 158,
+          "tpm": 11.64,
+          "wr": 46.2,
+          "pf": 1.302,
+          "total_r": 25.7,
+          "avg_r": 0.1626,
+          "max_dd": 17.24,
+          "r_dd": 1.49,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 91.9,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "RNG<=2.2": {
+        "IS": {
+          "n": 231,
+          "tpm": 11.46,
+          "wr": 38.1,
+          "pf": 1.063,
+          "total_r": 8.95,
+          "avg_r": 0.0388,
+          "max_dd": 21.79,
+          "r_dd": 0.41,
+          "golazos_3r": 18,
+          "golazos_6r": 5,
+          "freq_pct": 86.8,
+          "delta_3r": -7,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 147,
+          "tpm": 10.83,
+          "wr": 44.9,
+          "pf": 1.402,
+          "total_r": 32.58,
+          "avg_r": 0.2217,
+          "max_dd": 14.75,
+          "r_dd": 2.21,
+          "golazos_3r": 12,
+          "golazos_6r": 5,
+          "freq_pct": 85.5,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "RNG<=2.0": {
+        "IS": {
+          "n": 219,
+          "tpm": 10.87,
+          "wr": 37.9,
+          "pf": 1.051,
+          "total_r": 6.9,
+          "avg_r": 0.0315,
+          "max_dd": 22.22,
+          "r_dd": 0.31,
+          "golazos_3r": 17,
+          "golazos_6r": 5,
+          "freq_pct": 82.3,
+          "delta_3r": -8,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 140,
+          "tpm": 10.31,
+          "wr": 44.29,
+          "pf": 1.236,
+          "total_r": 18.39,
+          "avg_r": 0.1313,
+          "max_dd": 20.8,
+          "r_dd": 0.88,
+          "golazos_3r": 10,
+          "golazos_6r": 4,
+          "freq_pct": 81.4,
+          "delta_3r": -2,
+          "delta_6r": -1
+        }
+      },
+      "MARG05+BODY35": {
+        "IS": {
+          "n": 258,
+          "tpm": 12.8,
+          "wr": 38.37,
+          "pf": 1.201,
+          "total_r": 31.85,
+          "avg_r": 0.1234,
+          "max_dd": 20.67,
+          "r_dd": 1.54,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 97.0,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 173,
+          "tpm": 12.74,
+          "wr": 43.93,
+          "pf": 1.081,
+          "total_r": 7.82,
+          "avg_r": 0.0452,
+          "max_dd": 19.57,
+          "r_dd": 0.4,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 100.6,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG10+BODY35": {
+        "IS": {
+          "n": 253,
+          "tpm": 12.55,
+          "wr": 40.32,
+          "pf": 1.27,
+          "total_r": 40.55,
+          "avg_r": 0.1603,
+          "max_dd": 22.05,
+          "r_dd": 1.84,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 95.1,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 171,
+          "tpm": 12.6,
+          "wr": 43.27,
+          "pf": 1.079,
+          "total_r": 7.62,
+          "avg_r": 0.0446,
+          "max_dd": 19.57,
+          "r_dd": 0.39,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 99.4,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG10+BODY45": {
+        "IS": {
+          "n": 254,
+          "tpm": 12.6,
+          "wr": 40.55,
+          "pf": 1.2,
+          "total_r": 30.1,
+          "avg_r": 0.1185,
+          "max_dd": 21.05,
+          "r_dd": 1.43,
+          "golazos_3r": 21,
+          "golazos_6r": 8,
+          "freq_pct": 95.5,
+          "delta_3r": -4,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.93,
+          "wr": 43.21,
+          "pf": 1.176,
+          "total_r": 16.18,
+          "avg_r": 0.0999,
+          "max_dd": 16.52,
+          "r_dd": 0.98,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 94.2,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG05+CLV70": {
+        "IS": {
+          "n": 241,
+          "tpm": 11.96,
+          "wr": 40.66,
+          "pf": 1.117,
+          "total_r": 16.59,
+          "avg_r": 0.0688,
+          "max_dd": 20.4,
+          "r_dd": 0.81,
+          "golazos_3r": 21,
+          "golazos_6r": 8,
+          "freq_pct": 90.6,
+          "delta_3r": -4,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.93,
+          "wr": 42.59,
+          "pf": 0.951,
+          "total_r": -4.55,
+          "avg_r": -0.0281,
+          "max_dd": 26.82,
+          "r_dd": -0.17,
+          "golazos_3r": 10,
+          "golazos_6r": 2,
+          "freq_pct": 94.2,
+          "delta_3r": -2,
+          "delta_6r": -3
+        }
+      },
+      "MARG10+CLV70": {
+        "IS": {
+          "n": 238,
+          "tpm": 11.81,
+          "wr": 41.6,
+          "pf": 1.136,
+          "total_r": 18.84,
+          "avg_r": 0.0792,
+          "max_dd": 19.15,
+          "r_dd": 0.98,
+          "golazos_3r": 20,
+          "golazos_6r": 8,
+          "freq_pct": 89.5,
+          "delta_3r": -5,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 161,
+          "tpm": 11.86,
+          "wr": 42.24,
+          "pf": 0.95,
+          "total_r": -4.65,
+          "avg_r": -0.0289,
+          "max_dd": 25.82,
+          "r_dd": -0.18,
+          "golazos_3r": 10,
+          "golazos_6r": 2,
+          "freq_pct": 93.6,
+          "delta_3r": -2,
+          "delta_6r": -3
+        }
+      },
+      "MARG05+WICK25": {
+        "IS": {
+          "n": 230,
+          "tpm": 11.41,
+          "wr": 39.57,
+          "pf": 1.065,
+          "total_r": 8.93,
+          "avg_r": 0.0388,
+          "max_dd": 20.4,
+          "r_dd": 0.44,
+          "golazos_3r": 19,
+          "golazos_6r": 8,
+          "freq_pct": 86.5,
+          "delta_3r": -6,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 154,
+          "tpm": 11.34,
+          "wr": 42.86,
+          "pf": 0.988,
+          "total_r": -1.04,
+          "avg_r": -0.0068,
+          "max_dd": 21.07,
+          "r_dd": -0.05,
+          "golazos_3r": 10,
+          "golazos_6r": 2,
+          "freq_pct": 89.5,
+          "delta_3r": -2,
+          "delta_6r": -3
+        }
+      },
+      "MARG10+WICK25": {
+        "IS": {
+          "n": 225,
+          "tpm": 11.16,
+          "wr": 40.89,
+          "pf": 1.111,
+          "total_r": 14.68,
+          "avg_r": 0.0653,
+          "max_dd": 19.15,
+          "r_dd": 0.77,
+          "golazos_3r": 19,
+          "golazos_6r": 8,
+          "freq_pct": 84.6,
+          "delta_3r": -6,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 153,
+          "tpm": 11.27,
+          "wr": 42.48,
+          "pf": 0.987,
+          "total_r": -1.14,
+          "avg_r": -0.0075,
+          "max_dd": 20.07,
+          "r_dd": -0.06,
+          "golazos_3r": 10,
+          "golazos_6r": 2,
+          "freq_pct": 89.0,
+          "delta_3r": -2,
+          "delta_6r": -3
+        }
+      },
+      "MARG05+RNG26": {
+        "IS": {
+          "n": 242,
+          "tpm": 12.01,
+          "wr": 40.08,
+          "pf": 1.13,
+          "total_r": 18.84,
+          "avg_r": 0.0778,
+          "max_dd": 20.09,
+          "r_dd": 0.94,
+          "golazos_3r": 20,
+          "golazos_6r": 7,
+          "freq_pct": 91.0,
+          "delta_3r": -5,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 162,
+          "tpm": 11.93,
+          "wr": 43.21,
+          "pf": 1.123,
+          "total_r": 11.29,
+          "avg_r": 0.0697,
+          "max_dd": 18.89,
+          "r_dd": 0.6,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 94.2,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "MARG10+RNG26": {
+        "IS": {
+          "n": 240,
+          "tpm": 11.91,
+          "wr": 39.58,
+          "pf": 1.119,
+          "total_r": 17.3,
+          "avg_r": 0.0721,
+          "max_dd": 21.63,
+          "r_dd": 0.8,
+          "golazos_3r": 19,
+          "golazos_6r": 7,
+          "freq_pct": 90.2,
+          "delta_3r": -6,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 158,
+          "tpm": 11.64,
+          "wr": 43.04,
+          "pf": 1.145,
+          "total_r": 13.09,
+          "avg_r": 0.0829,
+          "max_dd": 16.89,
+          "r_dd": 0.78,
+          "golazos_3r": 11,
+          "golazos_6r": 4,
+          "freq_pct": 91.9,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "BODY35+RNG26": {
+        "IS": {
+          "n": 243,
+          "tpm": 12.06,
+          "wr": 38.68,
+          "pf": 1.076,
+          "total_r": 11.36,
+          "avg_r": 0.0467,
+          "max_dd": 26.74,
+          "r_dd": 0.42,
+          "golazos_3r": 20,
+          "golazos_6r": 7,
+          "freq_pct": 91.4,
+          "delta_3r": -5,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 158,
+          "tpm": 11.64,
+          "wr": 44.94,
+          "pf": 1.247,
+          "total_r": 21.45,
+          "avg_r": 0.1357,
+          "max_dd": 17.6,
+          "r_dd": 1.22,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 91.9,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "BODY45+RNG26": {
+        "IS": {
+          "n": 238,
+          "tpm": 11.81,
+          "wr": 38.66,
+          "pf": 1.031,
+          "total_r": 4.52,
+          "avg_r": 0.019,
+          "max_dd": 25.73,
+          "r_dd": 0.18,
+          "golazos_3r": 18,
+          "golazos_6r": 7,
+          "freq_pct": 89.5,
+          "delta_3r": -7,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 148,
+          "tpm": 10.9,
+          "wr": 45.95,
+          "pf": 1.401,
+          "total_r": 32.11,
+          "avg_r": 0.2169,
+          "max_dd": 16.6,
+          "r_dd": 1.93,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 86.0,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "CLV70+RNG26": {
+        "IS": {
+          "n": 230,
+          "tpm": 11.41,
+          "wr": 37.83,
+          "pf": 0.902,
+          "total_r": -14.01,
+          "avg_r": -0.0609,
+          "max_dd": 29.95,
+          "r_dd": -0.47,
+          "golazos_3r": 17,
+          "golazos_6r": 7,
+          "freq_pct": 86.5,
+          "delta_3r": -8,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 142,
+          "tpm": 10.46,
+          "wr": 44.37,
+          "pf": 1.177,
+          "total_r": 13.98,
+          "avg_r": 0.0985,
+          "max_dd": 16.41,
+          "r_dd": 0.85,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 82.6,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      },
+      "WICK25+RNG26": {
+        "IS": {
+          "n": 223,
+          "tpm": 11.06,
+          "wr": 37.22,
+          "pf": 0.85,
+          "total_r": -20.95,
+          "avg_r": -0.0939,
+          "max_dd": 35.83,
+          "r_dd": -0.58,
+          "golazos_3r": 15,
+          "golazos_6r": 7,
+          "freq_pct": 83.8,
+          "delta_3r": -10,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 135,
+          "tpm": 9.95,
+          "wr": 44.44,
+          "pf": 1.195,
+          "total_r": 14.61,
+          "avg_r": 0.1082,
+          "max_dd": 15.82,
+          "r_dd": 0.92,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 78.5,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      },
+      "BODY35+RNG22": {
+        "IS": {
+          "n": 226,
+          "tpm": 11.21,
+          "wr": 37.17,
+          "pf": 1.037,
+          "total_r": 5.27,
+          "avg_r": 0.0233,
+          "max_dd": 27.5,
+          "r_dd": 0.19,
+          "golazos_3r": 18,
+          "golazos_6r": 5,
+          "freq_pct": 85.0,
+          "delta_3r": -7,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 144,
+          "tpm": 10.61,
+          "wr": 43.75,
+          "pf": 1.354,
+          "total_r": 28.71,
+          "avg_r": 0.1994,
+          "max_dd": 15.73,
+          "r_dd": 1.83,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 83.7,
+          "delta_3r": 0,
+          "delta_6r": -1
+        }
+      },
+      "CLV70+RNG22": {
+        "IS": {
+          "n": 213,
+          "tpm": 10.57,
+          "wr": 37.56,
+          "pf": 0.867,
+          "total_r": -17.71,
+          "avg_r": -0.0831,
+          "max_dd": 27.68,
+          "r_dd": -0.64,
+          "golazos_3r": 15,
+          "golazos_6r": 6,
+          "freq_pct": 80.1,
+          "delta_3r": -10,
+          "delta_6r": -3
+        },
+        "OOS": {
+          "n": 135,
+          "tpm": 9.95,
+          "wr": 42.22,
+          "pf": 1.145,
+          "total_r": 11.31,
+          "avg_r": 0.0838,
+          "max_dd": 18.81,
+          "r_dd": 0.6,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 78.5,
+          "delta_3r": -1,
+          "delta_6r": -3
+        }
+      }
+    },
+    "ETHUSD": {
+      "BASE": {
+        "IS": {
+          "n": 269,
+          "tpm": 13.35,
+          "wr": 36.8,
+          "pf": 1.166,
+          "total_r": 28.14,
+          "avg_r": 0.1046,
+          "max_dd": 26.84,
+          "r_dd": 1.05,
+          "golazos_3r": 24,
+          "golazos_6r": 10,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 176,
+          "tpm": 12.97,
+          "wr": 38.64,
+          "pf": 0.865,
+          "total_r": -14.56,
+          "avg_r": -0.0827,
+          "max_dd": 29.85,
+          "r_dd": -0.49,
+          "golazos_3r": 14,
+          "golazos_6r": 4,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "BODY>=0.35": {
+        "IS": {
+          "n": 265,
+          "tpm": 13.15,
+          "wr": 36.98,
+          "pf": 1.204,
+          "total_r": 34.01,
+          "avg_r": 0.1283,
+          "max_dd": 24.84,
+          "r_dd": 1.37,
+          "golazos_3r": 25,
+          "golazos_6r": 10,
+          "freq_pct": 98.5,
+          "delta_3r": 1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 169,
+          "tpm": 12.45,
+          "wr": 39.05,
+          "pf": 0.888,
+          "total_r": -11.49,
+          "avg_r": -0.068,
+          "max_dd": 28.46,
+          "r_dd": -0.4,
+          "golazos_3r": 13,
+          "golazos_6r": 4,
+          "freq_pct": 96.0,
+          "delta_3r": -1,
+          "delta_6r": 0
+        }
+      },
+      "BODY>=0.45": {
+        "IS": {
+          "n": 266,
+          "tpm": 13.2,
+          "wr": 36.09,
+          "pf": 1.149,
+          "total_r": 25.34,
+          "avg_r": 0.0953,
+          "max_dd": 24.84,
+          "r_dd": 1.02,
+          "golazos_3r": 25,
+          "golazos_6r": 9,
+          "freq_pct": 98.9,
+          "delta_3r": 1,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 157,
+          "tpm": 11.57,
+          "wr": 41.4,
+          "pf": 0.965,
+          "total_r": -3.18,
+          "avg_r": -0.0203,
+          "max_dd": 23.72,
+          "r_dd": -0.13,
+          "golazos_3r": 12,
+          "golazos_6r": 3,
+          "freq_pct": 89.2,
+          "delta_3r": -2,
+          "delta_6r": -1
+        }
+      },
+      "BODY>=0.55": {
+        "IS": {
+          "n": 246,
+          "tpm": 12.2,
+          "wr": 37.4,
+          "pf": 1.193,
+          "total_r": 29.73,
+          "avg_r": 0.1209,
+          "max_dd": 18.03,
+          "r_dd": 1.65,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 91.4,
+          "delta_3r": -1,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 147,
+          "tpm": 10.83,
+          "wr": 40.82,
+          "pf": 0.911,
+          "total_r": -7.76,
+          "avg_r": -0.0528,
+          "max_dd": 24.62,
+          "r_dd": -0.32,
+          "golazos_3r": 10,
+          "golazos_6r": 3,
+          "freq_pct": 83.5,
+          "delta_3r": -4,
+          "delta_6r": -1
+        }
+      },
+      "WICK<=0.35": {
+        "IS": {
+          "n": 251,
+          "tpm": 12.45,
+          "wr": 36.25,
+          "pf": 1.144,
+          "total_r": 23.06,
+          "avg_r": 0.0919,
+          "max_dd": 20.85,
+          "r_dd": 1.11,
+          "golazos_3r": 24,
+          "golazos_6r": 9,
+          "freq_pct": 93.3,
+          "delta_3r": 0,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 155,
+          "tpm": 11.42,
+          "wr": 40.0,
+          "pf": 0.823,
+          "total_r": -16.45,
+          "avg_r": -0.1061,
+          "max_dd": 27.02,
+          "r_dd": -0.61,
+          "golazos_3r": 9,
+          "golazos_6r": 3,
+          "freq_pct": 88.1,
+          "delta_3r": -5,
+          "delta_6r": -1
+        }
+      },
+      "WICK<=0.25": {
+        "IS": {
+          "n": 226,
+          "tpm": 11.21,
+          "wr": 32.74,
+          "pf": 1.081,
+          "total_r": 12.29,
+          "avg_r": 0.0544,
+          "max_dd": 21.64,
+          "r_dd": 0.57,
+          "golazos_3r": 20,
+          "golazos_6r": 8,
+          "freq_pct": 84.0,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 129,
+          "tpm": 9.5,
+          "wr": 36.43,
+          "pf": 0.635,
+          "total_r": -29.95,
+          "avg_r": -0.2321,
+          "max_dd": 44.8,
+          "r_dd": -0.67,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 73.3,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "WICK<=0.15": {
+        "IS": {
+          "n": 166,
+          "tpm": 8.24,
+          "wr": 39.16,
+          "pf": 1.259,
+          "total_r": 26.18,
+          "avg_r": 0.1577,
+          "max_dd": 13.7,
+          "r_dd": 1.91,
+          "golazos_3r": 15,
+          "golazos_6r": 6,
+          "freq_pct": 61.7,
+          "delta_3r": -9,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 91,
+          "tpm": 6.7,
+          "wr": 31.87,
+          "pf": 0.683,
+          "total_r": -19.65,
+          "avg_r": -0.2159,
+          "max_dd": 35.85,
+          "r_dd": -0.55,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 51.7,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "CLV>=0.65": {
+        "IS": {
+          "n": 251,
+          "tpm": 12.45,
+          "wr": 36.25,
+          "pf": 1.144,
+          "total_r": 23.06,
+          "avg_r": 0.0919,
+          "max_dd": 20.85,
+          "r_dd": 1.11,
+          "golazos_3r": 24,
+          "golazos_6r": 9,
+          "freq_pct": 93.3,
+          "delta_3r": 0,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 155,
+          "tpm": 11.42,
+          "wr": 40.0,
+          "pf": 0.823,
+          "total_r": -16.45,
+          "avg_r": -0.1061,
+          "max_dd": 27.02,
+          "r_dd": -0.61,
+          "golazos_3r": 9,
+          "golazos_6r": 3,
+          "freq_pct": 88.1,
+          "delta_3r": -5,
+          "delta_6r": -1
+        }
+      },
+      "CLV>=0.70": {
+        "IS": {
+          "n": 247,
+          "tpm": 12.25,
+          "wr": 32.39,
+          "pf": 1.053,
+          "total_r": 8.92,
+          "avg_r": 0.0361,
+          "max_dd": 24.84,
+          "r_dd": 0.36,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 91.8,
+          "delta_3r": -1,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 146,
+          "tpm": 10.76,
+          "wr": 39.04,
+          "pf": 0.793,
+          "total_r": -18.43,
+          "avg_r": -0.1262,
+          "max_dd": 30.86,
+          "r_dd": -0.6,
+          "golazos_3r": 8,
+          "golazos_6r": 3,
+          "freq_pct": 83.0,
+          "delta_3r": -6,
+          "delta_6r": -1
+        }
+      },
+      "CLV>=0.75": {
+        "IS": {
+          "n": 226,
+          "tpm": 11.21,
+          "wr": 32.74,
+          "pf": 1.081,
+          "total_r": 12.29,
+          "avg_r": 0.0544,
+          "max_dd": 21.64,
+          "r_dd": 0.57,
+          "golazos_3r": 20,
+          "golazos_6r": 8,
+          "freq_pct": 84.0,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 129,
+          "tpm": 9.5,
+          "wr": 36.43,
+          "pf": 0.635,
+          "total_r": -29.95,
+          "avg_r": -0.2321,
+          "max_dd": 44.8,
+          "r_dd": -0.67,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 73.3,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "CLV>=0.80": {
+        "IS": {
+          "n": 194,
+          "tpm": 9.62,
+          "wr": 37.11,
+          "pf": 1.276,
+          "total_r": 33.66,
+          "avg_r": 0.1735,
+          "max_dd": 15.26,
+          "r_dd": 2.2,
+          "golazos_3r": 18,
+          "golazos_6r": 8,
+          "freq_pct": 72.1,
+          "delta_3r": -6,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 115,
+          "tpm": 8.47,
+          "wr": 36.52,
+          "pf": 0.684,
+          "total_r": -23.06,
+          "avg_r": -0.2006,
+          "max_dd": 39.81,
+          "r_dd": -0.58,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 65.3,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "MARG>=0.05": {
+        "IS": {
+          "n": 270,
+          "tpm": 13.4,
+          "wr": 35.56,
+          "pf": 1.118,
+          "total_r": 20.54,
+          "avg_r": 0.0761,
+          "max_dd": 26.84,
+          "r_dd": 0.77,
+          "golazos_3r": 23,
+          "golazos_6r": 10,
+          "freq_pct": 100.4,
+          "delta_3r": -1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 172,
+          "tpm": 12.67,
+          "wr": 38.95,
+          "pf": 0.872,
+          "total_r": -13.48,
+          "avg_r": -0.0784,
+          "max_dd": 28.45,
+          "r_dd": -0.47,
+          "golazos_3r": 14,
+          "golazos_6r": 4,
+          "freq_pct": 97.7,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "MARG>=0.10": {
+        "IS": {
+          "n": 263,
+          "tpm": 13.05,
+          "wr": 35.36,
+          "pf": 1.142,
+          "total_r": 24.2,
+          "avg_r": 0.092,
+          "max_dd": 22.94,
+          "r_dd": 1.06,
+          "golazos_3r": 23,
+          "golazos_6r": 10,
+          "freq_pct": 97.8,
+          "delta_3r": -1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 170,
+          "tpm": 12.52,
+          "wr": 35.88,
+          "pf": 0.811,
+          "total_r": -20.61,
+          "avg_r": -0.1212,
+          "max_dd": 32.92,
+          "r_dd": -0.63,
+          "golazos_3r": 14,
+          "golazos_6r": 4,
+          "freq_pct": 96.6,
+          "delta_3r": 0,
+          "delta_6r": 0
+        }
+      },
+      "MARG>=0.15": {
+        "IS": {
+          "n": 259,
+          "tpm": 12.85,
+          "wr": 35.91,
+          "pf": 1.134,
+          "total_r": 22.29,
+          "avg_r": 0.0861,
+          "max_dd": 22.12,
+          "r_dd": 1.01,
+          "golazos_3r": 22,
+          "golazos_6r": 10,
+          "freq_pct": 96.3,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 166,
+          "tpm": 12.23,
+          "wr": 36.14,
+          "pf": 0.842,
+          "total_r": -16.73,
+          "avg_r": -0.1008,
+          "max_dd": 31.14,
+          "r_dd": -0.54,
+          "golazos_3r": 13,
+          "golazos_6r": 4,
+          "freq_pct": 94.3,
+          "delta_3r": -1,
+          "delta_6r": 0
+        }
+      },
+      "MARG>=0.20": {
+        "IS": {
+          "n": 245,
+          "tpm": 12.16,
+          "wr": 36.33,
+          "pf": 1.221,
+          "total_r": 34.4,
+          "avg_r": 0.1404,
+          "max_dd": 19.12,
+          "r_dd": 1.8,
+          "golazos_3r": 23,
+          "golazos_6r": 10,
+          "freq_pct": 91.1,
+          "delta_3r": -1,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 159,
+          "tpm": 11.71,
+          "wr": 37.11,
+          "pf": 0.872,
+          "total_r": -12.8,
+          "avg_r": -0.0805,
+          "max_dd": 29.21,
+          "r_dd": -0.44,
+          "golazos_3r": 12,
+          "golazos_6r": 4,
+          "freq_pct": 90.3,
+          "delta_3r": -2,
+          "delta_6r": 0
+        }
+      },
+      "RNG<=3.0": {
+        "IS": {
+          "n": 257,
+          "tpm": 12.75,
+          "wr": 36.96,
+          "pf": 1.161,
+          "total_r": 26.06,
+          "avg_r": 0.1014,
+          "max_dd": 26.06,
+          "r_dd": 1.0,
+          "golazos_3r": 23,
+          "golazos_6r": 9,
+          "freq_pct": 95.5,
+          "delta_3r": -1,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 156,
+          "tpm": 11.49,
+          "wr": 40.38,
+          "pf": 0.938,
+          "total_r": -5.81,
+          "avg_r": -0.0372,
+          "max_dd": 20.57,
+          "r_dd": -0.28,
+          "golazos_3r": 13,
+          "golazos_6r": 3,
+          "freq_pct": 88.6,
+          "delta_3r": -1,
+          "delta_6r": -1
+        }
+      },
+      "RNG<=2.6": {
+        "IS": {
+          "n": 247,
+          "tpm": 12.25,
+          "wr": 36.44,
+          "pf": 1.105,
+          "total_r": 16.41,
+          "avg_r": 0.0664,
+          "max_dd": 23.06,
+          "r_dd": 0.71,
+          "golazos_3r": 22,
+          "golazos_6r": 7,
+          "freq_pct": 91.8,
+          "delta_3r": -2,
+          "delta_6r": -3
+        },
+        "OOS": {
+          "n": 148,
+          "tpm": 10.9,
+          "wr": 41.22,
+          "pf": 0.83,
+          "total_r": -14.78,
+          "avg_r": -0.0999,
+          "max_dd": 26.87,
+          "r_dd": -0.55,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 84.1,
+          "delta_3r": -3,
+          "delta_6r": -2
+        }
+      },
+      "RNG<=2.2": {
+        "IS": {
+          "n": 225,
+          "tpm": 11.16,
+          "wr": 36.0,
+          "pf": 1.112,
+          "total_r": 16.09,
+          "avg_r": 0.0715,
+          "max_dd": 19.91,
+          "r_dd": 0.81,
+          "golazos_3r": 20,
+          "golazos_6r": 6,
+          "freq_pct": 83.6,
+          "delta_3r": -4,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 135,
+          "tpm": 9.95,
+          "wr": 39.26,
+          "pf": 0.734,
+          "total_r": -21.83,
+          "avg_r": -0.1617,
+          "max_dd": 33.3,
+          "r_dd": -0.66,
+          "golazos_3r": 9,
+          "golazos_6r": 1,
+          "freq_pct": 76.7,
+          "delta_3r": -5,
+          "delta_6r": -3
+        }
+      },
+      "RNG<=2.0": {
+        "IS": {
+          "n": 216,
+          "tpm": 10.72,
+          "wr": 36.57,
+          "pf": 1.11,
+          "total_r": 15.02,
+          "avg_r": 0.0695,
+          "max_dd": 22.3,
+          "r_dd": 0.67,
+          "golazos_3r": 17,
+          "golazos_6r": 6,
+          "freq_pct": 80.3,
+          "delta_3r": -7,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 123,
+          "tpm": 9.06,
+          "wr": 39.84,
+          "pf": 0.783,
+          "total_r": -16.02,
+          "avg_r": -0.1303,
+          "max_dd": 27.72,
+          "r_dd": -0.58,
+          "golazos_3r": 9,
+          "golazos_6r": 1,
+          "freq_pct": 69.9,
+          "delta_3r": -5,
+          "delta_6r": -3
+        }
+      },
+      "MARG05+BODY35": {
+        "IS": {
+          "n": 269,
+          "tpm": 13.35,
+          "wr": 35.32,
+          "pf": 1.135,
+          "total_r": 23.41,
+          "avg_r": 0.087,
+          "max_dd": 24.84,
+          "r_dd": 0.94,
+          "golazos_3r": 24,
+          "golazos_6r": 10,
+          "freq_pct": 100.0,
+          "delta_3r": 0,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 166,
+          "tpm": 12.23,
+          "wr": 38.55,
+          "pf": 0.877,
+          "total_r": -12.52,
+          "avg_r": -0.0754,
+          "max_dd": 29.49,
+          "r_dd": -0.42,
+          "golazos_3r": 13,
+          "golazos_6r": 4,
+          "freq_pct": 94.3,
+          "delta_3r": -1,
+          "delta_6r": 0
+        }
+      },
+      "MARG10+BODY35": {
+        "IS": {
+          "n": 264,
+          "tpm": 13.1,
+          "wr": 34.85,
+          "pf": 1.146,
+          "total_r": 25.07,
+          "avg_r": 0.095,
+          "max_dd": 22.94,
+          "r_dd": 1.09,
+          "golazos_3r": 24,
+          "golazos_6r": 10,
+          "freq_pct": 98.1,
+          "delta_3r": 0,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 165,
+          "tpm": 12.16,
+          "wr": 36.36,
+          "pf": 0.825,
+          "total_r": -18.38,
+          "avg_r": -0.1114,
+          "max_dd": 32.69,
+          "r_dd": -0.56,
+          "golazos_3r": 13,
+          "golazos_6r": 4,
+          "freq_pct": 93.8,
+          "delta_3r": -1,
+          "delta_6r": 0
+        }
+      },
+      "MARG10+BODY45": {
+        "IS": {
+          "n": 261,
+          "tpm": 12.95,
+          "wr": 35.25,
+          "pf": 1.139,
+          "total_r": 23.52,
+          "avg_r": 0.0901,
+          "max_dd": 22.94,
+          "r_dd": 1.03,
+          "golazos_3r": 24,
+          "golazos_6r": 9,
+          "freq_pct": 97.0,
+          "delta_3r": 0,
+          "delta_6r": -1
+        },
+        "OOS": {
+          "n": 154,
+          "tpm": 11.34,
+          "wr": 38.96,
+          "pf": 0.894,
+          "total_r": -9.97,
+          "avg_r": -0.0647,
+          "max_dd": 26.17,
+          "r_dd": -0.38,
+          "golazos_3r": 12,
+          "golazos_6r": 3,
+          "freq_pct": 87.5,
+          "delta_3r": -2,
+          "delta_6r": -1
+        }
+      },
+      "MARG05+CLV70": {
+        "IS": {
+          "n": 245,
+          "tpm": 12.16,
+          "wr": 32.24,
+          "pf": 1.082,
+          "total_r": 13.54,
+          "avg_r": 0.0553,
+          "max_dd": 24.84,
+          "r_dd": 0.55,
+          "golazos_3r": 22,
+          "golazos_6r": 10,
+          "freq_pct": 91.1,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 142,
+          "tpm": 10.46,
+          "wr": 38.73,
+          "pf": 0.737,
+          "total_r": -22.86,
+          "avg_r": -0.161,
+          "max_dd": 36.02,
+          "r_dd": -0.63,
+          "golazos_3r": 7,
+          "golazos_6r": 3,
+          "freq_pct": 80.7,
+          "delta_3r": -7,
+          "delta_6r": -1
+        }
+      },
+      "MARG10+CLV70": {
+        "IS": {
+          "n": 241,
+          "tpm": 11.96,
+          "wr": 32.37,
+          "pf": 1.104,
+          "total_r": 16.95,
+          "avg_r": 0.0703,
+          "max_dd": 22.43,
+          "r_dd": 0.76,
+          "golazos_3r": 22,
+          "golazos_6r": 10,
+          "freq_pct": 89.6,
+          "delta_3r": -2,
+          "delta_6r": 0
+        },
+        "OOS": {
+          "n": 138,
+          "tpm": 10.17,
+          "wr": 38.41,
+          "pf": 0.751,
+          "total_r": -21.13,
+          "avg_r": -0.1531,
+          "max_dd": 35.29,
+          "r_dd": -0.6,
+          "golazos_3r": 7,
+          "golazos_6r": 3,
+          "freq_pct": 78.4,
+          "delta_3r": -7,
+          "delta_6r": -1
+        }
+      },
+      "MARG05+WICK25": {
+        "IS": {
+          "n": 223,
+          "tpm": 11.06,
+          "wr": 33.18,
+          "pf": 1.092,
+          "total_r": 13.7,
+          "avg_r": 0.0614,
+          "max_dd": 21.64,
+          "r_dd": 0.63,
+          "golazos_3r": 20,
+          "golazos_6r": 8,
+          "freq_pct": 82.9,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 125,
+          "tpm": 9.21,
+          "wr": 36.8,
+          "pf": 0.644,
+          "total_r": -28.11,
+          "avg_r": -0.2249,
+          "max_dd": 43.96,
+          "r_dd": -0.64,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 71.0,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "MARG10+WICK25": {
+        "IS": {
+          "n": 218,
+          "tpm": 10.82,
+          "wr": 33.49,
+          "pf": 1.104,
+          "total_r": 15.08,
+          "avg_r": 0.0692,
+          "max_dd": 19.24,
+          "r_dd": 0.78,
+          "golazos_3r": 20,
+          "golazos_6r": 8,
+          "freq_pct": 81.0,
+          "delta_3r": -4,
+          "delta_6r": -2
+        },
+        "OOS": {
+          "n": 122,
+          "tpm": 8.99,
+          "wr": 36.89,
+          "pf": 0.66,
+          "total_r": -26.21,
+          "avg_r": -0.2149,
+          "max_dd": 42.06,
+          "r_dd": -0.62,
+          "golazos_3r": 5,
+          "golazos_6r": 2,
+          "freq_pct": 69.3,
+          "delta_3r": -9,
+          "delta_6r": -2
+        }
+      },
+      "MARG05+RNG26": {
+        "IS": {
+          "n": 245,
+          "tpm": 12.16,
+          "wr": 35.1,
+          "pf": 1.062,
+          "total_r": 9.89,
+          "avg_r": 0.0404,
+          "max_dd": 22.06,
+          "r_dd": 0.45,
+          "golazos_3r": 21,
+          "golazos_6r": 7,
+          "freq_pct": 91.1,
+          "delta_3r": -3,
+          "delta_6r": -3
+        },
+        "OOS": {
+          "n": 147,
+          "tpm": 10.83,
+          "wr": 41.5,
+          "pf": 0.831,
+          "total_r": -14.54,
+          "avg_r": -0.0989,
+          "max_dd": 26.63,
+          "r_dd": -0.55,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 83.5,
+          "delta_3r": -3,
+          "delta_6r": -2
+        }
+      },
+      "MARG10+RNG26": {
+        "IS": {
+          "n": 238,
+          "tpm": 11.81,
+          "wr": 34.87,
+          "pf": 1.055,
+          "total_r": 8.57,
+          "avg_r": 0.036,
+          "max_dd": 19.83,
+          "r_dd": 0.43,
+          "golazos_3r": 20,
+          "golazos_6r": 7,
+          "freq_pct": 88.5,
+          "delta_3r": -4,
+          "delta_6r": -3
+        },
+        "OOS": {
+          "n": 141,
+          "tpm": 10.39,
+          "wr": 39.72,
+          "pf": 0.805,
+          "total_r": -16.56,
+          "avg_r": -0.1175,
+          "max_dd": 26.99,
+          "r_dd": -0.61,
+          "golazos_3r": 11,
+          "golazos_6r": 2,
+          "freq_pct": 80.1,
+          "delta_3r": -3,
+          "delta_6r": -2
+        }
+      },
+      "BODY35+RNG26": {
+        "IS": {
+          "n": 240,
+          "tpm": 11.91,
+          "wr": 37.08,
+          "pf": 1.171,
+          "total_r": 25.85,
+          "avg_r": 0.1077,
+          "max_dd": 19.06,
+          "r_dd": 1.36,
+          "golazos_3r": 23,
+          "golazos_6r": 7,
+          "freq_pct": 89.2,
+          "delta_3r": -1,
+          "delta_6r": -3
+        },
+        "OOS": {
+          "n": 144,
+          "tpm": 10.61,
+          "wr": 40.97,
+          "pf": 0.827,
+          "total_r": -14.74,
+          "avg_r": -0.1023,
+          "max_dd": 28.82,
+          "r_dd": -0.51,
+          "golazos_3r": 10,
+          "golazos_6r": 2,
+          "freq_pct": 81.8,
+          "delta_3r": -4,
+          "delta_6r": -2
+        }
+      },
+      "BODY45+RNG26": {
+        "IS": {
+          "n": 234,
+          "tpm": 11.61,
+          "wr": 37.18,
+          "pf": 1.144,
+          "total_r": 21.13,
+          "avg_r": 0.0903,
+          "max_dd": 17.06,
+          "r_dd": 1.24,
+          "golazos_3r": 22,
+          "golazos_6r": 6,
+          "freq_pct": 87.0,
+          "delta_3r": -2,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 131,
+          "tpm": 9.65,
+          "wr": 41.22,
+          "pf": 0.827,
+          "total_r": -13.33,
+          "avg_r": -0.1018,
+          "max_dd": 30.2,
+          "r_dd": -0.44,
+          "golazos_3r": 9,
+          "golazos_6r": 1,
+          "freq_pct": 74.4,
+          "delta_3r": -5,
+          "delta_6r": -3
+        }
+      },
+      "CLV70+RNG26": {
+        "IS": {
+          "n": 224,
+          "tpm": 11.11,
+          "wr": 33.48,
+          "pf": 1.008,
+          "total_r": 1.26,
+          "avg_r": 0.0056,
+          "max_dd": 21.55,
+          "r_dd": 0.06,
+          "golazos_3r": 19,
+          "golazos_6r": 6,
+          "freq_pct": 83.3,
+          "delta_3r": -5,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 113,
+          "tpm": 8.32,
+          "wr": 44.25,
+          "pf": 0.773,
+          "total_r": -14.29,
+          "avg_r": -0.1265,
+          "max_dd": 28.12,
+          "r_dd": -0.51,
+          "golazos_3r": 6,
+          "golazos_6r": 1,
+          "freq_pct": 64.2,
+          "delta_3r": -8,
+          "delta_6r": -3
+        }
+      },
+      "WICK25+RNG26": {
+        "IS": {
+          "n": 207,
+          "tpm": 10.27,
+          "wr": 33.82,
+          "pf": 1.064,
+          "total_r": 8.79,
+          "avg_r": 0.0424,
+          "max_dd": 19.4,
+          "r_dd": 0.45,
+          "golazos_3r": 18,
+          "golazos_6r": 6,
+          "freq_pct": 77.0,
+          "delta_3r": -6,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 100,
+          "tpm": 7.37,
+          "wr": 41.0,
+          "pf": 0.644,
+          "total_r": -21.03,
+          "avg_r": -0.2103,
+          "max_dd": 32.49,
+          "r_dd": -0.65,
+          "golazos_3r": 4,
+          "golazos_6r": 1,
+          "freq_pct": 56.8,
+          "delta_3r": -10,
+          "delta_6r": -3
+        }
+      },
+      "BODY35+RNG22": {
+        "IS": {
+          "n": 221,
+          "tpm": 10.96,
+          "wr": 36.2,
+          "pf": 1.139,
+          "total_r": 19.58,
+          "avg_r": 0.0886,
+          "max_dd": 22.17,
+          "r_dd": 0.88,
+          "golazos_3r": 20,
+          "golazos_6r": 6,
+          "freq_pct": 82.2,
+          "delta_3r": -4,
+          "delta_6r": -4
+        },
+        "OOS": {
+          "n": 126,
+          "tpm": 9.28,
+          "wr": 38.89,
+          "pf": 0.753,
+          "total_r": -18.99,
+          "avg_r": -0.1507,
+          "max_dd": 32.46,
+          "r_dd": -0.59,
+          "golazos_3r": 8,
+          "golazos_6r": 1,
+          "freq_pct": 71.6,
+          "delta_3r": -6,
+          "delta_6r": -3
+        }
+      },
+      "CLV70+RNG22": {
+        "IS": {
+          "n": 195,
+          "tpm": 9.67,
+          "wr": 33.33,
+          "pf": 0.976,
+          "total_r": -3.14,
+          "avg_r": -0.0161,
+          "max_dd": 21.05,
+          "r_dd": -0.15,
+          "golazos_3r": 15,
+          "golazos_6r": 5,
+          "freq_pct": 72.5,
+          "delta_3r": -9,
+          "delta_6r": -5
+        },
+        "OOS": {
+          "n": 100,
+          "tpm": 7.37,
+          "wr": 42.0,
+          "pf": 0.756,
+          "total_r": -14.17,
+          "avg_r": -0.1417,
+          "max_dd": 28.86,
+          "r_dd": -0.49,
+          "golazos_3r": 6,
+          "golazos_6r": 1,
+          "freq_pct": 56.8,
+          "delta_3r": -8,
+          "delta_6r": -3
+        }
+      }
+    }
+  },
+  "stage2_robustness": {
+    "BASE": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 264,
+            "tpm": 13.1,
+            "wr": 37.12,
+            "pf": 1.145,
+            "total_r": 24.01,
+            "avg_r": 0.0909,
+            "max_dd": 17.86,
+            "r_dd": 1.34,
+            "golazos_3r": 24,
+            "golazos_6r": 8,
+            "freq_pct": 99.2,
+            "delta_3r": -1,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 174,
+            "tpm": 12.82,
+            "wr": 44.83,
+            "pf": 1.172,
+            "total_r": 16.5,
+            "avg_r": 0.0948,
+            "max_dd": 20.95,
+            "r_dd": 0.79,
+            "golazos_3r": 12,
+            "golazos_6r": 5,
+            "freq_pct": 101.2,
+            "delta_3r": 0,
+            "delta_6r": 0
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 140,
+            "wr": 39.3,
+            "pf": 1.058,
+            "r": 4.87,
+            "g3": 12,
+            "g6": 3
+          },
+          "2025": {
+            "n": 162,
+            "wr": 36.4,
+            "pf": 1.272,
+            "r": 27.97,
+            "g3": 15,
+            "g6": 8
+          },
+          "2026": {
+            "n": 136,
+            "wr": 49.3,
+            "pf": 1.35,
+            "r": 24.12,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 250,
+            "tpm": 12.4,
+            "wr": 35.6,
+            "pf": 1.133,
+            "total_r": 21.35,
+            "avg_r": 0.0854,
+            "max_dd": 26.28,
+            "r_dd": 0.81,
+            "golazos_3r": 22,
+            "golazos_6r": 10,
+            "freq_pct": 92.9,
+            "delta_3r": -2,
+            "delta_6r": 0
+          },
+          "OOS": {
+            "n": 163,
+            "tpm": 12.01,
+            "wr": 31.9,
+            "pf": 0.729,
+            "total_r": -30.1,
+            "avg_r": -0.1846,
+            "max_dd": 43.21,
+            "r_dd": -0.7,
+            "golazos_3r": 13,
+            "golazos_6r": 3,
+            "freq_pct": 92.6,
+            "delta_3r": -1,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 141,
+            "wr": 39.0,
+            "pf": 1.09,
+            "r": 7.74,
+            "g3": 10,
+            "g6": 4
+          },
+          "2025": {
+            "n": 155,
+            "wr": 33.5,
+            "pf": 1.21,
+            "r": 21.6,
+            "g3": 18,
+            "g6": 7
+          },
+          "2026": {
+            "n": 149,
+            "wr": 40.3,
+            "pf": 0.823,
+            "r": -15.76,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      }
+    },
+    "RNG<=3.0": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 252,
+            "tpm": 12.5,
+            "wr": 36.9,
+            "pf": 1.043,
+            "total_r": 6.78,
+            "avg_r": 0.0269,
+            "max_dd": 23.36,
+            "r_dd": 0.29,
+            "golazos_3r": 21,
+            "golazos_6r": 6,
+            "freq_pct": 94.7,
+            "delta_3r": -4,
+            "delta_6r": -3
+          },
+          "OOS": {
+            "n": 159,
+            "tpm": 11.71,
+            "wr": 45.91,
+            "pf": 1.325,
+            "total_r": 27.96,
+            "avg_r": 0.1758,
+            "max_dd": 15.8,
+            "r_dd": 1.77,
+            "golazos_3r": 12,
+            "golazos_6r": 5,
+            "freq_pct": 92.4,
+            "delta_3r": 0,
+            "delta_6r": 0
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 136,
+            "wr": 38.2,
+            "pf": 0.898,
+            "r": -8.48,
+            "g3": 9,
+            "g6": 2
+          },
+          "2025": {
+            "n": 152,
+            "wr": 38.2,
+            "pf": 1.227,
+            "r": 21.3,
+            "g3": 14,
+            "g6": 7
+          },
+          "2026": {
+            "n": 124,
+            "wr": 50.8,
+            "pf": 1.552,
+            "r": 33.69,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 239,
+            "tpm": 11.86,
+            "wr": 35.98,
+            "pf": 1.146,
+            "total_r": 22.38,
+            "avg_r": 0.0936,
+            "max_dd": 23.28,
+            "r_dd": 0.96,
+            "golazos_3r": 21,
+            "golazos_6r": 9,
+            "freq_pct": 88.8,
+            "delta_3r": -3,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 143,
+            "tpm": 10.53,
+            "wr": 33.57,
+            "pf": 0.813,
+            "total_r": -17.81,
+            "avg_r": -0.1246,
+            "max_dd": 29.77,
+            "r_dd": -0.6,
+            "golazos_3r": 12,
+            "golazos_6r": 2,
+            "freq_pct": 81.2,
+            "delta_3r": -2,
+            "delta_6r": -2
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 133,
+            "wr": 39.1,
+            "pf": 1.065,
+            "r": 5.25,
+            "g3": 10,
+            "g6": 3
+          },
+          "2025": {
+            "n": 150,
+            "wr": 34.0,
+            "pf": 1.232,
+            "r": 23.02,
+            "g3": 17,
+            "g6": 7
+          },
+          "2026": {
+            "n": 130,
+            "wr": 42.3,
+            "pf": 0.893,
+            "r": -8.01,
+            "g3": 9,
+            "g6": 2
+          }
+        }
+      }
+    },
+    "BODY>=0.55": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 232,
+            "tpm": 11.51,
+            "wr": 40.52,
+            "pf": 1.239,
+            "total_r": 32.73,
+            "avg_r": 0.1411,
+            "max_dd": 15.99,
+            "r_dd": 2.05,
+            "golazos_3r": 21,
+            "golazos_6r": 7,
+            "freq_pct": 87.2,
+            "delta_3r": -4,
+            "delta_6r": -2
+          },
+          "OOS": {
+            "n": 158,
+            "tpm": 11.64,
+            "wr": 42.41,
+            "pf": 1.228,
+            "total_r": 20.76,
+            "avg_r": 0.1314,
+            "max_dd": 17.5,
+            "r_dd": 1.19,
+            "golazos_3r": 12,
+            "golazos_6r": 4,
+            "freq_pct": 91.9,
+            "delta_3r": 0,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 126,
+            "wr": 42.1,
+            "pf": 1.127,
+            "r": 9.14,
+            "g3": 10,
+            "g6": 3
+          },
+          "2025": {
+            "n": 144,
+            "wr": 37.5,
+            "pf": 1.281,
+            "r": 25.28,
+            "g3": 14,
+            "g6": 5
+          },
+          "2026": {
+            "n": 126,
+            "wr": 46.8,
+            "pf": 1.437,
+            "r": 29.31,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 233,
+            "tpm": 11.56,
+            "wr": 35.19,
+            "pf": 1.055,
+            "total_r": 8.26,
+            "avg_r": 0.0354,
+            "max_dd": 23.49,
+            "r_dd": 0.35,
+            "golazos_3r": 20,
+            "golazos_6r": 8,
+            "freq_pct": 86.6,
+            "delta_3r": -4,
+            "delta_6r": -2
+          },
+          "OOS": {
+            "n": 131,
+            "tpm": 9.65,
+            "wr": 34.35,
+            "pf": 0.742,
+            "total_r": -22.21,
+            "avg_r": -0.1696,
+            "max_dd": 35.18,
+            "r_dd": -0.63,
+            "golazos_3r": 9,
+            "golazos_6r": 2,
+            "freq_pct": 74.4,
+            "delta_3r": -5,
+            "delta_6r": -2
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 136,
+            "wr": 35.3,
+            "pf": 1.018,
+            "r": 1.55,
+            "g3": 10,
+            "g6": 4
+          },
+          "2025": {
+            "n": 130,
+            "wr": 38.5,
+            "pf": 1.398,
+            "r": 31.84,
+            "g3": 16,
+            "g6": 6
+          },
+          "2026": {
+            "n": 127,
+            "wr": 42.5,
+            "pf": 0.844,
+            "r": -11.42,
+            "g3": 7,
+            "g6": 2
+          }
+        }
+      }
+    },
+    "BODY>=0.45": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 254,
+            "tpm": 12.6,
+            "wr": 37.8,
+            "pf": 1.132,
+            "total_r": 20.78,
+            "avg_r": 0.0818,
+            "max_dd": 19.99,
+            "r_dd": 1.04,
+            "golazos_3r": 22,
+            "golazos_6r": 8,
+            "freq_pct": 95.5,
+            "delta_3r": -3,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 167,
+            "tpm": 12.3,
+            "wr": 41.92,
+            "pf": 1.165,
+            "total_r": 16.0,
+            "avg_r": 0.0958,
+            "max_dd": 19.68,
+            "r_dd": 0.81,
+            "golazos_3r": 12,
+            "golazos_6r": 4,
+            "freq_pct": 97.1,
+            "delta_3r": 0,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 135,
+            "wr": 41.5,
+            "pf": 1.043,
+            "r": 3.33,
+            "g3": 10,
+            "g6": 3
+          },
+          "2025": {
+            "n": 159,
+            "wr": 34.0,
+            "pf": 1.139,
+            "r": 14.61,
+            "g3": 14,
+            "g6": 6
+          },
+          "2026": {
+            "n": 130,
+            "wr": 47.7,
+            "pf": 1.42,
+            "r": 28.58,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 252,
+            "tpm": 12.5,
+            "wr": 34.13,
+            "pf": 1.029,
+            "total_r": 4.82,
+            "avg_r": 0.0191,
+            "max_dd": 29.71,
+            "r_dd": 0.16,
+            "golazos_3r": 21,
+            "golazos_6r": 9,
+            "freq_pct": 93.7,
+            "delta_3r": -3,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 142,
+            "tpm": 10.46,
+            "wr": 35.21,
+            "pf": 0.82,
+            "total_r": -16.57,
+            "avg_r": -0.1167,
+            "max_dd": 32.07,
+            "r_dd": -0.52,
+            "golazos_3r": 11,
+            "golazos_6r": 2,
+            "freq_pct": 80.7,
+            "delta_3r": -3,
+            "delta_6r": -2
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 144,
+            "wr": 36.1,
+            "pf": 1.037,
+            "r": 3.37,
+            "g3": 11,
+            "g6": 4
+          },
+          "2025": {
+            "n": 145,
+            "wr": 35.2,
+            "pf": 1.277,
+            "r": 26.08,
+            "g3": 18,
+            "g6": 6
+          },
+          "2026": {
+            "n": 134,
+            "wr": 43.3,
+            "pf": 0.904,
+            "r": -7.28,
+            "g3": 8,
+            "g6": 2
+          }
+        }
+      }
+    },
+    "BODY45+RNG26": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 234,
+            "tpm": 11.61,
+            "wr": 37.18,
+            "pf": 1.003,
+            "total_r": 0.44,
+            "avg_r": 0.0019,
+            "max_dd": 26.07,
+            "r_dd": 0.02,
+            "golazos_3r": 18,
+            "golazos_6r": 7,
+            "freq_pct": 88.0,
+            "delta_3r": -7,
+            "delta_6r": -2
+          },
+          "OOS": {
+            "n": 149,
+            "tpm": 10.98,
+            "wr": 43.62,
+            "pf": 1.313,
+            "total_r": 26.27,
+            "avg_r": 0.1763,
+            "max_dd": 16.66,
+            "r_dd": 1.58,
+            "golazos_3r": 12,
+            "golazos_6r": 4,
+            "freq_pct": 86.6,
+            "delta_3r": 0,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 123,
+            "wr": 41.5,
+            "pf": 0.967,
+            "r": -2.37,
+            "g3": 7,
+            "g6": 3
+          },
+          "2025": {
+            "n": 147,
+            "wr": 34.7,
+            "pf": 1.019,
+            "r": 1.78,
+            "g3": 13,
+            "g6": 5
+          },
+          "2026": {
+            "n": 116,
+            "wr": 50.0,
+            "pf": 1.642,
+            "r": 37.22,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 220,
+            "tpm": 10.91,
+            "wr": 35.91,
+            "pf": 1.031,
+            "total_r": 4.34,
+            "avg_r": 0.0197,
+            "max_dd": 21.44,
+            "r_dd": 0.2,
+            "golazos_3r": 18,
+            "golazos_6r": 6,
+            "freq_pct": 81.8,
+            "delta_3r": -6,
+            "delta_6r": -4
+          },
+          "OOS": {
+            "n": 118,
+            "tpm": 8.69,
+            "wr": 34.75,
+            "pf": 0.781,
+            "total_r": -16.9,
+            "avg_r": -0.1432,
+            "max_dd": 28.93,
+            "r_dd": -0.58,
+            "golazos_3r": 9,
+            "golazos_6r": 1,
+            "freq_pct": 67.0,
+            "delta_3r": -5,
+            "delta_6r": -3
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 123,
+            "wr": 36.6,
+            "pf": 0.977,
+            "r": -1.79,
+            "g3": 10,
+            "g6": 2
+          },
+          "2025": {
+            "n": 130,
+            "wr": 37.7,
+            "pf": 1.345,
+            "r": 27.93,
+            "g3": 15,
+            "g6": 5
+          },
+          "2026": {
+            "n": 112,
+            "wr": 42.0,
+            "pf": 0.718,
+            "r": -18.34,
+            "g3": 6,
+            "g6": 0
+          }
+        }
+      }
+    },
+    "BODY>=0.35": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 259,
+            "tpm": 12.85,
+            "wr": 37.07,
+            "pf": 1.121,
+            "total_r": 19.58,
+            "avg_r": 0.0756,
+            "max_dd": 20.99,
+            "r_dd": 0.93,
+            "golazos_3r": 23,
+            "golazos_6r": 8,
+            "freq_pct": 97.4,
+            "delta_3r": -2,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 174,
+            "tpm": 12.82,
+            "wr": 43.1,
+            "pf": 1.106,
+            "total_r": 10.48,
+            "avg_r": 0.0602,
+            "max_dd": 20.28,
+            "r_dd": 0.52,
+            "golazos_3r": 12,
+            "golazos_6r": 4,
+            "freq_pct": 101.2,
+            "delta_3r": 0,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 136,
+            "wr": 40.4,
+            "pf": 1.111,
+            "r": 8.87,
+            "g3": 12,
+            "g6": 3
+          },
+          "2025": {
+            "n": 164,
+            "wr": 34.1,
+            "pf": 1.136,
+            "r": 14.72,
+            "g3": 14,
+            "g6": 7
+          },
+          "2026": {
+            "n": 135,
+            "wr": 48.1,
+            "pf": 1.324,
+            "r": 22.66,
+            "g3": 10,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 252,
+            "tpm": 12.5,
+            "wr": 35.71,
+            "pf": 1.095,
+            "total_r": 15.4,
+            "avg_r": 0.0611,
+            "max_dd": 30.71,
+            "r_dd": 0.5,
+            "golazos_3r": 21,
+            "golazos_6r": 10,
+            "freq_pct": 93.7,
+            "delta_3r": -3,
+            "delta_6r": 0
+          },
+          "OOS": {
+            "n": 152,
+            "tpm": 11.2,
+            "wr": 34.21,
+            "pf": 0.792,
+            "total_r": -20.76,
+            "avg_r": -0.1366,
+            "max_dd": 35.87,
+            "r_dd": -0.58,
+            "golazos_3r": 12,
+            "golazos_6r": 3,
+            "freq_pct": 86.4,
+            "delta_3r": -2,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 140,
+            "wr": 38.6,
+            "pf": 1.123,
+            "r": 10.6,
+            "g3": 11,
+            "g6": 4
+          },
+          "2025": {
+            "n": 150,
+            "wr": 34.7,
+            "pf": 1.271,
+            "r": 26.6,
+            "g3": 18,
+            "g6": 7
+          },
+          "2026": {
+            "n": 144,
+            "wr": 40.3,
+            "pf": 0.829,
+            "r": -14.7,
+            "g3": 9,
+            "g6": 3
+          }
+        }
+      }
+    },
+    "MARG10+BODY45": {
+      "BTCUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 250,
+            "tpm": 12.4,
+            "wr": 39.2,
+            "pf": 1.144,
+            "total_r": 21.81,
+            "avg_r": 0.0872,
+            "max_dd": 22.18,
+            "r_dd": 0.98,
+            "golazos_3r": 21,
+            "golazos_6r": 8,
+            "freq_pct": 94.0,
+            "delta_3r": -4,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 165,
+            "tpm": 12.16,
+            "wr": 41.21,
+            "pf": 1.104,
+            "total_r": 10.08,
+            "avg_r": 0.0611,
+            "max_dd": 19.23,
+            "r_dd": 0.52,
+            "golazos_3r": 11,
+            "golazos_6r": 4,
+            "freq_pct": 95.9,
+            "delta_3r": -1,
+            "delta_6r": -1
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 131,
+            "wr": 43.5,
+            "pf": 1.14,
+            "r": 10.21,
+            "g3": 10,
+            "g6": 3
+          },
+          "2025": {
+            "n": 156,
+            "wr": 35.9,
+            "pf": 1.144,
+            "r": 14.4,
+            "g3": 13,
+            "g6": 6
+          },
+          "2026": {
+            "n": 129,
+            "wr": 46.5,
+            "pf": 1.314,
+            "r": 21.66,
+            "g3": 9,
+            "g6": 3
+          }
+        }
+      },
+      "ETHUSD": {
+        "spread_1_5x": {
+          "IS": {
+            "n": 247,
+            "tpm": 12.25,
+            "wr": 34.01,
+            "pf": 1.031,
+            "total_r": 5.06,
+            "avg_r": 0.0205,
+            "max_dd": 27.81,
+            "r_dd": 0.18,
+            "golazos_3r": 20,
+            "golazos_6r": 9,
+            "freq_pct": 91.8,
+            "delta_3r": -4,
+            "delta_6r": -1
+          },
+          "OOS": {
+            "n": 137,
+            "tpm": 10.09,
+            "wr": 33.58,
+            "pf": 0.779,
+            "total_r": -20.13,
+            "avg_r": -0.147,
+            "max_dd": 33.53,
+            "r_dd": -0.6,
+            "golazos_3r": 11,
+            "golazos_6r": 2,
+            "freq_pct": 77.8,
+            "delta_3r": -3,
+            "delta_6r": -2
+          }
+        },
+        "yearly_1_0x": {
+          "2024": {
+            "n": 143,
+            "wr": 35.7,
+            "pf": 1.009,
+            "r": 0.85,
+            "g3": 10,
+            "g6": 4
+          },
+          "2025": {
+            "n": 140,
+            "wr": 34.3,
+            "pf": 1.302,
+            "r": 27.78,
+            "g3": 18,
+            "g6": 6
+          },
+          "2026": {
+            "n": 132,
+            "wr": 40.2,
+            "pf": 0.809,
+            "r": -15.07,
+            "g3": 8,
+            "g6": 2
+          }
+        }
+      }
+    }
+  }
+}

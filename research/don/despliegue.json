@@ -1,0 +1,576 @@
+{
+ "estado": "ACTIVA",
+ "familia": "DON",
+ "nombre": "Ruptura Donchian H1 (solo compras, trailing ATR) — canal 150, salvo GOLD y BTCUSD a 200",
+ "simbolos": [
+  "BTCUSD",
+  "GOLD",
+  "US100Cash",
+  "ETHUSD"
+ ],
+ "riesgo_pct": 0.1,
+ "params": {
+  "donchian_n": 150,
+  "ema_regimen": 200,
+  "atr_n": 14,
+  "sl_atr": 1.5,
+  "trail_atr": 6.0,
+  "tp_atr": 12.0,
+  "max_velas": 120,
+  "solo_compras": true
+ },
+ "evidencia": {
+  "BTCUSD": {
+   "n": 321,
+   "pf": 1.8,
+   "acierto": 28.7,
+   "r_medio": 0.723,
+   "dd_r": 35.8,
+   "racha": 21,
+   "t": 3.13,
+   "percentil_azar": 95.8,
+   "canal": 200,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
+  },
+  "GOLD": {
+   "n": 304,
+   "pf": 1.81,
+   "acierto": 26.0,
+   "r_medio": 0.59,
+   "dd_r": 27.1,
+   "racha": 14,
+   "t": 2.78,
+   "percentil_azar": 96.2,
+   "canal": 200,
+   "percentil_medido": {
+    "fecha": "2026-12-14",
+    "semillas": 1,
+    "carteras": 400,
+    "metodo": "scripts/auditoria.py (entradas al azar en el MISMO régimen, tantas como operaciones reales)",
+    "nota": "Con el régimen diario. Antes, con la EMA200 sobre H1: 93,0 % medido hoy y 91,9 % guardado el 9-dic."
+   }
+  },
+  "US100Cash": {
+   "n": 424,
+   "pf": 1.65,
+   "r_medio": 0.479,
+   "acierto": 28.1,
+   "dd_r": 19.5,
+   "racha": 13,
+   "t": 3.3,
+   "percentil_azar": 98.2,
+   "canal": 150,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
+  },
+  "ETHUSD": {
+   "n": 373,
+   "pf": 1.75,
+   "r_medio": 0.642,
+   "acierto": 29.8,
+   "dd_r": 19.6,
+   "racha": 12,
+   "t": 3.27,
+   "percentil_azar": 99.4,
+   "canal": 150,
+   "percentil_medido": {
+    "fecha": "2026-12-09",
+    "semillas": 3,
+    "carteras": 400,
+    "metodo": "research/montecarlo/base.py con el canal desplegado"
+   }
+  },
+  "nota": "Evidencia del canal QUE USA CADA INSTRUMENTO, con percentiles REMEDIDOS el 9-dic-2026 (3 semillas x 400 carteras). Los valores anteriores de BTCUSD y GOLD (100 %) venian heredados de ejecuciones antiguas y estaban inflados: lo real es 95,8 y 91,9. GOLD queda por debajo del liston de 95 en los DOS canales (91,0 a 150 y 91,9 a 200), asi que su ventaja sobre estar largo en tendencia no es inequivoca; mantiene t +2,89 sobre 403 operaciones y PF 1,70, de modo que la ventaja es probable pero no demostrada al nivel de los otros tres.",
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6"
+ },
+ "nota": "ACTIVA desde el 8-dic-2026. Protocolo completo superado: walk-forward 6 de 6 epocas positivas en 24 anios, Monte Carlo por bloques con p99 de caida en 66,9 R (6,7% de la cuenta al 0,10%), insensible al deslizamiento y meseta de parametros de 25/25 celdas positivas. Riesgo 0,10% sin cambios: la promocion es de confianza en la medida, no de tamano. La regla de corte de mesa/vigilancia.py sigue activa.",
+ "kill": {
+  "max_dd_r": 20.0,
+  "max_racha": 20
+ },
+ "nota_btc": "Bitcoin pasa de PA a DON el 8-dic-2026. PA llevaba 5.221 operaciones de backtest con PF 0,67, R medio -0,195 y t -12,53: ventaja negativa medida. DON en BTCUSD da PF 1,80, R +0,723, t +3,13 y percentil 100 contra 400 carteras aleatorias. Se probo tambien el filtro de volatilidad (ATR14/ATR100>1,2) de la S1 del BTC_H1_BREAKOUT: baja la caida de 35,8 a 16,9 R pero NO mejora frente al azar (percentil 99 vs 100), asi que no se adopta: menos operaciones sin mas ventaja. Misma configuracion para los tres instrumentos, que es lo que menos riesgo de sobreajuste tiene.",
+ "nota_eth": "ETHUSD anadido el 8-dic-2026. Es la validacion cruzada mas limpia de la familia: la MISMA regla, nunca ajustada sobre Ethereum, da PF 1,81 y percentil 100 contra 400 carteras aleatorias en 10 anos. Ademas tiene el mejor perfil de riesgo de los seis instrumentos probados: caida 17,9 R y racha de 10, frente a 35,8 R y 21 de Bitcoin. Se probaron tambien SILVER (PF 1,32, t +1,58, caida 58,8 R) y US500 (PF 1,26, t +1,44, percentil 85: no bate al azar); ninguno de los dos entra.",
+ "confirmacion": {
+  "fecha": "2026-12-08",
+  "scripts": "research/montecarlo/ (base, riesgo, confirmar, trail_azar, ventas, temporalidades)",
+  "walk_forward": {
+   "bloques": "3 anios",
+   "positivos": "6 de 6",
+   "detalle_R_medio_cartera": {
+    "2011-2013": 1.1,
+    "2014-2016": 0.41,
+    "2017-2019": 0.86,
+    "2020-2022": 0.38,
+    "2023-2025": 0.61,
+    "2026": 0.55
+   },
+   "lectura": "La ventaja sigue viva en la epoca actual. No hay deterioro."
+  },
+  "montecarlo": {
+   "metodo": "bootstrap por bloques de 10 operaciones (conserva las rachas); 5.000 remuestreos",
+   "cartera_dd_r": {
+    "p50": 35.3,
+    "p95": 55.5,
+    "p99": 66.9,
+    "observada": 39.7
+   },
+   "prob_cartera_negativa_pct": 0.0,
+   "en_dinero_riesgo_0_10": {
+    "tipica_pct": 3.4,
+    "mal_anio_p95_pct": 5.6,
+    "muy_mal_anio_p99_pct": 6.7,
+    "esperado_anual_pct": 7.9
+   }
+  },
+  "cartera": {
+   "desde": "2016-12-29",
+   "anios": 9.9,
+   "n": 1301,
+   "ops_anio": 131,
+   "pf": 1.75,
+   "r_medio": 0.607,
+   "dd_r": 39.7,
+   "t": 5.98,
+   "suma_dd_individuales_r": 108.8,
+   "lectura": "La diversificacion es real: 108,8 R de caidas individuales se quedan en 39,7 R juntas."
+  },
+  "deslizamiento": {
+   "insensible": true,
+   "r_medio_cartera_por_deslizamiento_pct_atr": {
+    "0": 0.607,
+    "5": 0.574,
+    "10": 0.54,
+    "20": 0.473
+   },
+   "lectura": "El broker desliza <5% del ATR. Aun con 4x eso sigue claramente positivo."
+  },
+  "superficie_parametros": {
+   "celdas_probadas": 25,
+   "celdas_positivas": 25,
+   "lectura": "200/6 esta en medio de una meseta, no en un pico. No hay sobreajuste."
+  },
+  "trailing_no_se_toca": {
+   "motivo": "trail 10 da +0,732 R frente a +0,612 de trail 6, pero contra 400 carteras aleatorias CON EL MISMO trailing la ventaja neta es plana (+0,350 vs +0,386 R) y la caida crece un 16%. El R extra es deriva de mercado, no estrategia.",
+   "ventaja_sobre_azar": {
+    "6": 0.35,
+    "8": 0.342,
+    "10": 0.386,
+    "14": 0.396
+   },
+   "caida_media_r": {
+    "6": 27.2,
+    "8": 27.7,
+    "10": 29.9,
+    "14": 31.7
+   },
+   "mas_cerca_medido_14dic": {
+    "por_que": "Todos los trailings que se habian probado eran de 6 ATR o MAS. Acercarlo es lo unico que baja el umbral de proteccion por debajo de +3 R, que es lo que el usuario pide cuatro veces: «llegan a positivo y acaban en el stop».",
+    "umbral_de_proteccion_en_R": {
+     "2.0": 0.33,
+     "3.0": 1.0,
+     "4.0": 1.67,
+     "4.5": 2.0,
+     "5.0": 2.33,
+     "6.0": 3.0,
+     "8.0": 4.33
+    },
+    "total_cartera_R": {
+     "2.0": 297.9,
+     "3.0": 500.5,
+     "4.0": 653.1,
+     "4.5": 728.3,
+     "5.0": 810.9,
+     "6.0": 906.3,
+     "8.0": 981.8
+    },
+    "ventaja_neta_media_R": {
+     "2.0": 0.131,
+     "3.0": 0.184,
+     "4.0": 0.223,
+     "4.5": 0.263,
+     "5.0": 0.296,
+     "6.0": 0.331,
+     "8.0": 0.337
+    },
+    "percentil_minimo_pct": {
+     "2.0": 87.2,
+     "3.0": 85.8,
+     "4.0": 86.2,
+     "4.5": 84.0,
+     "5.0": 93.2,
+     "6.0": 93.0,
+     "8.0": 76.2
+    },
+    "lectura": "Monotono y sin excepcion: cuanto antes protege, menos gana Y menos ventaja neta tiene sobre entradas al azar gestionadas igual. Proteger en +0,33 R deja la cartera en +297,9 R frente a +906,3 R. El 8 da algo mas de total y de ventaja media, pero su percentil minimo se hunde al 76,2 % en un instrumento, y el liston del proyecto es >=95 en TODOS, no de media. El 6 se queda.",
+    "script": "research/montecarlo/trail_cerca.py"
+   }
+  },
+  "lado_corto_descartado": {
+   "n": 999,
+   "pf": 1.1,
+   "r_medio": 0.084,
+   "dd_r": 74.0,
+   "t": 0.9,
+   "lectura": "El espejo exacto de DON en ventas no tiene ventaja: t +0,90 sobre 999 operaciones y una caida de cartera que casi dobla la de las compras. Linea cerrada."
+  },
+  "temporalidad": {
+   "h4": {
+    "n": 436,
+    "pf": 2.32,
+    "r_medio": 0.904,
+    "dd_r": 19.2,
+    "t": 5.61
+   },
+   "h1_desplegada": {
+    "n": 1301,
+    "pf": 1.75,
+    "r_medio": 0.607,
+    "dd_r": 39.7,
+    "t": 5.98
+   },
+   "m30": {
+    "n": 1375,
+    "pf": 1.36,
+    "r_medio": 0.291,
+    "dd_r": 35.1,
+    "t": 3.33
+   },
+   "solapamiento_h4_con_h1_pct": 91,
+   "lectura": "La ventaja crece cuanto mas lenta es la temporalidad, pero H4 NO sirve como segunda familia: el 86-91% de sus senales caen dentro de una posicion H1 ya abierta. Es la misma operacion vista mas despacio, no diversificacion."
+  },
+  "universo": {
+   "fecha": "2026-12-08",
+   "probados": 14,
+   "admitidos": [],
+   "candidatos": "GER40Cash UK100Cash JP225Cash FRA40Cash EU50Cash AUS200Cash US30Cash US500Cash SILVER OILCash BRENTCash XRPUSD LTCUSD BCHUSD (15 a 24 anios de historia del broker)",
+   "filtro": {
+    "anios_min": 8,
+    "n_min": 100,
+    "t_min": 2.0,
+    "percentil_azar_min": 95,
+    "r_medio_min": 0.0
+   },
+   "trampa_del_percentil": {
+    "LTCUSD": {
+     "percentil": 98,
+     "r_medio": -1.195,
+     "t": -6.22,
+     "dd_r": 422.1,
+     "azar": -1.913
+    },
+    "BCHUSD": {
+     "percentil": 100,
+     "r_medio": -0.006,
+     "t": -0.03,
+     "dd_r": 62.5,
+     "azar": -0.504
+    },
+    "lectura": "Batir al azar NO es ganar dinero. El percentil pregunta si se bate a entradas aleatorias EN ESE activo; en uno que cae sin parar, las compras al azar pierden aun mas. Es el mismo error de research.db de BRAIN. El filtro exige ademas R medio > 0 y t >= 2."
+   },
+   "jp225_el_unico_candidato": {
+    "n": 325,
+    "pf": 1.5,
+    "r_medio": 0.389,
+    "t": 2.27,
+    "percentil": 95,
+    "dd_r": 25.5,
+    "sobrevive_benjamini_hochberg": false,
+    "bh_detalle": "p ~ 0,05 en rango 4 de 14; el umbral BH con q=0,10 es 0,029. Con 14 pruebas al 5% se esperan 0,7 falsos positivos por azar.",
+    "diluye_la_cartera": {
+     "r_medio_antes": 0.607,
+     "r_medio_despues": 0.559,
+     "dd_antes": 39.7,
+     "dd_despues": 39.9,
+     "ops_anio_antes": 131,
+     "ops_anio_despues": 161
+    }
+   },
+   "lectura": "Los cuatro instrumentos actuales son los correctos, y no por suerte: son los que tienen tendencias largas y limpias que una ruptura de 200 velas puede capturar. Los indices europeos y australianos pasan demasiado tiempo en rango; las criptos pequenas caen con demasiada violencia."
+  },
+  "devolucion": {
+   "fecha": "2026-12-08",
+   "pregunta": "«Abrimos operaciones que llegan a positivo y cerramos en negativo»",
+   "script": "research/montecarlo/devolver.py",
+   "muestra": {
+    "n": 1438,
+    "anios": 24,
+    "perdedoras": 1030
+   },
+   "la_observacion_es_real": {
+    "mfe_medio_perdedora_r": 1.08,
+    "perdedoras_que_alcanzaron": {
+     "0.00": 1018,
+     "0.25": 797,
+     "0.50": 633,
+     "1.00": 413,
+     "1.50": 279,
+     "2.00": 185
+    }
+   },
+   "mfe_medio_perdedora_r": 1.08,
+   "r_medio_ganadora": 4.98,
+   "acierto_sin_regla_pct": 28.4,
+   "acierto_parcial_1_5_pct": 45.5,
+   "stop_a_entrada": {
+    "0.5": -1855.9,
+    "1.0": -906.9,
+    "1.5": -428.2,
+    "2.0": -238.4,
+    "3.0": -74.1
+   },
+   "cierre_parcial": {
+    "1.0": -452.8,
+    "1.5": -414.6,
+    "2.0": -383.9,
+    "3.0": -318.9
+   },
+   "lectura": "Las 14 variantes pierden dinero. El 100 % de las ganadoras pasa por +1 R camino de su +4,98 R medio, y en ese instante son indistinguibles de una perdedora que va a devolverlo: proteger ahi salva 413 perdedoras de -1 R y mata 408 ganadoras de +4,98 R. El dano decrece de forma monotona al alejar el umbral, y el limite de esa serie es no hacerlo. El trailing de 6 ATR ya es la version de esto que si funciona, por estar lo bastante lejos.",
+   "fuga_real": "El deslizamiento, no la devolucion: 35,53 USD sobre un resultado de +41,74 en Bitcoin los dias 7 y 8 de diciembre. Eso es ejecucion, no estadistica."
+  }
+ },
+ "canal_150": {
+  "fecha": "2026-12-08",
+  "motivo": "Pedido del usuario: mas operaciones. Es la unica palanca MEDIDA que sube el numero sin perder la ventaja; bajar umbrales del consenso o soltar PA sube el numero y baja el resultado.",
+  "cartera": {
+   "ops_anio": 81,
+   "pf": 1.7,
+   "r_medio": 0.568,
+   "dd_r": 40.9,
+   "total_r": 923.8,
+   "vs_canal_200": "+13 % de operaciones y +44 R de total; la caida sube de 36,4 a 40,9 R y el R medio baja de 0,612 a 0,568"
+  },
+  "evidencia": {
+   "BTCUSD": {
+    "n": 370,
+    "pf": 1.77,
+    "r_medio": 0.701,
+    "acierto": 28.1,
+    "dd_r": 40.9,
+    "racha": 16,
+    "t": 3.32,
+    "percentil_azar": 93
+   },
+   "GOLD": {
+    "n": 458,
+    "pf": 1.65,
+    "r_medio": 0.485,
+    "acierto": 26.4,
+    "dd_r": 38.4,
+    "racha": 15,
+    "t": 2.88,
+    "percentil_azar": 91
+   },
+   "US100Cash": {
+    "n": 424,
+    "pf": 1.65,
+    "r_medio": 0.479,
+    "acierto": 28.1,
+    "dd_r": 19.5,
+    "racha": 13,
+    "t": 3.3,
+    "percentil_azar": 98
+   },
+   "ETHUSD": {
+    "n": 373,
+    "pf": 1.75,
+    "r_medio": 0.642,
+    "acierto": 29.8,
+    "dd_r": 19.6,
+    "racha": 12,
+    "t": 3.27,
+    "percentil_azar": 99
+   }
+  },
+  "aviso": "Por instrumento, GOLD baja al percentil 91 y BTCUSD al 93 frente a 400 carteras aleatorias; a canal 200 los cuatro estaban en 98-100. El liston que ha gobernado el proyecto es 95. El agregado de 96 % era una media que lo tapaba. Los cuatro mantienen t >= 2,88, asi que la ventaja sigue siendo probable, pero en Oro y Bitcoin ya no es inequivoca. Alternativa documentada: canal 150 solo en US100Cash y ETHUSD (98 y 99 %) y 200 en GOLD y BTCUSD.",
+  "canal_anterior": 200,
+  "aplicado": {
+   "fecha": "2026-12-08",
+   "como": "canal 150 en US100Cash y ETHUSD; 200 en GOLD y BTCUSD",
+   "motivo": "A canal 150 GOLD cae al percentil 91 contra 400 carteras aleatorias y BTCUSD al 93, por debajo del liston de 95 que ha gobernado el proyecto. US100Cash (98) y ETHUSD (99) lo mantienen, asi que solo ellos acortan el canal. Se gana la mayor parte de las operaciones extra sin bajar de 95 en ningun instrumento.",
+   "percentiles_resultantes": {
+    "US100Cash": 98,
+    "ETHUSD": 99,
+    "GOLD": 100,
+    "BTCUSD": 100
+   }
+  }
+ },
+ "evidencia_canal_200": {
+  "fuente": "H1 de BRAIN/quant_lab/market.db, spread real descontado; BTCUSD 10,5 años, Oro 22,5, Nasdaq 12,6",
+  "US100Cash": {
+   "n": 372,
+   "pf": 1.69,
+   "acierto": 28.8,
+   "r_medio": 0.499,
+   "dd_r": 18.7,
+   "racha": 12,
+   "t": 3.28,
+   "percentil_azar": 100
+  },
+  "GOLD": {
+   "n": 398,
+   "pf": 1.71,
+   "acierto": 26.1,
+   "r_medio": 0.532,
+   "dd_r": 36.4,
+   "racha": 14,
+   "t": 2.89,
+   "percentil_azar": 100
+  },
+  "BTCUSD": {
+   "n": 321,
+   "pf": 1.8,
+   "acierto": 28.7,
+   "r_medio": 0.723,
+   "dd_r": 35.8,
+   "racha": 21,
+   "t": 3.13,
+   "percentil_azar": 100
+  },
+  "ETHUSD": {
+   "n": 328,
+   "pf": 1.81,
+   "acierto": 30.2,
+   "r_medio": 0.694,
+   "dd_r": 17.9,
+   "racha": 10,
+   "t": 3.25,
+   "percentil_azar": 100
+  },
+  "nota": "Numeros del canal 200, con el que la familia paso a ACTIVA el 8-dic. Se conservan porque el protocolo de confirmacion (walk-forward, Monte Carlo, deslizamiento, meseta) se midio con el."
+ },
+ "params_por_simbolo": {
+  "GOLD": {
+   "donchian_n": 200,
+   "regimen_dias": 200
+  },
+  "BTCUSD": {
+   "donchian_n": 200
+  }
+ },
+ "evidencia_canal_150": {
+  "BTCUSD": {
+   "n": 370,
+   "pf": 1.77,
+   "r_medio": 0.701,
+   "acierto": 28.1,
+   "dd_r": 40.9,
+   "racha": 16,
+   "t": 3.32,
+   "percentil_azar": 93
+  },
+  "GOLD": {
+   "n": 458,
+   "pf": 1.65,
+   "r_medio": 0.485,
+   "acierto": 26.4,
+   "dd_r": 38.4,
+   "racha": 15,
+   "t": 2.88,
+   "percentil_azar": 91
+  },
+  "US100Cash": {
+   "n": 424,
+   "pf": 1.65,
+   "r_medio": 0.479,
+   "acierto": 28.1,
+   "dd_r": 19.5,
+   "racha": 13,
+   "t": 3.3,
+   "percentil_azar": 98
+  },
+  "ETHUSD": {
+   "n": 373,
+   "pf": 1.75,
+   "r_medio": 0.642,
+   "acierto": 29.8,
+   "dd_r": 19.6,
+   "racha": 12,
+   "t": 3.27,
+   "percentil_azar": 99
+  }
+ },
+ "correccion_percentiles": {
+  "fecha": "2026-12-09",
+  "que_paso": "La auditoria del 9-dic informo percentiles leyendo el JSON en vez de volver a medir, y repitio dos valores heredados que eran falsos. Una auditoria que lee un valor almacenado no audita nada.",
+  "antes": {
+   "BTCUSD": 100,
+   "GOLD": 100,
+   "US100Cash": 98,
+   "ETHUSD": 99
+  },
+  "despues": {
+   "BTCUSD": 95.8,
+   "GOLD": 91.9,
+   "US100Cash": 98.2,
+   "ETHUSD": 99.4
+  },
+  "consecuencia": "GOLD no alcanza 95 en ningun canal. La decision de dejarlo en 200 sigue siendo la mejor de las dos (91,9 frente a 91,0) pero por un margen mucho menor del que se dijo. Se mantiene operando por su t +2,89, y queda marcado."
+ },
+ "regimen_diario_en_oro": {
+  "fecha": "2026-12-14",
+  "que_cambia": "Solo en GOLD: el regimen deja de medirse con una EMA200 sobre velas H1 y pasa a medirse con una EMA200 sobre velas DIARIAS. El canal (200) y toda la gestion son identicos.",
+  "por_que": "La EMA200 sobre H1 son ocho dias de mercado. El Oro se mueve por ciclos de anios —2012-2018 fue un lateral de seis— y a esa escala ocho dias no es el regimen, es ruido reciente. Era la explicacion natural de que Oro fuera el unico instrumento que nunca alcanzo el liston del 95 % contra el azar.",
+  "medido_sobre": "25,5 anios de XAUUSD H1, spread real descontado, con la implementacion de percentil de scripts/auditoria.py (tantas entradas al azar como operaciones reales, dentro del regimen de cada una, 400 carteras)",
+  "antes_EMA200_H1": {
+   "n": 403,
+   "pf": 1.7,
+   "r_medio": 0.525,
+   "total_r": 211.7,
+   "dd_r": 36.4,
+   "r_por_caida": 5.81,
+   "t": 2.89,
+   "percentil_azar": 93.0,
+   "walk_forward": "9 de 9"
+  },
+  "despues_EMA200_diaria": {
+   "n": 304,
+   "pf": 1.81,
+   "r_medio": 0.59,
+   "total_r": 179.3,
+   "dd_r": 27.1,
+   "r_por_caida": 6.62,
+   "t": 2.78,
+   "percentil_azar": 96.2,
+   "walk_forward": "8 de 9"
+  },
+  "lo_que_se_gana": "Cruza por primera vez el liston de 95 contra el azar (93,0 -> 96,2). La caida baja un 26 % (36,4 -> 27,1 R) y el R por unidad de caida sube un 14 % (5,81 -> 6,62). PF 1,70 -> 1,81.",
+  "lo_que_cuesta": "99 operaciones menos en 25 anios (403 -> 304), 32,4 R menos de total, y el walk-forward baja de 9 de 9 a 8 de 9: el bloque 2013-2015 pasa de +0 a -9 R. Se acepta porque el percentil es la medida que separa una ventaja de la deriva del mercado, y era justo la que Oro no pasaba.",
+  "replica_sin_reajustar": {
+   "XAUEUR": {
+    "t": 3.06,
+    "pf": 1.99,
+    "n": 242,
+    "nota": "el MISMO metal en otra divisa: la replica mas fuerte de las cinco candidatas"
+   },
+   "PALL-MAR27": {
+    "t": 2.54,
+    "pf": 1.82,
+    "n": 206
+   },
+   "PLAT-JAN27": {
+    "t": 1.63,
+    "pf": 1.48,
+    "n": 179
+   },
+   "SILVER": {
+    "t": 1.48,
+    "pf": 1.39,
+    "n": 256
+   }
+  },
+  "meseta": "25 de 25 celdas positivas (media del regimen 50-250 dias x canal 50-250 velas H1)",
+  "benjamini_hochberg": "Sobrevive con q=0,10 sobre 28 pruebas acumuladas en Oro (15 del 14-dic mas 13 del 13-dic). El contador no se reinicia entre sesiones.",
+  "descartadas_en_el_camino": "G1 momento de 6/9/12 meses (t +0,95 el mejor), G2 filtro de eficiencia de Kaufman (t +1,40), G3 retroceso en tendencia (t +3,08 en Oro y NO replica: XAUEUR +0,48, Platino -1,57). El retroceso era el mejor resultado suelto y estaba ajustado al Oro: es la segunda vez que esa familia promete y se cae en la replica.",
+  "protocolo": "research/familias/ORO.md"
+ }
+}

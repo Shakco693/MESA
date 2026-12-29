@@ -1,0 +1,5 @@
+G4 régimen d200 canal 100
+G4 régimen d100 canal 200
+G3 retroceso 50/1.0 h1
+G4 régimen d200 canal 200
+G4 régimen d200 solo compras

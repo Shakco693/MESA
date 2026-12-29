@@ -87,10 +87,67 @@ def test_limites_personalizados():
     assert not puede_operar(ctx(confianza=75), Limites(min_confianza=80))[0]
 
 
+# ------------------------------- demo sin topes de cantidad (0 = sin límite)
+# En MODO=demo un 0 desactiva el tope: la mesa opera sin límites de cantidad mientras se ajustan las estrategias.
+SIN = dict(max_posiciones=0, max_ops_dia=0, stop_diario_pct=0.0, max_posiciones_global=0, max_ops_dia_global=0,
+           max_perdidas_seguidas=0, max_riesgo_abierto_pct=0.0)
+
+LLENO = dict(posiciones_propias=9, ops_hoy=40, pnl_hoy=-5_000.0, posiciones_globales=30, ops_hoy_global=120,
+             perdidas_seguidas_hoy=10, riesgo_abierto_usd=9_000.0, riesgo_nuevo_usd=500.0)
+
+
+def test_demo_con_ceros_opera_sin_topes_de_cantidad():
+    assert puede_operar(ctx(**LLENO), Limites(**SIN)) == (True, "ok")
+
+
+@pytest.mark.parametrize("kw,frag", [
+    (dict(confianza=69), "confianza"),
+    (dict(spread_usd=80.01), "spread"),
+    (dict(tiene_sl_tp=False), "SL/TP"),
+    (dict(pausado=True), "pausa"),
+    (dict(modo="solo_senales"), "solo_senales"),
+    (dict(cuenta_demo=False), "NO demo"),
+])
+def test_sin_topes_no_afloja_el_resto_de_filtros(kw, frag):
+    """Quitar los topes de CANTIDAD no toca el riesgo, el spread, la confianza ni el modo."""
+    ok, m = puede_operar(ctx(**{**LLENO, **kw}), Limites(**SIN))
+    assert not ok and frag in m
+
+
+def test_en_real_el_cero_no_significa_sin_limite():
+    """En MODO=real 0 sigue siendo un tope de 0 y bloquea, exactamente como antes."""
+    ok, m = puede_operar(ctx(modo="real", cuenta_demo=False), Limites(**SIN))
+    assert not ok and "posición propia" in m
+
+
+def test_en_real_los_topes_de_siempre_siguen_bloqueando():
+    for kw, frag in [(dict(posiciones_propias=1), "posición"), (dict(ops_hoy=3), "operaciones hoy"),
+                     (dict(pnl_hoy=-100.0), "stop diario")]:
+        ok, m = puede_operar(ctx(modo="real", cuenta_demo=False, **kw), Limites(stop_diario_pct=1.0))
+        assert not ok and frag in m
+
+
 # ------------------------------------------------ filtros para el panel
 import itertools  # noqa: E402
 
-from mesa.risk import evaluar_filtros  # noqa: E402
+from mesa.risk import SIN_LIMITE_TXT, evaluar_filtros  # noqa: E402
+
+
+def test_los_filtros_dicen_sin_limite_cuando_no_hay_tope():
+    filtros = evaluar_filtros(ctx(**LLENO), Limites(**SIN))
+    textos = [f["filtro"] for f in filtros]
+    assert all(f["ok"] for f in filtros)
+    assert sum(SIN_LIMITE_TXT in t for t in textos) == 7     # los siete topes de cantidad
+    assert f"Operaciones hoy: {SIN_LIMITE_TXT}" in textos
+
+
+def test_evaluar_filtros_coincide_con_puede_operar_sin_topes():
+    variantes = dict(modo=["demo", "real"], posiciones_propias=[0, 3], ops_hoy=[0, 9], pnl_hoy=[0.0, -500.0],
+                     perdidas_seguidas_hoy=[0, 5], posiciones_globales=[0, 20])
+    claves = list(variantes)
+    for combo in itertools.product(*variantes.values()):
+        c = ctx(**dict(zip(claves, combo)))
+        assert all(f["ok"] for f in evaluar_filtros(c, Limites(**SIN))) == puede_operar(c, Limites(**SIN))[0], combo
 
 
 def test_evaluar_filtros_coincide_con_puede_operar():

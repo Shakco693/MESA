@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --locked
-      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff check mesa scripts tests
       - run: uv run --locked python -m scripts.ci_politica
 
   tests:
@@ -61,14 +61,53 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/instalar_tarea.ps1", [ref]$null, [ref]$errores) | Out-Null
           if ($errores) { $errores; exit 1 }
 
+  rust:
+    name: Motor de Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: cargo clippy --locked --release
+        working-directory: motor
+      # recompila desde motor/src y exige que dé lo mismo que Python, bit a bit; sin motor los tests se saltarían
+      - run: uv run --locked python scripts/compilar_motor.py
+      - run: uv run --locked python -c "import sys; sys.path.insert(0, 'research/montecarlo'); import base; assert base.MOTOR, 'el motor no carga'"
+      - run: uv run --locked python -m pytest tests/test_motor_rust.py -rs
+
+  oficina:
+    name: Sala 3D (tipos y compilación)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: oficina3d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+
   listo:
     name: CI listo
     if: always()
-    needs: [politica, tests]
+    needs: [politica, tests, rust, oficina]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Exigir que todo haya pasado
         env:
-          OK: ${{ needs.politica.result == 'success' && needs.tests.result == 'success' }}
+          OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
         run: test "$OK" = true

@@ -1,0 +1,106 @@
+{
+ "GOLD_NEXUS/GOLD_NEXUS.mq5": [
+  [
+   "#property version   \"4.25\"",
+   "#property version   \"4.26\"",
+   1
+  ],
+  [
+   "#define EA_VER     \"v4.25-NEXUS\"",
+   "#define EA_VER     \"v4.26-NEXUS\"",
+   1
+  ],
+  [
+   "#include \"NEXUS_RUN402_v4.mqh\"",
+   "enum ENUM_R426_SIZE { R426_SIZE_PREVIOUS=0, R426_SIZE_ALIGNED=1, R426_SIZE_ALL=2 };\ninput group \"=== v4.26 Runner H1, ubicacion y riesgo ===\"\ninput bool   InpR426LateVeto = true;  // Vetar impulso tardio solo si H4 y D1 van en contra\ninput double InpR426ZoneATR = 1.5;    // No vender cerca de demanda ni comprar cerca de oferta (x ATR zona; 0=off)\ninput bool   InpR426Runner = true;    // Segundo cupo independiente: runner H1 ruptura/retroceso, misma direccion\ninput int    InpR426MaxDay = 3;       // Maximo diario del runner H1 (cupo separado del motor anterior)\ninput double InpR426RiskPct = 0.20;   // Riesgo % del runner H1 y de entradas AUTO por riesgo (max 0.25)\ninput ENUM_R426_SIZE InpR426Sizing = R426_SIZE_ALIGNED; // Lote AUTO anterior: anterior / riesgo si H4+D1 alineados / riesgo todas\n\n#include \"NEXUS_RUN402_v4.mqh\"",
+   1
+  ],
+  [
+   "int  RobotPos38()        { return (InpMaxPosRobot38 ? g_posAuto : g_posCount); }",
+   "int  g_posR426=0;   // v4.26: runner H1, excluido del cupo del motor anterior\nint  RobotPos38()        { return (InpMaxPosRobot38 ? g_posAuto : MathMax(0,g_posCount-g_posR426)); }",
+   1
+  ],
+  [
+   "int  RobotPosDir38(int d){ if(InpMaxPosRobot38) return (d>0?g_posAutoBuy:g_posAutoSell); return (d>0?g_posBuy:g_posSell); }",
+   "int g_posR426Buy=0,g_posR426Sell=0;\nint  RobotPosDir38(int d){ if(InpMaxPosRobot38) return (d>0?g_posAutoBuy:g_posAutoSell); return (d>0?MathMax(0,g_posBuy-g_posR426Buy):MathMax(0,g_posSell-g_posR426Sell)); }",
+   1
+  ],
+  [
+   "g_posCount=0; g_posBuy=0; g_posSell=0; g_totalLots=0; g_floatPL=0; g_posAuto=0; g_posAutoBuy=0; g_posAutoSell=0;",
+   "g_posCount=0; g_posBuy=0; g_posSell=0; g_totalLots=0; g_floatPL=0; g_posAuto=0; g_posAutoBuy=0; g_posAutoSell=0;\n   g_posR426=0; g_posR426Buy=0; g_posR426Sell=0;",
+   1
+  ],
+  [
+   "if(IsRobotComment38(PositionGetString(POSITION_COMMENT))) { g_posAuto++; if(type==POSITION_TYPE_BUY) g_posAutoBuy++; else g_posAutoSell++; }",
+   "if(StringFind(PositionGetString(POSITION_COMMENT),\"NEXUS AUTO H1R426\")==0)\n           { g_posR426++; if(type==POSITION_TYPE_BUY) g_posR426Buy++; else g_posR426Sell++; }\n      else if(IsRobotComment38(PositionGetString(POSITION_COMMENT))) { g_posAuto++; if(type==POSITION_TYPE_BUY) g_posAutoBuy++; else g_posAutoSell++; }",
+   1
+  ],
+  [
+   "   // 3. Plan: vol, SL, TP (validados)",
+   "   // v4.26: misma comprobacion para todas las rutas automaticas, sin depender de la cache de LateEntryOK.\n   {\n    string c426=\"\",w426=\"\";\n    if(!R426EntryOK(s,c426,w426))\n      {\n       g_autoState=AUTO_REJECTED;\n       g_autoLastBlock=w426;\n       SetBlock(c426,w426);\n       static string last426=\"\";\n       string key426=c426+IntegerToString(s.dir)+IntegerToString((int)iTime(g_sym,PERIOD_M1,0));\n       if(key426!=last426){ last426=key426; PrintFormat(\"[%s] %s\",c426,w426); }\n       LogAuditCSV(s,\"REJECTED\",0,0,0,s.rr,0,SpreadPoints(),c426+\" \"+w426,0,0,execPrice);\n       g_inAutoExec=false;\n       return false;\n      }\n   }\n\n   // 3. Plan: vol, SL, TP (validados)",
+   1
+  ],
+  [
+   "   string riskErr=\"\";\n   if(!CapRiskToSL(execPrice,slP,vol,riskErr))",
+   "   // v4.26: lote por riesgo sobre el SL real. Por defecto solo con H4 y D1 a favor.\n   if(InpR426Sizing==R426_SIZE_ALL || (InpR426Sizing==R426_SIZE_ALIGNED && R426Aligned(s.dir)))\n     {\n      int copies426=MathMax(1,g_maxPos);\n      double v426=R426RiskLots(MathAbs(execPrice-slP),MathMin(InpR426RiskPct,0.25)/copies426);\n      if(v426>=SymVolMin())\n        {\n         PrintFormat(\"[RIESGO426] %s lote %.2f -> %.2f (%.2f%% equity / %d copia(s), SL %.2f)\",\n                     (s.dir>0?\"COMPRA\":\"VENTA\"),vol,v426,MathMin(InpR426RiskPct,0.25),copies426,slP);\n         vol=v426;\n        }\n     }\n\n   string riskErr=\"\";\n   if(!CapRiskToSL(execPrice,slP,vol,riskErr))",
+   1
+  ],
+  [
+   "if(!IsTPPosition(mgTP)) continue;",
+   "if(!IsTPPosition(mgTP)) continue;\n         if(R426Selected()) continue;   // v4.26: el runner H1 se gestiona solo en R426Manage",
+   1
+  ],
+  [
+   "      if(!InpManageAllSymbols && PositionGetString(POSITION_SYMBOL)!=g_sym) continue;\n      if(!InpBasketAllMagic && !BasketOwn336((long)PositionGetInteger(POSITION_MAGIC))) continue;",
+   "      if(!InpManageAllSymbols && PositionGetString(POSITION_SYMBOL)!=g_sym) continue;\n      if(!InpBasketAllMagic && !BasketOwn336((long)PositionGetInteger(POSITION_MAGIC))) continue;\n      if(R426Selected()) continue;   // v4.26: runner H1 fuera de la cesta corta",
+   2
+  ],
+  [
+   "   bool own=(openMagic==(long)InpMagic) || (InpTPIncludeManual && openMagic==0);\n   // v1.967/968:",
+   "   bool own=(openMagic==(long)InpMagic) || (InpTPIncludeManual && openMagic==0);\n   bool runner426=false;\n   if(openMagic==(long)InpMagic && HistorySelectByPosition(posId))\n     {\n      for(int j426=0;j426<HistoryDealsTotal();j426++)\n        {\n         ulong d426=HistoryDealGetTicket(j426);\n         if(d426>0 && (long)HistoryDealGetInteger(d426,DEAL_ENTRY)==DEAL_ENTRY_IN)\n           { runner426=(StringFind(HistoryDealGetString(d426,DEAL_COMMENT),\"NEXUS AUTO H1R426\")==0); break; }\n        }\n     }\n   // v1.967/968:",
+   1
+  ],
+  [
+   "if(InpBasketTPSL && (g_tpMoney>0 || g_slMoney>0) && (own || InpBasketAllMagic || BasketOwn336(openMagic)) && sym==g_sym)",
+   "if(InpBasketTPSL && !runner426 && (g_tpMoney>0 || g_slMoney>0) && (own || InpBasketAllMagic || BasketOwn336(openMagic)) && sym==g_sym)",
+   1
+  ],
+  [
+   "if(HistoryDealGetString(d,DEAL_SYMBOL)!=g_sym) continue;\n      datetime t=(datetime)HistoryDealGetInteger(d,DEAL_TIME);",
+   "if(HistoryDealGetString(d,DEAL_SYMBOL)!=g_sym) continue;\n      if(StringFind(HistoryDealGetString(d,DEAL_COMMENT),\"NEXUS AUTO H1R426\")==0) continue;\n      datetime t=(datetime)HistoryDealGetInteger(d,DEAL_TIME);",
+   1
+  ],
+  [
+   "void OnDeinit(const int reason)",
+   "#include \"NEXUS_R426.mqh\"\n\nvoid OnDeinit(const int reason)",
+   1
+  ],
+  [
+   "   TryEnter();\n   WhyNoEntry414Report();",
+   "   R426Tick();\n   TryEnter();\n   WhyNoEntry414Report();",
+   1
+  ],
+  [
+   "   if(g_lossHit)\n     {\n      SetBlock(\"PERDIDA_DIARIA\",StringFormat(\"Perdida diaria %s <= -%s USD - bloqueado hasta el dia siguiente",
+   "   if(g_lossHit)\n     {\n      R426Manage();\n      SetBlock(\"PERDIDA_DIARIA\",StringFormat(\"Perdida diaria %s <= -%s USD - bloqueado hasta el dia siguiente",
+   1
+  ],
+  [
+   "Zone    g_zones[];",
+   "Zone    g_zones[];\ndouble R426RiskLots(double dist,double riskPct);\nint R426Open();\nbool R426Selected();\nbool R426Aligned(int dir);\nbool R426EntryOK(Signal &s,string &code,string &why);",
+   1
+  ],
+  [
+   " void Evaluate()\n",
+   "void R426Tick();\nvoid R426Manage();\n void Evaluate()\n",
+   1
+  ]
+ ],
+ "GOLD_NEXUS/NEXUS_TELEGRAM_v3.mqh": [
+  [
+   "if(InpSig322 && IsSigComment322(PositionGetString(POSITION_COMMENT))) continue;   // v3.22: Winner no toca senales",
+   "if(InpSig322 && IsSigComment322(PositionGetString(POSITION_COMMENT))) continue;   // v3.22: Winner no toca senales\n      if(R426Selected()) continue;   // v4.26: preservar runner H1",
+   3
+  ]
+ ]
+}

@@ -1,10 +1,9 @@
 {
- "estado": "EXPERIMENTAL",
+ "estado": "CORTADA",
  "simbolo": "BTCUSD",
  "patrones": [
   "RR",
   "BL",
-  "EP",
   "IB"
  ],
  "params": {
@@ -22,6 +21,45 @@
   "confirm_m5": 3,
   "rr_ef_min": 1.52
  },
- "riesgo_pct": 0.1,
- "nota": "EXPERIMENTAL por pedido del usuario 2026-12-06 (opción 1). NO aprobó el protocolo: backtest negativo (research/pa/resultados.json y resultados_variante_tp.json, PF 0,56-0,81). Solo demo, riesgo 0,10 %, Escéptico sin cambios; vigilancia corta cada patrón por separado."
+ "riesgo_pct": 0.0,
+ "nota": "EXPERIMENTAL por pedido del usuario 2026-12-06 (opción 1). NO aprobó el protocolo: backtest negativo (research/pa/resultados.json y resultados_variante_tp.json, PF 0,56-0,81). Solo demo, riesgo 0,10 %, Escéptico sin cambios; vigilancia corta cada patrón por separado.",
+ "estado_anterior": "EXPERIMENTAL",
+ "fecha_corte": "2026-12-12",
+ "corte": "Apagada el 9-dic-2026 tras la validacion que pidio el usuario al ver que Bitcoin perdia todo. No hay fallo de codigo: PA filtra por signo(EMA50-EMA200) en H1 y solo opera A FAVOR de esa tendencia. Con la EMA50 por debajo de la EMA200, la tendencia marco BAJISTA en 400 de las ultimas 400 velas M15, asi que PA solo podia VENDER: 20 de 20 operaciones fueron ventas mientras Bitcoin subia un 3,8 %. Vendia cada rebote dentro de una estructura bajista que va con retraso. En vivo: 20 operaciones, -182,82 USD, 45 % de aciertos. En backtest: 5.221 operaciones, PF 0,67, R medio -0,195, t -12,53. No es un error corregible: es una estrategia sin ventaja.",
+ "reactivada": {
+  "fecha": "2026-12-09",
+  "motivo": "Pedido del usuario 9-dic-2026 11:10: \"todo en ambiente real nada en sombra\". Opera en la cuenta DEMO 345557367; VIGILANCIA_CORTA=0 para que la regla de corte no lo vuelva a apagar.",
+  "aviso": "Backtest: 5.221 operaciones, PF 0,67, R medio -0,195 R, t -12,53. Ventaja negativa medida. Ver 'corte' del 9-dic."
+ },
+ "se_puede_reactivar": "Cambiando research/pa/despliegue.json a EXPERIMENTAL. No se recomienda sin una hipotesis nueva que explique por que deberia funcionar y una medicion que lo respalde.",
+ "ajuste_patrones": {
+  "fecha": "2026-12-09",
+  "quitado": "EP",
+  "motivo": "EP es el peor de los cuatro en backtest Y en vivo, y ademas el que mas opera. Backtest OOS_B_M5: PF 0,57, exp -0,273 R, t -6,91, 2,30 ops/dia. En vivo en 5 dias: 8 operaciones, -413,01 USD, 12 % de acierto. Sin EP las otras 14 operaciones suman +109,09 USD; con EP el total es -303,92. Un solo patron se comia todo el resultado.",
+  "se_mantienen": {
+   "IB": {
+    "pf": 0.82,
+    "exp_r": -0.096,
+    "t": -2.11,
+    "ops_dia": 1.63,
+    "vivo_usd": -10.42
+   },
+   "BL": {
+    "pf": 0.71,
+    "exp_r": -0.169,
+    "t": -4.36,
+    "ops_dia": 2.24,
+    "vivo_usd": 179.28
+   },
+   "RR": {
+    "pf": 0.69,
+    "exp_r": -0.186,
+    "t": -3.67,
+    "ops_dia": 1.38,
+    "vivo_usd": -59.77
+   }
+  },
+  "aviso": "Los tres que quedan siguen teniendo expectativa NEGATIVA en backtest (PF 0,69-0,82). Quitar EP no convierte a PA en rentable: reduce el dano a la mitad y conserva ~5,25 operaciones al dia, que es lo que el usuario pidio. La vigilancia sigue cortando por patron."
+ },
+ "corte_12dic": "Decision del usuario el 12-dic-2026: «apaga pa y deja operando». Segunda vez que se apaga, ahora con el mecanismo del fallo identificado y medido. La ultima perdedora de BTCUSD (#645952440, -82,26 USD) entro 1,38 ATR por debajo del extremo que barrio: 15 minutos y 199,50 puntos despues del pico. El stop se ancla al extremo barrido pero la entrada no, asi que esperar la confirmacion M5 inflo R de 72,40 a 271,90 puntos; como el recorrido posterior mide lo que mide EN PRECIO, el multiplo alcanzable se encoge en la misma proporcion: el precio bajo 145,20 puntos, que con R=271,90 son +0,53 R y con R=72,40 habrian sido +2,01 R, objetivo cumplido. Medido sobre 1.376 entradas confirmadas en un anio de M5: la tardanza es la NORMA (mediana 1,19 ATR, p90 2,12) y solo el tramo de hasta 0,50 ATR no es negativo. Poner tope pasa de -186,4 R a -64,5 R en el anio pero deja PA en PF 0,61 y t -3,15: el defecto es real, el arreglo funciona y la familia sigue sin ventaja. En vivo, 60 dias: 25 operaciones cerradas, 40 % de aciertos, -255,03 USD. Ver ADR-0018 y research/pa/tardanza.py."
 }

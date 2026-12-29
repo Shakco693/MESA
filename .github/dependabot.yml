@@ -18,3 +18,21 @@ updates:
     groups:
       python:
         patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /motor
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      motor:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /oficina3d
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      oficina3d:
+        patterns: ["*"]

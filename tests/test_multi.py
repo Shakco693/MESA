@@ -17,9 +17,11 @@ def _env(monkeypatch, tmp_path, **kw):
     return load_settings(tmp_path / "no_existe.env")
 
 
-def test_por_defecto_los_cuatro(monkeypatch, tmp_path):
+def test_por_defecto_todos_los_del_catalogo(monkeypatch, tmp_path):
+    """Sin SIMBOLOS en el entorno, la Mesa coge todo TOPE_SPREAD. ETHUSD entró el 8-dic-2026."""
     s = _env(monkeypatch, tmp_path)
-    assert s.simbolos == ["BTCUSD", "US100Cash", "GOLD", "EURUSD"] and s.symbol == "BTCUSD"
+    assert s.simbolos == list(TOPE_SPREAD) and s.symbol == "BTCUSD"
+    assert "ETHUSD" in s.simbolos
     assert s.max_spread == TOPE_SPREAD
 
 
