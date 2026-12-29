@@ -64,6 +64,9 @@ CRIPTO_SL_ATR_H1 = 1.50
 CRIPTO_RR_OBJETIVO = 12.0
 CRIPTO_BE_R = 2.00
 CRIPTO_TRAIL_ATR_H1 = 5.0
+# ETHUSD: no vender en el 30% inferior de las ultimas 10 velas M15 cerradas.
+ETH_VENTA_RANGO_VELAS = 10
+ETH_VENTA_RANGO_MIN = 0.30
 
 REGIMEN_TENDENCIA = "TENDENCIA_FUERTE"
 REGIMEN_TRANSICION = "TRANSICION"
@@ -147,7 +150,7 @@ def _hora_utc(t, tz_velas=None) -> int:
     return int(ts.hour)
 
 
-def evaluar(
+def _evaluar_base(
     m15: pd.DataFrame,
     h1: pd.DataFrame,
     precio_actual: float,
@@ -376,6 +379,18 @@ def evaluar(
         return None, f"{sym} solo compras en AGIL: venta {patron} bloqueada (sesgo estructural alcista)"
 
     usa_perfil_h1 = sym_u in {s.upper() for s in PERFIL_H1_SIMBOLOS}
+    if sym_u == "ETHUSD" and lado < 0:
+        ventana = m15.iloc[-ETH_VENTA_RANGO_VELAS:]
+        minimo = float(ventana["low"].min())
+        maximo = float(ventana["high"].max())
+        if maximo > minimo:
+            posicion = (c - minimo) / (maximo - minimo)
+            if posicion < ETH_VENTA_RANGO_MIN:
+                return None, (
+                    f"ETHUSD venta cerca del minimo del rango M15: {patron} "
+                    f"en {posicion:.0%} del rango de {ETH_VENTA_RANGO_VELAS} velas "
+                    f"(minimo {ETH_VENTA_RANGO_MIN:.0%})"
+                )
     if usa_perfil_h1:
         if bias_h1 != lado:
             dir_h1 = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
@@ -404,6 +419,92 @@ def evaluar(
         h1_alineado=(bias_h1 == lado),
         atr_h1=(atr_h1 if usa_perfil_h1 else 0.0),
     ), f"{patron} {'COMPRA' if lado > 0 else 'VENTA'} [{calidad} | {reg.regimen}]"
+
+
+def _compra_recuperacion_eth(
+    m15: pd.DataFrame, h1: pd.DataFrame, precio_actual: float, spread: float,
+    usadas: set[str], tend_h4: int | None,
+) -> SenalAgil | None:
+    """Compra de recuperacion ETHUSD cuando EMA20/EMA50 H1 aun muestran el sesgo bajista anterior.
+    Exige recuperacion confirmada por las EMAs rapidas H1 y la estructura M15."""
+    if m15 is None or len(m15) < max(50, DONCHIAN_M15 + 15) or h1 is None or len(h1) < 55:
+        return None
+    if tend_h4 is not None and int(tend_h4) == -1:
+        return None
+    t = m15.index[-1]
+    if f"ETHUSD|{t}" in usadas:
+        return None
+    e20h = calc_ema(h1["close"], 20)
+    e8h = float(calc_ema(h1["close"], 8).iloc[-1])
+    e50h = float(calc_ema(h1["close"], 50).iloc[-1])
+    eh = float(e20h.iloc[-1])
+    atr_h1 = float(calc_atr(h1, 14).iloc[-1])
+    atr_m15 = float(calc_atr(m15, 14).iloc[-1])
+    e8 = float(calc_ema(m15["close"], 8).iloc[-1])
+    e20 = float(calc_ema(m15["close"], 20).iloc[-1])
+    e50 = float(calc_ema(m15["close"], 50).iloc[-1])
+    vals = (e8h, eh, e50h, float(e20h.iloc[-4]), atr_h1, atr_m15, e8, e20, e50)
+    if any(pd.isna(v) for v in vals) or atr_h1 <= 0 or atr_m15 <= 0:
+        return None
+    hc = float(h1["close"].iloc[-1])
+    if not (eh < e50h and e8h > eh and hc > eh and eh > float(e20h.iloc[-4])):
+        return None
+    v = m15.iloc[-1]
+    o, h, l, c = float(v["open"]), float(v["high"]), float(v["low"]), float(v["close"])
+    cuerpo = c - o
+    rango = max(h - l, 1e-9)
+    if not (
+        cuerpo > 0 and cuerpo >= 0.25 * atr_m15
+        and (h - c) <= MAX_MECHA_CONTRA * rango
+        and rango / atr_m15 <= MAX_RANGO_VELA_ATR
+        and e8 > e20 > e50 and c > e20
+        and l <= e20 + 0.35 * atr_m15
+    ):
+        return None
+    precio = float(precio_actual)
+    avance = (precio - c) / atr_m15
+    if avance > MAX_MOV_ATR or avance < -MAX_RETROCESO_ATR:
+        return None
+    if (precio - e20) / atr_m15 > MAX_EXT_ACTUAL_ATR or (c - e20) / atr_m15 > MAX_EXT_ACTUAL_ATR:
+        return None
+    dist_sl = max(CRIPTO_SL_ATR_H1 * atr_h1, MIN_SL_SPREADS * max(float(spread), 0.0))
+    reg = clasificar_regimen_h1(h1)
+    return SenalAgil(
+        t=t, lado=1, patron="PULLBACK_M15", entrada=precio,
+        stop=precio-dist_sl, tp=precio+CRIPTO_RR_OBJETIVO*dist_sl,
+        atr_m15=atr_m15,
+        motivo=f"recuperacion alcista ETHUSD EMA20 M15 ({e20:,.5g}, H1 rapido y M15 alcistas; EMA20/50 H1 rezagadas)",
+        regimen=reg.regimen, calidad=CALIDAD_ESTANDAR, h1_alineado=False, atr_h1=atr_h1,
+    )
+
+
+def evaluar(
+    m15: pd.DataFrame,
+    h1: pd.DataFrame,
+    precio_actual: float,
+    spread: float,
+    sym: str,
+    usadas: set[str],
+    us100_bloqueo_horas_utc: tuple[int, ...] | None = None,
+    gold_ruptura_asia_horas_utc: tuple[int, ...] | None = None,
+    tz_velas=None,
+    tend_h1: int | None = None,
+    tend_h4: int | None = None,
+) -> tuple[SenalAgil | None, str]:
+    sig, motivo = _evaluar_base(
+        m15, h1, precio_actual, spread, sym, usadas,
+        us100_bloqueo_horas_utc=us100_bloqueo_horas_utc,
+        gold_ruptura_asia_horas_utc=gold_ruptura_asia_horas_utc,
+        tz_velas=tz_velas, tend_h1=tend_h1, tend_h4=tend_h4,
+    )
+    if sig is None and str(sym or "").strip().upper() == "ETHUSD":
+        # Mantener la misma clave de deduplicacion que usa el motor base y el runner.
+        clave_usada = m15 is not None and len(m15) > 0 and f"{sym}|{m15.index[-1]}" in usadas
+        if not clave_usada:
+            recuperacion = _compra_recuperacion_eth(m15, h1, precio_actual, spread, usadas, tend_h4)
+            if recuperacion is not None:
+                return recuperacion, f"{recuperacion.patron} COMPRA [{recuperacion.calidad} | {recuperacion.regimen}]"
+    return sig, motivo
 
 
 def verificar_anti_salto_ejecucion(

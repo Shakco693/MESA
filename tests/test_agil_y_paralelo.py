@@ -44,8 +44,11 @@ def test_agil_ruptura_bajista():
     h1 = _velas(80, 200.0, -0.5, "1h")
     m15 = _velas(80, 160.0, -0.02, "15min", ruptura=-0.55)
     c = float(m15["close"].iloc[-1])
-    sig, mot = agil.evaluar(m15, h1, c, 0.1, "ETHUSD", set())
+    sig, mot = agil.evaluar(m15, h1, c, 0.1, "BTCUSD", set())
     assert sig is not None and sig.lado == -1 and sig.patron == "RUPTURA_M15", mot
+    # ETHUSD evita vender en la parte baja del rango reciente.
+    sig_eth, mot_eth = agil.evaluar(m15, h1, c, 0.1, "ETHUSD", set())
+    assert sig_eth is None and "venta cerca del minimo" in mot_eth
 
 def test_horario_24_7():
     s = Settings(hora_inicio=0, hora_fin=23)
