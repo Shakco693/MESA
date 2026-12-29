@@ -74,7 +74,10 @@ def limites(s, max_spread: float | None = None, simbolo: str | None = None) -> L
                    max_posiciones_global=getattr(s, "max_posiciones_global", 6),
                    max_ops_dia_global=getattr(s, "max_ops_dia_global", 12),
                    max_perdidas_seguidas=getattr(s, "max_perdidas_seguidas", 3),
-                   max_perdidas_simbolo_dia=getattr(s, "max_perdidas_simbolo_dia", 2),
+                   # BTCUSD: validado en XM 2024-2026; conserva los demás límites y configuraciones personalizadas.
+                   max_perdidas_simbolo_dia=(3 if str(simbolo or "").upper() == "BTCUSD"
+                                             and getattr(s, "max_perdidas_simbolo_dia", 2) == 2
+                                             else getattr(s, "max_perdidas_simbolo_dia", 2)),
                    max_riesgo_abierto_pct=getattr(s, "max_riesgo_abierto_pct", 1.50),
                    min_sl_spreads=getattr(s, "min_sl_spreads", 4.0),
                    max_cierres_ajenos=getattr(s, "max_cierres_ajenos", 2))

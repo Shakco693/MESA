@@ -375,7 +375,9 @@ def _evaluar_base(
     )
 
     sym_u = str(sym).upper()
-    if sym_u in {s.upper() for s in AGIL_SOLO_COMPRAS_SIMBOLOS} and lado < 0:
+    # US100Cash: GIRO_M15 vendedor solo con H1 bajista; el filtro H4 de abajo sigue vigente.
+    giro_vendedor_us100 = (sym_u == "US100CASH" and lado < 0 and patron == "GIRO_M15" and bias_h1 == -1)
+    if sym_u in {s.upper() for s in AGIL_SOLO_COMPRAS_SIMBOLOS} and lado < 0 and not giro_vendedor_us100:
         return None, f"{sym} solo compras en AGIL: venta {patron} bloqueada (sesgo estructural alcista)"
 
     usa_perfil_h1 = sym_u in {s.upper() for s in PERFIL_H1_SIMBOLOS}
@@ -391,8 +393,11 @@ def _evaluar_base(
                     f"en {posicion:.0%} del rango de {ETH_VENTA_RANGO_VELAS} velas "
                     f"(minimo {ETH_VENTA_RANGO_MIN:.0%})"
                 )
+    # ETHUSD: compra por ruptura M15 anticipada aunque EMA20/50 H1 sigan rezagadas.
+    # Conserva los vetos de rango y tendencia fuerte, la regla anti-tarde y el filtro H4.
+    ruptura_anticipada_eth = sym_u == "ETHUSD" and lado == 1 and patron == "RUPTURA_M15"
     if usa_perfil_h1:
-        if bias_h1 != lado:
+        if bias_h1 != lado and not ruptura_anticipada_eth:
             dir_h1 = {1: "alcista", -1: "bajista", 0: "plano"}[bias_h1]
             return None, f"{sym} perfil H1 requiere alineacion H1: {patron} contra H1 {dir_h1}"
         if tend_h4 is not None and int(tend_h4) == -lado:
@@ -497,6 +502,18 @@ def evaluar(
         gold_ruptura_asia_horas_utc=gold_ruptura_asia_horas_utc,
         tz_velas=tz_velas, tend_h1=tend_h1, tend_h4=tend_h4,
     )
+    # US100Cash 03:00-07:59 UTC: habilitar solo compras PULLBACK_M15, con todos los demás filtros.
+    if (sig is None and sym == "US100Cash" and motivo.startswith("sesion asiatica US100Cash:")
+            and (us100_bloqueo_horas_utc is None or tuple(us100_bloqueo_horas_utc) == US100_BLOQUEO_HORAS_UTC)):
+        alternativa, _ = _evaluar_base(
+            m15, h1, precio_actual, spread, sym, usadas,
+            us100_bloqueo_horas_utc=(),
+            gold_ruptura_asia_horas_utc=gold_ruptura_asia_horas_utc,
+            tz_velas=tz_velas, tend_h1=tend_h1, tend_h4=tend_h4,
+        )
+        if alternativa is not None and alternativa.patron == "PULLBACK_M15" and alternativa.lado == 1:
+            return alternativa, f"{alternativa.patron} COMPRA [{alternativa.calidad} | {alternativa.regimen}]"
+        return None, motivo
     if sig is None and str(sym or "").strip().upper() == "ETHUSD":
         # Mantener la misma clave de deduplicacion que usa el motor base y el runner.
         clave_usada = m15 is not None and len(m15) > 0 and f"{sym}|{m15.index[-1]}" in usadas

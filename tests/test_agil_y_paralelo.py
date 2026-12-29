@@ -233,10 +233,16 @@ def test_agil_us100_bloquea_sesion_asiatica_y_permite_londres_ny():
         m15.iloc[-1, m15.columns.get_loc("high")] = ema20 + 0.80
         return m15
 
-    # Horas asiaticas bloqueadas: 03..07 UTC (21:00..01:59 UTC-6)
+    # Horas asiaticas (03..07 UTC): solo compra PULLBACK_M15 valida.
     for hr in (3, 4, 5, 6, 7):
         m15_asia = _pb_en_hora(hr)
-        sig, mot = agil.evaluar(m15_asia, h1, float(m15_asia["close"].iloc[-1]), 0.05, "US100Cash", set())
+        c_asia = float(m15_asia["close"].iloc[-1])
+        sig, mot = agil.evaluar(m15_asia, h1, c_asia, 0.05, "US100Cash", set())
+        assert sig is not None and sig.patron == "PULLBACK_M15" and sig.lado == 1, (hr, mot)
+        # Con H4 contrario o en un horario personalizado sigue bloqueada.
+        sig, mot = agil.evaluar(m15_asia, h1, c_asia, 0.05, "US100Cash", set(), tend_h4=-1)
+        assert sig is None and "sesion asiatica" in mot, (hr, mot)
+        sig, mot = agil.evaluar(m15_asia, h1, c_asia, 0.05, "US100Cash", set(), us100_bloqueo_horas_utc=(hr,))
         assert sig is None and "sesion asiatica" in mot, (hr, mot)
 
     # Londres (10:30 UTC = 04:30 UTC-6) y Nueva York (15:30 UTC = 09:30 UTC-6) permitidas
