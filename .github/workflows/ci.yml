@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  politica:
+    name: Lint y política de riesgo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked python -m scripts.ci_politica
+
+  tests:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows es donde corre el servicio; Linux detecta dependencias ocultas del equipo
+        os: [windows-latest, ubuntu-latest]
+    env:
+      # nunca hay credenciales ni terminal en CI: no se puede enviar una orden
+      MODO: solo_senales
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run --locked python -m pytest
+      - name: Arranque en Windows (paquete MT5, CLI y scripts)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          uv run --locked python -c "import MetaTrader5 as m, msvcrt; from mesa.mt5_client import MT5; assert m.TRADE_RETCODE_DONE == 10009 and m.ACCOUNT_TRADE_MODE_DEMO == 0; print('MetaTrader5', m.__version__)"
+          if ($LASTEXITCODE) { exit 1 }
+          uv run --locked python -m mesa --help
+          if ($LASTEXITCODE) { exit 1 }
+          $errores = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/instalar_tarea.ps1", [ref]$null, [ref]$errores) | Out-Null
+          if ($errores) { $errores; exit 1 }
+
+  listo:
+    name: CI listo
+    if: always()
+    needs: [politica, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Exigir que todo haya pasado
+        env:
+          OK: ${{ needs.politica.result == 'success' && needs.tests.result == 'success' }}
+        run: test "$OK" = true
