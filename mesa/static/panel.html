@@ -1510,7 +1510,7 @@
       return { ops, wr: ops ? (wins / ops) * 100 : 0, pnl };
     };
     const bots = [
-      ["mesa_trading_btc", "MOM_H1 · DON · AGIL", sumG(["MOM_H1", "DON", "AGIL", "AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "DIA", "PA"])],
+      ["mesa_trading_btc", "MOM_H1 · DON · AGIL", sumG(["MOM_H1", "DON", "AGIL", "AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "AGIL_SWEEP_M15", "DIA", "PA"])],
       ["NEXUS_BTC_V858", "Bot Bitcoin", sumG(["NEXUS_BTC_V858"])],
       ["GOLD_NEXUS", "Bot Oro", sumG(["GOLD_NEXUS"])]
     ];
@@ -1525,7 +1525,7 @@
       '</div>'
     ).join("");
 
-    const ordered = ["MOM_H1", "DON", "AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "AGIL", "DIA", "PA"];
+    const ordered = ["MOM_H1", "DON", "AGIL_PULLBACK_M15", "AGIL_RUPTURA_M15", "AGIL_SWEEP_M15", "AGIL", "DIA", "PA"];
     const rowsM = ordered.filter(k => porEst[k]).map(k => {
       const s = porEst[k];
       return '<tr><td><b>' + k + '</b></td><td class="r mono">' + s.operaciones + '</td><td class="r mono">' + fmt(s.win_rate_pct, 1) + '%</td><td class="r mono">' + fmt(s.profit_factor, 2) + '</td><td class="r mono ' + (s.expectancy_r >= 0 ? "up" : "dn") + '">' + (s.expectancy_r > 0 ? "+" : "") + fmt(s.expectancy_r, 2) + 'R</td><td class="r mono ' + (s.pnl_usd >= 0 ? "up" : "dn") + '" style="font-weight:800">' + fmtUsd(s.pnl_usd, true) + '</td></tr>';

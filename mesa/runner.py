@@ -23,6 +23,7 @@ from . import estrategia_lh as lh
 from . import estrategia_don as don
 from . import estrategia_dia as diaria
 from . import estrategia_agil as agil
+from . import estrategia_sweep as sweep
 from . import estrategia_mom as mom
 from . import estrategia_orb_gold as orb_gold
 from . import estrategia_squeeze as sqz
@@ -547,6 +548,17 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     lado = 1 if dec.accion == "COMPRA" else -1
                     info, cuenta = mt.info(), mt.cuenta()
                     d_sl, d_tp = abs(dec.entrada - dec.sl), abs(dec.tp - dec.entrada)
+                    es_sweep = (
+                        dep.get("familia") == agil.FAMILIA
+                        and fila.get("agil_patron") == sweep.PATRON
+                    )
+                    if es_sweep:
+                        # La señal usa BID; dimensionar con el precio ejecutable (ASK en compras).
+                        sp0 = max(float(spread or 0.0), 0.0)
+                        d_sl = sweep.ajustar_ejecucion(
+                            lado, float(dec.sl), float(dec.entrada), float(dec.entrada) + sp0
+                        )
+                        d_tp = sweep.TP_R * d_sl
                     riesgo_pct = min(s.riesgo_pct, float(dep.get("riesgo_pct", 0.0))) if dep["estado"] != "SOLO_ANALIZA" else s.riesgo_pct
                     if dep.get("familia") == agil.FAMILIA and getattr(s, "agil_riesgo_dinamico", True):
                         riesgo_pct = min(riesgo_pct, agil.riesgo_pct_agil(s, str(fila.get("agil_calidad", agil.CALIDAD_ESTANDAR))))
@@ -659,6 +671,33 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                 log.warning("%s %s: bloqueada por %s", dep.get("familia", "MESA"), sym, mot_salto)
                         except Exception as e:
                             log.debug("%s %s: sin tick para anti-slippage: %s", dep.get("familia", "MESA"), sym, str(e)[:120])
+                    if ok and es_sweep and not simulacro:
+                        try:
+                            tk_sw = mt.tick()
+                            bid_sw, ask_sw = float(tk_sw.bid), float(tk_sw.ask)
+                            nuevo_sl_sw = sweep.ajustar_ejecucion(lado, float(dec.sl), bid_sw, ask_sw)
+                            sp_sw = max(0.0, ask_sw - bid_sw)
+                            if bid_sw <= 0 or ask_sw <= 0 or not (nuevo_sl_sw > max(sp_sw * 1.5, 1e-9)):
+                                ok, motivo = False, "SWEEP_M15 invalidada: precio ejecutable demasiado cerca del SL estructural"
+                            else:
+                                if nuevo_sl_sw > d_sl:
+                                    import math
+                                    paso_sw = float(info.volume_step)
+                                    vol_sw = math.floor((vol * d_sl / nuevo_sl_sw) / paso_sw + 1e-9) * paso_sw
+                                    vol_sw = round(vol_sw, 8)
+                                    if vol_sw < float(info.volume_min):
+                                        riesgo_min_sw = float(info.volume_min) * nuevo_sl_sw / info.trade_tick_size * info.trade_tick_value
+                                        riesgo_lim_sw = max(riesgo_usd, cuenta.balance * riesgo_pct / 100.0)
+                                        if riesgo_min_sw <= riesgo_lim_sw + 1e-9:
+                                            vol_sw = float(info.volume_min)
+                                        else:
+                                            ok, motivo = False, "SWEEP_M15: el lote mínimo excede el riesgo permitido"
+                                    vol = vol_sw
+                                d_sl = nuevo_sl_sw
+                                d_tp = sweep.TP_R * d_sl
+                                riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
+                        except Exception as e:
+                            ok, motivo = False, f"SWEEP_M15: no se pudo verificar el SL estructural ({str(e)[:80]})"
                     if simulacro:
                         ok, motivo = False, "simulacro desde el panel (no opera)"
                     ejecucion = f"NO ejecutada ({motivo})"
@@ -671,7 +710,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                                        f"mesa_pa_{fila.get('pa_patron', '')}" if dep.get("familia") == "PA" else
                                                        "mesa_don" if dep.get("familia") == "DON" else
                                                        "mesa_dia" if dep.get("familia") == diaria.FAMILIA else
-                                                       "mesa_lh" if dep.get("familia") == "LH" else "mesa_agil" if dep.get("familia") == agil.FAMILIA else "mesa_mom" if dep.get("familia") == mom.FAMILIA else "mesa_orb" if dep.get("familia") == orb_gold.FAMILIA else "mesa_sqz" if dep.get("familia") == sqz.FAMILIA else "mesa_btc"))
+                                                       "mesa_lh" if dep.get("familia") == "LH" else (sweep.COMENTARIO if es_sweep else "mesa_agil") if dep.get("familia") == agil.FAMILIA else "mesa_mom" if dep.get("familia") == mom.FAMILIA else "mesa_orb" if dep.get("familia") == orb_gold.FAMILIA else "mesa_sqz" if dep.get("familia") == sqz.FAMILIA else "mesa_btc"))
                             fila.update(ticket=res["ticket"], ejecutada=True)
                             instancia.registrar(est, res["ticket"])
                             # una señal = una operación: esta firma no vuelve a abrir nada (aunque no haya cupos)
@@ -723,6 +762,13 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                                         "max_precio": float(res["precio"]),
                                         "perfil": ("h1_golazo" if (str(sym).upper() in {s.upper() for s in agil.PERFIL_H1_SIMBOLOS} and float(fila.get("agil_atr_h1") or 0.0) > 0) else "m15"),
                                     }
+                                    if es_sweep:
+                                        ab[str(res["ticket"])].update(
+                                            perfil=sweep.PERFIL,
+                                            atr_m15=float(fila.get("agil_atr") or 0.0),
+                                            senal_t=str(fila.get("agil_t") or ""),
+                                            be_activo=False,
+                                        )
                                     est["agil_abiertas"] = ab
                                 msg_id_est = tg.enviar(formatear_alerta_telegram_operacion(
                                     sym, dec.accion, res["precio"], res["sl"], tp=res["tp"], digitos=dg,
@@ -1346,6 +1392,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
             tz_velas=TZ_SERVER,
             tend_h1=getattr(r, "tend_h1", None),
             tend_h4=(getattr(r, "reg_h4", 0) or getattr(r, "tend_h4", None)),
+            **({"cargar_m15_sweep": lambda: mt.velas("M15", sweep.VELAS_M15)} if sweep.activo(sym) else {}),
         )
     except Exception as e:
         fila["agil"] = f"error: {str(e)[:70]}"
@@ -1372,6 +1419,8 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
                 agil_atr=round(sig.atr_m15, 8), agil_atr_h1=round(sig.atr_h1, 8), agil_precio=round(cierre_m15, 8))
     log.info("Ciclo AGIL %s: %s", sym, fila["agil"])
     rr = round(abs(sig.tp - sig.entrada) / abs(sig.entrada - sig.stop), 2)
+    if sig.patron == sweep.PATRON:
+        rr = sweep.TP_R
     nueva = Propuesta(accion, sig.entrada, sig.stop, sig.tp, confianza=max(s.min_confianza, 78),
                       rr=rr, radar=prop.radar, graficos=prop.graficos, motivos=[f"AGIL ({sig.patron}): {sig.motivo}"])
     return nueva, agil.FAMILIA, f"AGIL {sig.patron} M15/H1"
@@ -1467,11 +1516,26 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
         meta = dict(abiertas.get(tk) or {})
         sl_actual = float(getattr(x, "sl", 0.0) or 0.0)
         tp_actual = float(getattr(x, "tp", 0.0) or 0.0)
+        pos_sweep = sweep.es_posicion(meta, x)
         if "sl_inicial" not in meta:
-            if sl_actual > 0 and (x.price_open - sl_actual) * lado > 0:
+            if pos_sweep and tp_actual > 0 and (tp_actual - x.price_open) * lado > 0:
+                meta["sl_inicial"] = x.price_open - lado * (abs(tp_actual - x.price_open) / sweep.TP_R)
+            elif sl_actual > 0 and (x.price_open - sl_actual) * lado > 0:
                 meta["sl_inicial"] = sl_actual
             elif tp_actual > 0 and (tp_actual - x.price_open) * lado > 0:
                 meta["sl_inicial"] = x.price_open - lado * (abs(tp_actual - x.price_open) / agil.RR_OBJETIVO)
+        if pos_sweep:
+            meta["perfil"] = sweep.PERFIL
+            meta["patron"] = sweep.PATRON
+            if not meta.get("t"):
+                pos_time = getattr(x, "time", 0)
+                if pos_time:
+                    try:
+                        from datetime import timezone as _tz
+                        srv = datetime.fromtimestamp(int(pos_time), tz=_tz.utc).replace(tzinfo=TZ_SERVER)
+                        meta["t"] = srv.astimezone(timezone.utc).isoformat()
+                    except Exception:
+                        pass
         meta.setdefault("simbolo", x.symbol)
         meta.setdefault("entrada", float(x.price_open))
         meta.setdefault("parcial_tomado", False)
@@ -1504,6 +1568,87 @@ def gestionar_agil(s, mt: MT5, est: Estado | None = None, ahora: datetime | None
             meta["max_precio"] = round(max_px, 8)
             abiertas[tk] = meta
             estado_modificado = True
+
+        if pos_sweep:
+            barras_sw = None
+            try:
+                barras_sw = mt.velas("M15", sweep.VELAS_M15)
+            except Exception as e:
+                log.warning("AGIL SWEEP_M15: sin velas M15 para #%s: %s", x.ticket, str(e)[:120])
+
+            atr_sw = float(meta.get("atr_m15") or 0.0)
+            mejor_sw = float(max_px)
+            maxr_sw = float(max_r)
+            entrada_sw = float(x.price_open)
+            sp_sw = 0.0
+            try:
+                if hasattr(mt, "tick"):
+                    tk_sw = mt.tick()
+                    sp_sw = max(0.0, float(tk_sw.ask) - float(tk_sw.bid))
+            except Exception:
+                sp_sw = 0.0
+            cerradas_sw = 0
+            if barras_sw is not None and len(barras_sw) > 0:
+                atr_calc = sweep.atr_ultimo(barras_sw, 14)
+                if atr_calc == atr_calc and atr_calc > 0:
+                    atr_sw = float(atr_calc)
+                try:
+                    import pandas as pd
+                    if meta.get("senal_t"):
+                        desde_sw = barras_sw[barras_sw.index > pd.Timestamp(meta["senal_t"])]
+                    elif meta.get("t"):
+                        t_sw = pd.Timestamp(_parse_utc(meta["t"])).tz_convert(TZ_SERVER).tz_localize(None)
+                        # La vela en curso al abrir contiene movimientos previos: contar desde la siguiente.
+                        desde_sw = barras_sw[barras_sw.index > t_sw.floor("15min")]
+                    else:
+                        desde_sw = barras_sw.iloc[0:0]
+                    cerradas_sw = len(desde_sw)
+                    if cerradas_sw:
+                        if lado > 0:
+                            mejor_sw = max(mejor_sw, float(desde_sw["high"].max()))
+                        else:
+                            mejor_sw = min(mejor_sw, float(desde_sw["low"].min()) + sp_sw)
+                        maxr_sw = max(maxr_sw, (mejor_sw - entrada_sw) * lado / dist_r)
+                except Exception as e:
+                    log.warning("AGIL SWEEP_M15: no pude leer recorrido de #%s: %s", x.ticket, str(e)[:120])
+
+            # Mismo limite que la simulacion: 192 velas M15 despues de la vela de entrada.
+            edad_sw = _edad_posicion_min(meta, x, ref_utc)
+            vence_sw = cerradas_sw > sweep.MAX_VELAS or (
+                barras_sw is None and edad_sw is not None and edad_sw >= (sweep.MAX_VELAS + 1) * 15
+            )
+            if vence_sw and hasattr(mt, "cerrar"):
+                try:
+                    mt.cerrar(x)
+                    log.info("AGIL SWEEP_M15: #%s %s cerrada por limite de %d velas M15", x.ticket, x.symbol, sweep.MAX_VELAS)
+                    abiertas.pop(tk, None)
+                    vivas_tks.discard(tk)
+                    estado_modificado = True
+                    continue
+                except Exception as e:
+                    log.warning("AGIL SWEEP_M15: no pude cerrar #%s: %s", x.ticket, str(e)[:120])
+
+            info_sw = mt.info() if hasattr(mt, "info") else None
+            point_sw = float(getattr(info_sw, "point", 0.0) or 0.0)
+            stops_sw = float(getattr(info_sw, "trade_stops_level", 0) or 0.0)
+            dist_min_sw = max(stops_sw * point_sw, point_sw * 10, 1e-6)
+            cand_sw, fuente_sw, be_sw = sweep.calcular_trailing(
+                lado, entrada_sw, dist_r, mejor_sw, maxr_sw, atr_sw, sl_actual, cur_px,
+                be_activo=bool(meta.get("be_activo", False)), dist_min=dist_min_sw,
+            )
+            meta.update(atr_m15=round(atr_sw, 8), max_precio=round(mejor_sw, 8),
+                        max_r=round(maxr_sw, 6), be_activo=be_sw)
+            if cand_sw is not None:
+                try:
+                    mt.modificar_sl(x, cand_sw)
+                    log.info("AGIL SWEEP_M15: #%s %s %s -> SL %.5g (max_r +%.2fR)",
+                             x.ticket, x.symbol, fuente_sw, cand_sw, maxr_sw)
+                except Exception as e:
+                    log.warning("AGIL SWEEP_M15: no pude mover SL #%s: %s", x.ticket, str(e)[:120])
+            if abiertas.get(tk) != meta:
+                abiertas[tk] = meta
+                estado_modificado = True
+            continue
 
         # Perfil H1 golazos (BTCUSD/ETHUSD/GOLD/US100Cash): sin time-stop 2h ni parcial temprano; BE +2.0R + trailing 5.0 ATR H1.
         # Si una posición viva fue adoptada tras reinicio/corrupción de state.json, reconstruimos perfil y atr_h1

@@ -495,6 +495,7 @@ def evaluar(
     tz_velas=None,
     tend_h1: int | None = None,
     tend_h4: int | None = None,
+    cargar_m15_sweep=None,
 ) -> tuple[SenalAgil | None, str]:
     sig, motivo = _evaluar_base(
         m15, h1, precio_actual, spread, sym, usadas,
@@ -521,6 +522,23 @@ def evaluar(
             recuperacion = _compra_recuperacion_eth(m15, h1, precio_actual, spread, usadas, tend_h4)
             if recuperacion is not None:
                 return recuperacion, f"{recuperacion.patron} COMPRA [{recuperacion.calidad} | {recuperacion.regimen}]"
+    if sig is None and m15 is not None and len(m15) > 0:
+        from . import estrategia_sweep as sweep
+        # GOLD: conservar cualquier PULLBACK_M15 valido; SWEEP_M15 solo agrega oportunidades.
+        if sweep.activo(sym) and f"{sym}|{m15.index[-1]}" not in usadas:
+            datos = m15
+            if cargar_m15_sweep is not None:
+                try:
+                    ampliado = cargar_m15_sweep()
+                    if ampliado is not None and len(ampliado) >= len(m15) and ampliado.index[-1] == m15.index[-1]:
+                        datos = ampliado
+                except Exception:
+                    datos = m15
+            barrido, mot_barrido = sweep.evaluar(datos, h1, precio_actual, spread, sym, usadas)
+            if barrido is not None:
+                return barrido, mot_barrido
+            if mot_barrido:
+                motivo = f"{motivo} | {mot_barrido}"
     return sig, motivo
 
 
