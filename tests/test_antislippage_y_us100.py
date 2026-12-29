@@ -116,6 +116,7 @@ def test_antislippage_bloquea_desviacion_adversa_y_permite_favorable_y_spread():
 
 
 def test_runner_bloquea_por_desviacion_adversa_y_permite_fill_favorable(tmp_path, monkeypatch):
+    monkeypatch.setattr("mesa.runner.AGIL_SIMBOLOS_DESACTIVADOS", ())   # aquí ETHUSD es solo el ejemplo (ADR-0029)
     from mesa.news import InformeNoticias
     from mesa.sentiment import InformeSentimiento
 

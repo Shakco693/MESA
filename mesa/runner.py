@@ -488,7 +488,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 fila["estrategia"] = f"DIA {dep['estado']}"
             if origen == agil.FAMILIA:
                 fila["estrategia"] = "AGIL EXPERIMENTAL"
-                dep = {"estado": "EXPERIMENTAL", "familia": agil.FAMILIA, "riesgo_pct": min(float(s.riesgo_pct), 0.25)}
+                dep = {"estado": "EXPERIMENTAL", "familia": agil.FAMILIA, "riesgo_pct": min(float(s.riesgo_pct), agil.RIESGO_MAX_PCT)}
             if origen == mom.FAMILIA:
                 p_mom = mom.ParamsMOM()
                 fila["estrategia"] = "MOM_H1 ACTIVA"
@@ -1024,7 +1024,7 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
 
 FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA, orb_gold.FAMILIA, sqz.FAMILIA)
 # GOLD reactivado en AGIL solo con PULLBACK_M15 bidireccional (ver AGIL_SOLO_PULLBACK_SIMBOLOS y research/gold_lab/).
-AGIL_SIMBOLOS_DESACTIVADOS: tuple[str, ...] = ()
+AGIL_SIMBOLOS_DESACTIVADOS: tuple[str, ...] = ("ETHUSD",)   # ADR-0029; lo ya abierto se sigue gestionando
 
 
 def veta_tendencia(origen: str) -> bool:
@@ -1363,7 +1363,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
         return prop, origen, gatillo
     sym = mt.symbol
     if str(sym or "").strip().upper() in AGIL_SIMBOLOS_DESACTIVADOS:
-        fila["agil"] = f"DESACTIVADA en {sym} (reemplazada por tridente DON + MOM_H1 + ORB_LON_GOLD)"
+        fila["agil"] = f"PAUSADA en {sym}: 789 operaciones simuladas en 5 años sin ganancia (ADR-0029)"
         return prop, origen, gatillo
     with est._lock:
         usadas = set(est.d.get("agil_usadas", []))

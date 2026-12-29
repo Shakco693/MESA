@@ -204,6 +204,7 @@ def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_pa
             def riesgo_abierto_usd(self): return 0.0
             def abrir(self, lado, vol, d_sl, d_tp, comentario=""):
                 opened.append(vol)
+                capturado[f"riesgo_{racha}"] = vol * d_sl
                 return {"ticket": 999, "deal": 1, "precio": float(m15["close"].iloc[-1]) + 0.02, "volumen": vol, "sl": 48000.0, "tp": 51000.0}
         est = Estado(tmp_path / f"st_{racha}.json")
         tg = SimpleNamespace(enviar=lambda *_a, **_k: None)
@@ -212,6 +213,8 @@ def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_pa
 
     vol_0 = correr_con_racha(0)
     vol_2 = correr_con_racha(2)
+    # ADR-0029: aunque la configuración pida 0,15/0,25 %, AGIL no arriesga más del 0,10 % del balance (80 USD)
+    assert 70 <= capturado["riesgo_0"] <= 80.01
     assert capturado["precio_revisar"] == float(m15["close"].iloc[-1]) - 0.02
     assert abs(vol_2 - vol_0 * 0.5) <= 0.02, f"Esperaba ~0.5x: vol_0={vol_0}, vol_2={vol_2}"
 
@@ -219,6 +222,7 @@ def test_runner_escala_riesgo_mitad_con_2_sl_y_usa_precio_vivo_en_revisar(tmp_pa
 def test_runner_antitarde_compra_no_cuenta_spread_como_movimiento(tmp_path, monkeypatch):
     """Regresion 2026-12-24 21:45 ETHUSD/BTCUSD: spread alto en COMPRA no debe quemar
     la senal por DESCARTADA_TARDE si el BID vivo no se movio respecto al cierre M15 (BID)."""
+    monkeypatch.setattr("mesa.runner.AGIL_SIMBOLOS_DESACTIVADOS", ())   # aquí ETHUSD es solo el ejemplo (ADR-0029)
     from mesa.news import InformeNoticias
     from mesa.sentiment import InformeSentimiento
 
