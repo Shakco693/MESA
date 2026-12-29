@@ -1,7 +1,11 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 title Mesa de Trading BTC
 cd /d "%~dp0"
+
+REM Cerrar automaticamente cualquier instancia anterior de mesa servicio para evitar lock viejo
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { $_.CommandLine -match 'mesa servicio' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+timeout /t 1 /nobreak >nul
 
 REM Python del PATH (o el lanzador "py"); sin rutas fijas a una computadora concreta.
 set "PY="
@@ -39,10 +43,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Estado actual:
-%PY% -m mesa estado
-echo.
-echo Iniciando servicio: analiza cada hora de 07:00 a 22:00 hora El Salvador.
+echo Iniciando servicio (XM Global MT5): analiza continuamente los 4 instrumentos.
 echo Para detenerlo: cierra esta ventana o pulsa Ctrl+C.
 echo.
 %PY% -m mesa servicio
