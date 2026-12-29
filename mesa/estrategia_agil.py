@@ -40,6 +40,8 @@ GOLD_ROLLOVER_HORAS_UTC = (21, 22)  # 21:00-22:59 UTC (15:00-16:59 UTC-6): cierr
 GOLD_MAX_SPREAD_ATR_M15 = 0.30      # no abrir GOLD si el spread consume > 30% del ATR M15 (sesion muerta o pico de spread)
 GOLD_RUPTURA_ASIA_HORAS_UTC = (0, 1, 2, 3, 4, 5, 6)  # 00:00-06:59 UTC (18:00-00:59 UTC-6): sesion asiatica iliquida para rupturas M15 en GOLD
 US100_BLOQUEO_HORAS_UTC = (3, 4, 5, 6, 7)  # 03:00-07:59 UTC (21:00-01:59 UTC-6): sesion asiatica iliquida para US100Cash
+US100_PB_ADX_MAX = 20.0          # US100Cash compra PULLBACK_M15: ADX H1 debil (validado IS/OOS 2024-2026)
+US100_PB_ADX_CAIDA_VELAS_H1 = 4  # comparar ADX H1 actual con el de hace 4 velas H1
 GOLD_PRE_ROLLOVER_MIERCOLES_MIN_R = 0.60  # miercoles 21:50-21:58 UTC (15:50-15:58 UTC-6): proteger BUY GOLD antes de triple swap
 GOLD_PRE_ROLLOVER_MIERCOLES_INICIO_MIN = 21 * 60 + 50
 GOLD_PRE_ROLLOVER_MIERCOLES_FIN_MIN = 21 * 60 + 58
@@ -272,6 +274,20 @@ def _evaluar_base(
             lado, patron = 1, "PULLBACK_M15"
             h1_txt = "H1 alineado" if bias_h1 > 0 else ("H1 plano" if h1_plano else "H1 rezagado")
             motivo = f"pullback alcista EMA20 M15 ({ema20_m15:,.5g}, {h1_txt})"
+            if sym_u == "US100CASH" and len(h1) > US100_PB_ADX_CAIDA_VELAS_H1:
+                adx_s = calc_adx(h1, 14)
+                if adx_s is not None and len(adx_s) > US100_PB_ADX_CAIDA_VELAS_H1:
+                    adx_actual = float(adx_s.iloc[-1])
+                    adx_previo = float(adx_s.iloc[-1 - US100_PB_ADX_CAIDA_VELAS_H1])
+                    if (
+                        not pd.isna(adx_actual) and not pd.isna(adx_previo)
+                        and abs(adx_actual) != float("inf") and abs(adx_previo) != float("inf")
+                        and adx_actual < US100_PB_ADX_MAX and adx_actual < adx_previo
+                    ):
+                        return None, (
+                            f"US100 PULLBACK: tendencia H1 agotándose "
+                            f"(ADX {adx_actual:.1f}<{US100_PB_ADX_MAX:g} y cayendo)"
+                        )
         elif es_pb_baj:
             lado, patron = -1, "PULLBACK_M15"
             h1_txt = "H1 alineado" if bias_h1 < 0 else ("H1 plano" if h1_plano else "H1 rezagado")
