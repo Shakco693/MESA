@@ -1296,13 +1296,14 @@
     const momOn = Boolean(c.mom_h1 && (c.mom_h1.simbolos || []).includes(activeSym));
     const momPausa = Boolean(c.mom_h1 && (c.mom_h1.pausados || []).includes(activeSym));
     const donOn = i.estado_estrategia === "ACTIVA";
-    const agilOn = Boolean(c.agil) && i.abierto;
+    const agilPausa = (c.agil_desactivados || []).includes(activeSym);
+    const agilOn = Boolean(c.agil) && i.abierto && !agilPausa;
     const noticiasTxt = (vivo.roles && vivo.roles.noticias && vivo.roles.noticias.resumen) || "Sin bloqueo de calendario";
 
     const rows = [
       { ico: "M", col: "var(--purple)", name: "MOM_H1", badge: momOn ? "ACTIVA" : (momPausa ? "PAUSADA" : "N/A"), bcls: momOn ? "bull" : (momPausa ? "amber" : ""), desc: momOn ? "Momentum H1 · BE +1.5R · Trail 6 ATR" : (momPausa ? "Sin entradas nuevas (ADR-0028)" : "Solo BTCUSD"), viz: barSvg(momOn ? 85 : 10, "#a78bfa") },
       { ico: "D", col: "var(--cyan)", name: "DON", badge: i.estado_estrategia || "ESPERA", bcls: donOn ? "bull" : "amber", desc: lastDec.motivo || "Canal Donchian 20 velas", viz: barSvg(donOn ? 80 : 35, "#38bdf8") },
-      { ico: "A", col: "var(--bull)", name: "AGIL", badge: agilOn ? "ACTIVA" : "ESPERA", bcls: agilOn ? "bull" : "", desc: agilOn ? "Pullback / Ruptura M15 en vivo" : "Esperando sesión activa", viz: barSvg(agilOn ? 75 : 20, "#00e599") },
+      { ico: "A", col: "var(--bull)", name: "AGIL", badge: agilOn ? "ACTIVA" : (agilPausa ? "PAUSADA" : "ESPERA"), bcls: agilOn ? "bull" : (agilPausa ? "amber" : ""), desc: agilOn ? "Pullback / Ruptura M15 en vivo" : (agilPausa ? "Sin entradas nuevas (ADR-0029)" : "Esperando sesión activa"), viz: barSvg(agilOn ? 75 : 20, "#00e599") },
       { ico: "T", col: "var(--purple)", name: "Tendencia", badge: rsiLast != null ? ("RSI " + fmt(rsiLast, 0)) : "—", bcls: "purple", desc: "H1 " + (trends.H1 > 0 ? "▲" : trends.H1 < 0 ? "▼" : "=") + " · H4 " + (trends.H4 > 0 ? "▲" : trends.H4 < 0 ? "▼" : "=") + " · D1 " + (trends.D1 > 0 ? "▲" : trends.D1 < 0 ? "▼" : "="), viz: rsiSpark },
       { ico: "S", col: spRatio > 85 ? "var(--bear)" : "var(--bull)", name: "Spread", badge: fmt(i.spread, i.digitos || 2), bcls: spRatio > 85 ? "bear" : "bull", desc: "Tope " + fmt(i.max_spread, i.digitos || 2) + " (" + fmt(spRatio, 0) + "%)", viz: barSvg(spRatio, spRatio > 85 ? "#ff4d6d" : spRatio > 60 ? "#f59e0b" : "#00e599") },
       { ico: "R", col: "var(--amber)", name: "Riesgo", badge: "LOCK ON", bcls: "bull", desc: (c.posiciones || []).length + " pos · anti-cobertura ON · stop " + (c.stop_diario_texto || "1.5%"), viz: barSvg(Math.min(100, ((c.posiciones || []).length / 4) * 100), "#f59e0b") },

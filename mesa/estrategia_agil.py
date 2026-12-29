@@ -5,6 +5,7 @@ import pandas as pd
 from .indicators import adx as calc_adx, atr as calc_atr, ema as calc_ema
 
 FAMILIA = "AGIL"
+RIESGO_MAX_PCT = 0.10          # tope por operacion mientras no llegue a t >= 2, tambien en A+ (ADR-0029)
 VELAS_M15 = 80
 DONCHIAN_M15 = 10
 SL_ATR = 1.6
