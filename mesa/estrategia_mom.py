@@ -17,6 +17,8 @@ import pandas as pd
 FAMILIA = "MOM_H1"
 SIMBOLOS_ACTIVOS = ("BTCUSD", "ETHUSD", "GOLD")
 SOLO_COMPRAS_SIMBOLOS = ("GOLD",)
+# No abren nuevas (ADR-0028). `evaluar` los sigue midiendo y el runner sigue gestionando lo que ya esté abierto.
+SIMBOLOS_PAUSADOS = ("ETHUSD", "GOLD")
 HORAS_BLOQUEADAS_UTC: dict[str, tuple[int, ...]] = {"GOLD": (20, 21, 22, 23)}
 VELAS_H1_MIN = 150
 

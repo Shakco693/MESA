@@ -17,6 +17,9 @@ define los listones; esto define cómo se ganan.
 Sin esto no se sigue. Y el spread se descuenta de verdad: el campo `spread` de MT5 viene en **puntos,
 no en precio** — multiplicar por `point`. Ese error dio 0 de 396 backtests positivos una vez.
 
+**Y el swap también.** `montecarlo/base.py` no lo descuenta y se lleva del 14 al 33 % del beneficio en posiciones de varios días:
+medir con `research/revision_20261229/banco.py`. Y comprobar que producción usa **la misma hora** que el estudio (ADR-0025).
+
 ### 2. ¿Bate al azar? (relativo) ← **la que decide**
 
 400 carteras que entran en velas **al azar**, dentro del mismo régimen y con la misma gestión.

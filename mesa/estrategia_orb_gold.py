@@ -1,4 +1,7 @@
-"""Familia ORB_LON_GOLD — ruptura del rango asiatico (00-06 UTC) en apertura de Londres (07-11 UTC) para GOLD.
+"""Familia ORB_LON_GOLD — ruptura del rango asiatico (00-06) antes y durante la apertura de Londres (07-11) para GOLD.
+
+Las horas son del SERVIDOR XM (Europe/Athens), no UTC: asi se valido en research/gold_lab, cuyo CSV viene
+en hora de servidor aunque sus comentarios digan UTC. En UTC la regla no bate al azar (ADR-0025).
 
 Validada en research/gold_lab/ (60,000 velas H1 XM, 10.2 anos, IS 60% / OOS 40% + confirmacion 25 anos):
 - Solo compras sobre EMA100 H1 (shorts H1 destruyeron capital en las 5 familias probadas en GOLD).
@@ -9,9 +12,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+TZ_SERVIDOR = ZoneInfo("Europe/Athens")
 FAMILIA = "ORB_LON_GOLD"
 SIMBOLOS_ACTIVOS = ("GOLD",)
 VELAS_H1_MIN = 150
@@ -19,9 +24,9 @@ VELAS_H1_MIN = 150
 
 @dataclass(frozen=True)
 class ParamsORB:
-    asia_horas_utc: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6)
+    asia_horas: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6)
     min_velas_asia: int = 4
-    londres_horas_utc: tuple[int, ...] = (7, 8, 9, 10, 11)
+    londres_horas: tuple[int, ...] = (7, 8, 9, 10, 11)
     ema_tendencia: int = 100
     atr_n: int = 14
     sl_atr: float = 1.5
@@ -41,7 +46,7 @@ class SenalORB:
     simbolo: str
     lado: int                   # siempre +1 (solo compras)
     t: pd.Timestamp             # vela H1 cerrada que disparo la senal
-    fecha_utc: str              # YYYY-MM-DD UTC (max 1 disparo por dia UTC)
+    dia: str                    # YYYY-MM-DD del servidor (max 1 disparo por dia)
     entrada: float
     stop: float
     tp: float
@@ -65,13 +70,10 @@ def _a_utc(ts: datetime | str) -> datetime:
     return dt.astimezone(timezone.utc) if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
-def _indice_utc(idx: pd.Index, tz_velas=None) -> pd.DatetimeIndex:
+def _indice_servidor(idx: pd.Index) -> pd.DatetimeIndex:
+    """Horas del servidor XM. Las velas de MT5 ya vienen asi (naive); solo se convierte si traen zona."""
     dt_idx = pd.DatetimeIndex(idx)
-    if dt_idx.tz is not None:
-        return dt_idx.tz_convert("UTC")
-    if tz_velas is not None:
-        return dt_idx.tz_localize(tz_velas, ambiguous="NaT", nonexistent="shift_forward").tz_convert("UTC")
-    return dt_idx.tz_localize("UTC")
+    return dt_idx.tz_convert(TZ_SERVIDOR).tz_localize(None) if dt_idx.tz is not None else dt_idx
 
 
 def simbolo_activo(simbolo: str | None) -> bool:
@@ -91,7 +93,6 @@ def evaluar(
     simbolo: str,
     usadas: set | None = None,
     p: ParamsORB | None = None,
-    tz_velas=None,
 ) -> tuple[SenalORB | None, str]:
     """Evalua la ultima vela H1 CERRADA sin lookahead para ruptura asiatica en Londres (solo compras)."""
     p = p or ParamsORB()
@@ -104,39 +105,39 @@ def evaluar(
         n_act = 0 if h1 is None else len(h1)
         return None, f"faltan velas H1 ({n_act} de {min_velas})"
 
-    idx_utc = _indice_utc(h1.index, tz_velas=tz_velas)
-    t_utc = idx_utc[-1]
-    if pd.isna(t_utc):
+    idx = _indice_servidor(h1.index)
+    t_srv = idx[-1]
+    if pd.isna(t_srv):
         return None, "timestamp H1 invalido"
 
     t = h1.index[-1]
-    fecha_utc = t_utc.strftime("%Y-%m-%d")
+    dia = t_srv.strftime("%Y-%m-%d")
     usadas_set = usadas or set()
     clave_vela = f"{sym}|{t}"
-    clave_dia = f"{sym}|{fecha_utc}"
+    clave_dia = f"{sym}|{dia}"
     if str(t) in usadas_set or clave_vela in usadas_set or clave_dia in usadas_set:
-        return None, f"ya evaluada/usada hoy ({fecha_utc} UTC, 1 senal = 1 trade/dia)"
+        return None, f"ya evaluada/usada hoy ({dia}, 1 senal = 1 trade/dia)"
 
-    hora_utc = int(t_utc.hour)
-    if hora_utc not in p.londres_horas_utc:
+    hora = int(t_srv.hour)
+    if hora not in p.londres_horas:
         return (
             None,
-            f"fuera de ventana Londres ({hora_utc:02d} UTC; activa {min(p.londres_horas_utc):02d}-{max(p.londres_horas_utc):02d} UTC)",
+            f"fuera de ventana Londres ({hora:02d}; activa {min(p.londres_horas):02d}-{max(p.londres_horas):02d}, hora servidor)",
         )
 
-    # Rango asiatico del MISMO dia UTC (velas previas a la vela cerrada actual, 00:00-06:59 UTC)
-    prev_utc = idx_utc[:-1]
+    # Rango asiatico del MISMO dia (velas previas a la vela cerrada actual, 00:00-06:59)
+    prev = idx[:-1]
     mask_asia = (
-        prev_utc.notna()
-        & (prev_utc.strftime("%Y-%m-%d") == fecha_utc)
-        & prev_utc.hour.isin(p.asia_horas_utc)
+        prev.notna()
+        & (prev.strftime("%Y-%m-%d") == dia)
+        & prev.hour.isin(p.asia_horas)
     )
     asia_df = h1.iloc[:-1].loc[mask_asia]
     n_asia = len(asia_df)
     if n_asia < p.min_velas_asia:
         return (
             None,
-            f"rango asiatico incompleto ({n_asia} de {p.min_velas_asia} velas H1 00-06 UTC en {fecha_utc})",
+            f"rango asiatico incompleto ({n_asia} de {p.min_velas_asia} velas H1 00-06 en {dia})",
         )
 
     asian_high = float(asia_df["high"].max())
@@ -160,7 +161,7 @@ def evaluar(
     if cierre <= asian_high:
         return (
             None,
-            f"sin ruptura rango asiatico {fecha_utc} "
+            f"sin ruptura rango asiatico {dia} "
             f"(cierre {cierre:,.5g} <= max Asia {asian_high:,.5g}, min {asian_low:,.5g})",
         )
 
@@ -180,15 +181,15 @@ def evaluar(
     stop = cierre - dist_sl
     tp = cierre + p.tp_r * dist_sl
     mot = (
-        f"ruptura max Asia {fecha_utc} ({cierre:,.5g} > {asian_high:,.5g}, "
-        f"{n_asia}v Asia, {hora_utc:02d} UTC, EMA{p.ema_tendencia} {ema:,.5g}, chase {chase:.2f} ATR)"
+        f"ruptura max Asia {dia} ({cierre:,.5g} > {asian_high:,.5g}, "
+        f"{n_asia}v Asia, {hora:02d}, EMA{p.ema_tendencia} {ema:,.5g}, chase {chase:.2f} ATR)"
     )
     return (
         SenalORB(
             simbolo=sym,
             lado=1,
             t=t,
-            fecha_utc=fecha_utc,
+            dia=dia,
             entrada=cierre,
             stop=stop,
             tp=tp,
@@ -250,11 +251,11 @@ def calcular_stop_gestion(
 
 def expiro_tiempo(
     ts_entrada_utc: datetime | str,
-    ahora_utc: datetime,
+    ahora: datetime,
     p: ParamsORB | None = None,
 ) -> bool:
     """Devuelve True si la posicion alcanzo o supero max_hold_horas (24 h)."""
     p = p or ParamsORB()
     t_ent = _a_utc(ts_entrada_utc)
-    t_aho = _a_utc(ahora_utc)
+    t_aho = _a_utc(ahora)
     return (t_aho - t_ent).total_seconds() >= float(p.max_hold_horas) * 3600.0

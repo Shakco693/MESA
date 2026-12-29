@@ -495,8 +495,8 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 dep = {"estado": "ACTIVA", "familia": mom.FAMILIA, "riesgo_pct": p_mom.riesgo_pct}
             if origen == orb_gold.FAMILIA:
                 p_orb = orb_gold.ParamsORB()
-                fila["estrategia"] = "ORB_LON_GOLD ACTIVA"
-                dep = {"estado": "ACTIVA", "familia": orb_gold.FAMILIA, "riesgo_pct": p_orb.riesgo_pct}
+                fila["estrategia"] = "ORB_LON_GOLD EXPERIMENTAL"
+                dep = {"estado": "EXPERIMENTAL", "familia": orb_gold.FAMILIA, "riesgo_pct": p_orb.riesgo_pct}
             if origen == sqz.FAMILIA:
                 p_sqz = sqz.ParamsSQZ()
                 fila["estrategia"] = "SQUEEZE_H1 ACTIVA"
@@ -1880,6 +1880,9 @@ def _mom_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
     sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
     if not mom.simbolo_activo(sym):
         return prop, origen, gatillo
+    if str(sym).strip().upper() in mom.SIMBOLOS_PAUSADOS:
+        fila["mom"] = f"PAUSADA en {sym}: sin ventaja demostrada neta de swap (ADR-0028)"
+        return prop, origen, gatillo
     p = mom.ParamsMOM()
     try:
         ab_mom = dict(est.d.get("mom_abiertas", {}))
@@ -1998,7 +2001,7 @@ def gestionar_mom(s, mt: MT5, est: Estado, ahora: datetime) -> None:
 
 
 def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread: float, fila: dict, simulacro: bool = False):
-    """Familia ORB_LON_GOLD: ruptura del rango asiatico (00-06 UTC) en apertura Londres (07-11 UTC) para GOLD (0.10% riesgo)."""
+    """Familia ORB_LON_GOLD: ruptura del rango asiatico (00-06) en 07-11, hora de SERVIDOR, para GOLD (0.10% riesgo)."""
     sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
     if not orb_gold.simbolo_activo(sym):
         return prop, origen, gatillo
@@ -2010,24 +2013,24 @@ def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
             if str(getattr(x, "comment", "") or "").startswith("mesa_orb") or str(getattr(x, "ticket", "")) in ab_orb
         ]
         if vivas_sym:
-            fila["orb"] = f"ACTIVA: ya hay posicion ORB_LON_GOLD abierta en {sym} (#{getattr(vivas_sym[0], 'ticket', '?')})"
+            fila["orb"] = f"EXPERIMENTAL: ya hay posicion ORB_LON_GOLD abierta en {sym} (#{getattr(vivas_sym[0], 'ticket', '?')})"
             return prop, origen, gatillo
     except Exception:
         pass
 
     usadas = set(est.d.get("orb_usadas", []))
     try:
-        sig, mot = orb_gold.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p, tz_velas=TZ_SERVER)
+        sig, mot = orb_gold.evaluar(h1, float(spread or 0.0), sym, usadas=usadas, p=p)
     except Exception as e:
         fila["orb"] = f"error: {str(e)[:70]}"
         log.warning("ORB_LON_GOLD %s fallo: %s", sym, str(e)[:160])
         return prop, origen, gatillo
     if sig is None:
-        fila["orb"] = f"ACTIVA: {mot}"
+        fila["orb"] = f"EXPERIMENTAL: {mot}"
         return prop, origen, gatillo
 
     clave_vela = f"{sym.upper()}|{sig.t}"
-    clave_dia = f"{sym.upper()}|{sig.fecha_utc}"
+    clave_dia = f"{sym.upper()}|{sig.dia}"
     if not simulacro:
         with est._lock:
             lst = list(est.d.get("orb_usadas", []))
@@ -2037,12 +2040,12 @@ def _orb_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
             est["orb_usadas"] = lst[-400:]
 
     if prop.accion != "ESPERAR":
-        fila["orb"] = f"ACTIVA: {mot} (otra familia tiene prioridad)"
+        fila["orb"] = f"EXPERIMENTAL: {mot} (otra familia tiene prioridad)"
         return prop, origen, gatillo
 
     accion = "COMPRA"
     fila.update(
-        orb=f"ACTIVA: {accion} | {sig.motivo}",
+        orb=f"EXPERIMENTAL: {accion} | {sig.motivo}",
         orb_t=str(sig.t),
         orb_atr=round(sig.atr, 8),
     )
@@ -2125,6 +2128,9 @@ def _sqz_en_esceptico(s, mt: MT5, est: Estado, h1, prop, origen, gatillo, spread
     sym = getattr(mt, "symbol", None) or getattr(s, "symbol", "")
     simbolos_cfg = getattr(s, "squeeze_simbolos", sqz.SIMBOLOS_ACTIVOS) or sqz.SIMBOLOS_ACTIVOS
     if not sqz.simbolo_activo(sym, simbolos_cfg):
+        return prop, origen, gatillo
+    if str(sym).strip().upper() in sqz.SIMBOLOS_PAUSADOS:
+        fila["sqz"] = f"PAUSADA en {sym}: sin ventaja demostrada neta de swap (ADR-0028)"
         return prop, origen, gatillo
     p = sqz.ParamsSQZ()
     try:
@@ -2459,6 +2465,8 @@ def proximo_ciclo(s, ahora: datetime) -> datetime:
 
 def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
     """Instantánea para el panel (la toma el hilo principal: MT5 nunca se usa desde el hilo del panel)."""
+    sqz_abren = ([x for x in (getattr(s, "squeeze_simbolos", None) or sqz.SIMBOLOS_ACTIVOS) if x not in sqz.SIMBOLOS_PAUSADOS]
+                 if getattr(s, "squeeze_h1", True) else [])
     ahora = datetime.now(timezone.utc)
     d = {"latido": ahora.isoformat(timespec="seconds"), "modo": s.modo, "pausado": bool(est["pausado"]),
          "ultimo_ciclo": est["ultimo_ciclo"], "proximo_ciclo": proximo_ciclo(s, ahora).isoformat(timespec="seconds"),
@@ -2474,9 +2482,9 @@ def foto_cuenta(s, mt: MT5 | None, est: Estado) -> dict:
          "umbral_consenso": {x: [umbral_consenso(s, x), margen_consenso(s, x)] for x in s.simbolos},
          "min_confianza_simbolo": {x: min_confianza_de(s, x) for x in s.simbolos},
          "umbrales_consenso_texto": texto_umbrales_consenso(s),
-         "mom_h1": {"activo": True, "simbolos": list(mom.SIMBOLOS_ACTIVOS), "riesgo_pct": mom.ParamsMOM().riesgo_pct, "abiertas": len(est.d.get("mom_abiertas") or {})},
-         "orb_gold": {"activo": True, "simbolos": list(orb_gold.SIMBOLOS_ACTIVOS), "riesgo_pct": orb_gold.ParamsORB().riesgo_pct, "abiertas": len(est.d.get("orb_abiertas") or {})},
-         "squeeze_h1": {"activo": bool(getattr(s, "squeeze_h1", True)), "simbolos": list(getattr(s, "squeeze_simbolos", sqz.SIMBOLOS_ACTIVOS) or sqz.SIMBOLOS_ACTIVOS), "riesgo_pct": sqz.ParamsSQZ().riesgo_pct, "abiertas": len(est.d.get("sqz_abiertas") or {})},
+         "mom_h1": {"activo": True, "simbolos": [x for x in mom.SIMBOLOS_ACTIVOS if x not in mom.SIMBOLOS_PAUSADOS], "pausados": list(mom.SIMBOLOS_PAUSADOS), "riesgo_pct": mom.ParamsMOM().riesgo_pct, "abiertas": len(est.d.get("mom_abiertas") or {})},
+         "orb_gold": {"activo": True, "estado": "EXPERIMENTAL", "simbolos": list(orb_gold.SIMBOLOS_ACTIVOS), "riesgo_pct": orb_gold.ParamsORB().riesgo_pct, "abiertas": len(est.d.get("orb_abiertas") or {})},
+         "squeeze_h1": {"activo": bool(sqz_abren), "simbolos": sqz_abren, "pausados": list(sqz.SIMBOLOS_PAUSADOS), "riesgo_pct": sqz.ParamsSQZ().riesgo_pct, "abiertas": len(est.d.get("sqz_abiertas") or {})},
          "agil_desactivados": list(AGIL_SIMBOLOS_DESACTIVADOS)}
     if mt is None:
         return d

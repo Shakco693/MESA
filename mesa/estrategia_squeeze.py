@@ -17,6 +17,8 @@ import pandas as pd
 
 FAMILIA = "SQUEEZE_H1"
 SIMBOLOS_ACTIVOS = ("BTCUSD", "ETHUSD")
+# No abren nuevas, diga lo que diga SQUEEZE_H1 en el .env (ADR-0028). Lo que ya esté abierto se sigue gestionando.
+SIMBOLOS_PAUSADOS = ("BTCUSD", "ETHUSD")
 VELAS_H1_MIN = 100
 
 

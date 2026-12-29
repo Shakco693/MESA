@@ -50,7 +50,7 @@ class ParamsDON:
     max_velas: int = 120        # salida por tiempo (5 días en H1)
     solo_compras: bool = True   # las ventas no aportan en ninguno de los dos (PF 0,96 y 1,02)
     max_chase_atr: float = 0.0
-    max_spread_atr: float = 0.12
+    max_spread_atr: float = 0.0  # 0 = apagado. Con 0,12 la ventaja de BTCUSD y ETHUSD desaparece (ADR-0026)
 
 
 @dataclass
