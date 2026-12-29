@@ -10,13 +10,16 @@ Seguridad:
 """
 from __future__ import annotations
 
+import json
 import logging
+import math
 import re
 import secrets
 import threading
 import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
@@ -192,6 +195,95 @@ def _calcular_sl_proteccion(pos, precio_actual: float | None = None, digitos: in
     return round(min(entry, sl if sl > 0 else entry, objetivo), digitos)
 
 
+TZ_GANANCIAS = "America/Guatemala"
+
+
+def _gan_dt(valor: Any) -> datetime | None:
+    """Convierte una fecha del registro (UTC si no trae zona) a hora de Guatemala."""
+    if valor is None or valor == "":
+        return None
+    try:
+        from .atribucion import _a_utc
+
+        dt = _a_utc(valor)
+        return dt.astimezone(ZoneInfo(TZ_GANANCIAS)) if dt is not None else None
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
+
+
+def _gan_servidor(valor: Any) -> datetime | None:
+    """Convierte los timestamps de MT5 (hora del servidor XM) a hora de Guatemala."""
+    try:
+        if not valor:
+            return None
+        from .mt5_client import TZ_SERVER
+
+        naive = datetime(1970, 1, 1) + timedelta(seconds=int(valor))
+        return naive.replace(tzinfo=TZ_SERVER).astimezone(ZoneInfo(TZ_GANANCIAS))
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
+
+
+def _gan_num(valor: Any) -> float | None:
+    try:
+        if valor is None or valor == "":
+            return None
+        n = float(valor)
+        return n if math.isfinite(n) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def _gan_pnl(op: dict) -> float | None:
+    for clave in ("pnl_usd", "resultado", "pnl", "profit"):
+        if clave in op:
+            n = _gan_num(op.get(clave))
+            if n is not None:
+                return n
+    return None
+
+
+def _gan_usd(n: float) -> str:
+    return f"{(round(n, 2) or 0.0):+.2f}"
+
+
+def _gan_hora(dt: datetime, hoy: Any) -> str:
+    return dt.strftime("%H:%M" if dt.date() == hoy else "%d/%m %H:%M")
+
+
+def _gan_operacion(lado: Any, volumen: Any) -> str:
+    s = str(lado if lado is not None else "").upper()
+    s = {"BUY": "COMPRA", "SELL": "VENTA", "0": "COMPRA", "1": "VENTA"}.get(s, s) or "OPERACIÓN"
+    v = _gan_num(volumen)
+    return f"{s} {v:.2f}" if v is not None else s
+
+
+def _gan_conteo(n: int, singular: str, plural: str) -> str:
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def _dividir_mensaje(texto: str, limite: int = 3500) -> list[str]:
+    """Divide por líneas para no cortar el detalle de operaciones en Telegram."""
+    partes: list[str] = []
+    actual = ""
+    for linea in texto.split("\n"):
+        while len(linea) > limite:
+            if actual:
+                partes.append(actual)
+                actual = ""
+            partes.append(linea[:limite])
+            linea = linea[limite:]
+        candidato = f"{actual}\n{linea}" if actual else linea
+        if len(candidato) > limite:
+            partes.append(actual)
+            actual = linea
+        else:
+            actual = candidato
+    if actual or not partes:
+        partes.append(actual)
+    return partes
+
+
 class ControlTelegram:
     """Motor de comandos y botones inline para controlar mesa_trading_btc desde Telegram."""
 
@@ -220,6 +312,12 @@ class ControlTelegram:
     ) -> int | None:
         if not self.tg.activo:
             return None
+        if texto.startswith("💰 Ganancias de hoy") and len(texto.encode("utf-16-le")) // 2 > 4000:
+            partes = _dividir_mensaje(texto, limite=1900)
+            respuesta = None
+            for i, parte in enumerate(partes):
+                respuesta = self._enviar(parte, reply_markup=reply_markup if i == len(partes) - 1 else None)
+            return respuesta
         params: dict[str, Any] = {
             "chat_id": self.tg.chat_id,
             "text": texto[:4000],
@@ -457,15 +555,30 @@ class ControlTelegram:
             return "⚠️ MT5 no conectado."
         try:
             with _MT5_LOCK:
-                loc = datetime.now(ZoneInfo(self.s.tz_local))
+                loc = datetime.now(ZoneInfo(TZ_GANANCIAS))
                 hoy = loc.date()
                 res_cta = mt.resumen_dia_cuenta(hoy)
                 res_mesa = mt.resumen_dia(hoy)
                 ops_hoy = mt.operaciones_dia(hoy)
-                ps = mt.posiciones_cuenta()
+                ps = list(mt.posiciones_cuenta() or [])
+
+                def _opcional(nombre: str) -> list | None:
+                    fn = getattr(mt, nombre, None)
+                    if not callable(fn):
+                        return None
+                    try:
+                        datos = fn()
+                    except Exception as e:
+                        log.debug("No se pudo leer %s para Ganancias: %s", nombre, e)
+                        return None
+                    return datos if isinstance(datos, (list, tuple)) else None
+
+                recientes = _opcional("operaciones_cerradas_recientes") or []
+                deals = _opcional("_deals_cuenta")
         except Exception as e:
             return f"⚠️ Error consultando ganancias: {str(e)[:180]}"
 
+        ops_hoy = [o for o in (ops_hoy or []) if isinstance(o, dict)]
         flot_cuenta = sum(float(getattr(p, "profit", 0.0) or 0.0) for p in ps)
         flot_mesa = sum(float(getattr(p, "profit", 0.0) or 0.0) for p in ps if getattr(p, "magic", None) == self.s.magic)
         cerrado_cta = float(res_cta.get("realizado", 0.0) or 0.0)
@@ -479,26 +592,214 @@ class ControlTelegram:
             f"MESA propia: {total_mesa:+.2f} USD (cerrado {cerrado_mesa:+.2f} · flotante {flot_mesa:+.2f})",
         ]
 
-        por_sym: dict[str, dict[str, float | int]] = {}
-        for op in ops_hoy or []:
-            sym = normalizar_par_telegram(str(op.get("symbol") or op.get("simbolo") or "?"))
-            pnl = float(op.get("pnl", op.get("profit", 0.0)) or 0.0)
-            b = por_sym.setdefault(sym, {"pnl": 0.0, "n": 0})
-            b["pnl"] = float(b["pnl"]) + pnl
-            b["n"] = int(b["n"]) + 1
+        configurados = [str(s) for s in (getattr(self.s, "simbolos", ()) or ())]
+
+        def _simbolo(raw: Any) -> str:
+            s = str(raw or "").strip() or "?"
+            u = s.upper()
+            if u in ("GOLD", "XAUUSD"):
+                return next((c for c in configurados if c.upper() in ("GOLD", "XAUUSD")), "GOLD")
+            if u in ("US100", "US100CASH"):
+                return next((c for c in configurados if c.upper() in ("US100", "US100CASH")), "US100Cash")
+            return ALIAS_SIMBOLO_MT5.get(u, s)
+
+        avisos: list[str] = []
+        registros: list[dict] = []
+        data_dir = getattr(self.s, "data_dir", None)
+        if data_dir is not None:
+            ruta = Path(data_dir) / "operaciones_cerradas.jsonl"
+            try:
+                if ruta.exists():
+                    for linea in ruta.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+                        if not linea.strip():
+                            continue
+                        try:
+                            obj = json.loads(linea)
+                        except ValueError:
+                            obj = None
+                        if isinstance(obj, dict):
+                            registros.append(obj)
+                        elif "⚠️ Hay registros ilegibles en el historial de cierres." not in avisos:
+                            avisos.append("⚠️ Hay registros ilegibles en el historial de cierres.")
+            except OSError as e:
+                log.warning("No se pudo leer operaciones_cerradas.jsonl: %s", e)
+                avisos.append("⚠️ No se pudo leer el historial local; se usan los datos de MT5.")
+
+        abiertas_ids = {str(getattr(p, "ticket", "")) for p in ps}
+        abiertas_ids |= {str(getattr(p, "identifier")) for p in ps if getattr(p, "identifier", None)}
+
+        entradas: dict[str, datetime] = {}
+        por_posicion: dict[str, list] = {}
+        for d in deals or []:
+            if getattr(d, "type", 0) not in (0, 1):
+                continue
+            pid = str(getattr(d, "position_id", "") or "")
+            por_posicion.setdefault(pid, []).append(d)
+            if getattr(d, "entry", None) == 0:
+                dt = _gan_servidor(getattr(d, "time", None))
+                if dt is not None and (pid not in entradas or dt < entradas[pid]):
+                    entradas[pid] = dt
+
+        for o in ops_hoy:
+            tk = str(o.get("ticket") or "")
+            hora = str(o.get("hora") or "")
+            if tk and tk not in entradas and re.fullmatch(r"\d{2}:\d{2}", hora):
+                try:
+                    h, mi = (int(x) for x in hora.split(":"))
+                    tz_op = ZoneInfo(getattr(self.s, "tz_local", TZ_GANANCIAS) or TZ_GANANCIAS)
+                    base = datetime.now(tz_op)
+                    entradas[tk] = base.replace(hour=h, minute=mi, second=0, microsecond=0).astimezone(ZoneInfo(TZ_GANANCIAS))
+                except ValueError:
+                    pass
+
+        cerradas: list[dict] = []
+        vistos: set[str] = set()
+
+        def _agregar_cerrada(o: dict, desde_mt5: bool = False) -> None:
+            if not isinstance(o, dict) or o.get("prueba"):
+                return
+            tk = str(o.get("ticket") or "")
+            estado = str(o.get("estado") or "").strip().lower()
+            if estado and estado != "cerrada":
+                return
+            if desde_mt5 and not estado:
+                # Compatibilidad con adaptadores antiguos que solo devuelven cierres.
+                if not any(k in o for k in ("pnl_usd", "pnl", "profit")):
+                    return
+            if tk and (tk in vistos or tk in abiertas_ids):
+                return
+            if o.get("magic") is not None and str(o.get("magic")) != str(self.s.magic):
+                return
+            cierre = _gan_dt(o.get("ts_utc"))
+            if cierre is None:
+                if not desde_mt5 or o.get("ts_utc"):
+                    return
+            elif cierre.date() != hoy:
+                return
+            pnl = _gan_pnl(o)
+            if pnl is None:
+                return
+            apertura = _gan_dt(o.get("ts_apertura_utc") or o.get("ts_entrada")) or entradas.get(tk)
+            if tk:
+                vistos.add(tk)
+            cerradas.append({
+                "sym": _simbolo(o.get("simbolo") or o.get("symbol")),
+                "lado": o.get("lado"),
+                "volumen": o.get("volumen"),
+                "pnl": pnl,
+                "apertura": apertura,
+                "cierre": cierre,
+            })
+
+        # Fuente principal: historial local de cierres de MESA (más recientes primero).
+        for o in registros:
+            _agregar_cerrada(o)
+        # Cubrir cierres recién ocurridos que el siguiente ciclo todavía no guardó.
+        for o in recientes:
+            if isinstance(o, dict) and o.get("ticket"):
+                _agregar_cerrada(o, desde_mt5=True)
+        for o in ops_hoy:
+            if o.get("ticket") or not registros:
+                _agregar_cerrada(o, desde_mt5=True)
+
+        por_sym: dict[str, dict[str, Any]] = {}
+
+        def _grupo(grupos: dict, sym: str) -> dict:
+            return grupos.setdefault(sym, {"cerrado": 0.0, "flotante": 0.0, "nc": 0, "na": 0, "detalles": []})
+
+        def _orden(o: dict):
+            dt = o.get("cierre")
+            return dt.timestamp() if dt is not None else float("inf")
+
+        for o in sorted(cerradas, key=_orden):
+            b = _grupo(por_sym, o["sym"])
+            b["cerrado"] += o["pnl"]
+            b["nc"] += 1
+            ap, ci = o["apertura"], o["cierre"]
+            if ap is not None and ci is not None:
+                tiempo = f"{_gan_hora(ap, hoy)}→{_gan_hora(ci, hoy)}"
+            elif ci is not None:
+                tiempo = f"cierre {_gan_hora(ci, hoy)}"
+            else:
+                tiempo = "cerrada"
+            b["detalles"].append(f"    {tiempo} {_gan_operacion(o['lado'], o['volumen'])} · {_gan_usd(o['pnl'])}")
+
+        otros: dict[str, dict[str, Any]] = {}
         for p in ps:
-            sym = normalizar_par_telegram(str(getattr(p, "symbol", "?")))
+            sym = _simbolo(getattr(p, "symbol", "?"))
             pnl = float(getattr(p, "profit", 0.0) or 0.0)
-            b = por_sym.setdefault(sym, {"pnl": 0.0, "n": 0})
-            b["pnl"] = float(b["pnl"]) + pnl
+            propia = getattr(p, "magic", None) == self.s.magic
+            b = _grupo(por_sym if propia else otros, sym)
+            b["flotante"] += pnl
+            b["na"] += 1
+            if propia:
+                ap = _gan_servidor(getattr(p, "time", None)) or entradas.get(str(getattr(p, "ticket", "")))
+                tiempo = f"{_gan_hora(ap, hoy)} " if ap is not None else ""
+                operacion = _gan_operacion(int(getattr(p, "type", 0) or 0), getattr(p, "volume", None))
+                b["detalles"].append(f"    {tiempo}{operacion} · abierta {_gan_usd(pnl)}")
 
         if por_sym:
-            lineas.append("Desglose por par:")
-            for sym, info in sorted(por_sym.items()):
-                n_txt = f" ({info['n']} cerr.)" if info["n"] else " (abierta)"
-                lineas.append(f"  • {sym}: {float(info['pnl']):+.2f} USD{n_txt}")
+            lineas.append("Desglose por par — solo MESA (hora Guatemala UTC-6; lotes y USD):")
+            for sym, b in sorted(por_sym.items()):
+                total = b["cerrado"] + b["flotante"]
+                cuentas = []
+                if b["nc"]:
+                    cuentas.append(_gan_conteo(b["nc"], "cerrada", "cerradas"))
+                if b["na"]:
+                    cuentas.append(_gan_conteo(b["na"], "abierta", "abiertas"))
+                sufijo = " flotante" if b["na"] and not b["nc"] else ""
+                lineas.append(f"  • {sym}: {_gan_usd(total)} USD{sufijo} ({' · '.join(cuentas)})")
+                if b["nc"] and b["na"]:
+                    lineas.append(f"    cerrado {_gan_usd(b['cerrado'])} · flotante {_gan_usd(b['flotante'])}")
+                lineas.extend(b["detalles"])
         else:
-            lineas.append("Sin operaciones cerradas ni abiertas hoy.")
+            lineas.append("MESA: sin operaciones cerradas ni abiertas hoy.")
+
+        suma_cerradas = sum(o["pnl"] for o in cerradas)
+        diferencia = cerrado_mesa - suma_cerradas
+        if abs(diferencia) >= 0.01 and registros:
+            avisos.append(f"⚠️ Diferencia entre el detalle de cierres MESA y el total MT5: {_gan_usd(diferencia)} USD.")
+
+        # Otros bots y manual: atribuir por el deal de apertura, igual que MESA.
+        for pid, ds in por_posicion.items():
+            es_mesa = any(
+                getattr(d, "magic", None) == self.s.magic and getattr(d, "entry", None) == 0
+                for d in ds
+            )
+            if es_mesa:
+                continue
+            salidas_por_sym: dict[str, float] = {}
+            for d in ds:
+                if getattr(d, "entry", None) not in (1, 2, 3) or getattr(d, "magic", None) == self.s.magic:
+                    continue
+                dt = _gan_servidor(getattr(d, "time", None))
+                if dt is None or dt.date() != hoy:
+                    continue
+                sym = _simbolo(getattr(d, "symbol", ""))
+                neto = sum(float(getattr(d, k, 0.0) or 0.0) for k in ("profit", "swap", "commission", "fee"))
+                salidas_por_sym[sym] = salidas_por_sym.get(sym, 0.0) + neto
+            for sym, neto in salidas_por_sym.items():
+                b = _grupo(otros, sym)
+                b["cerrado"] += neto
+                b["nc"] += 1
+                b["detalles"].append(_gan_usd(neto))
+
+        if otros:
+            lineas.append("Otros bots y manual (sin MESA):")
+            for sym, b in sorted(otros.items()):
+                partes = []
+                if b["nc"]:
+                    partes.append(f"cerrado {_gan_usd(b['cerrado'])}")
+                if b["na"]:
+                    partes.append(f"flotante {_gan_usd(b['flotante'])}")
+                total = b["cerrado"] + b["flotante"]
+                lineas.append(f"  • {sym}: {_gan_usd(total)} USD ({' · '.join(partes)})")
+                if b["detalles"]:
+                    lineas.append(f"    cierres: {', '.join(b['detalles'])}")
+        elif deals is None and (abs(cerrado_cta - cerrado_mesa) >= 0.01):
+            avisos.append("Detalle de otros bots y manual no disponible en este momento.")
+
+        lineas.extend(avisos)
         return "\n".join(lineas)
 
     def _cmd_plan(self) -> str:

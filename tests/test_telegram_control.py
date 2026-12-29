@@ -161,7 +161,8 @@ def test_estado_ganancias_grafico_plan(tmp_path, monkeypatch):
     txt_gan, _ = ctrl.manejar_accion("ganancias")
     assert "Ganancias de hoy" in txt_gan
     assert "BTCUSD" in txt_gan
-    assert "XAUUSD" in txt_gan
+    assert "• GOLD:" in txt_gan
+    assert "XAUUSD" not in txt_gan
 
     # Grafico
     txt_gr, _ = ctrl.manejar_accion("grafico")
@@ -352,3 +353,155 @@ def test_telegram_permite_comprar_junto_a_manual_y_bloquea_opuesta(tmp_path):
     assert "bloqueada" in txt_blk.lower()
     assert "anti-cobertura" in txt_blk.lower()
     assert mt.abrir.call_count == 1
+
+
+def _fijar_reloj_ganancias(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from mesa import telegram_control
+
+    class Reloj(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instante = datetime(2026, 12, 29, 3, 57, tzinfo=ZoneInfo("UTC"))
+            return instante.astimezone(tz) if tz else instante.replace(tzinfo=None)
+
+    monkeypatch.setattr(telegram_control, "datetime", Reloj)
+
+
+def _servidor_ganancias(hora, minuto=0, dia=28):
+    from datetime import datetime, timedelta
+    return int((datetime(2026, 12, dia, hora, minuto) + timedelta(hours=8) - datetime(1970, 1, 1)).total_seconds())
+
+
+def _cierre_ganancias(ticket, simbolo, pnl, hora_utc, lado="COMPRA", volumen=0.8, dia=28):
+    return {
+        "ticket": str(ticket), "simbolo": simbolo, "lado": lado, "volumen": volumen,
+        "precio": 1000.0, "pnl_usd": pnl, "ts_utc": f"2026-12-{dia:02d}T{hora_utc}:00+00:00",
+        "estrategia": "AGIL_PULLBACK_M15", "cerrada_por": "mesa",
+        "estado": "cerrada", "magic": 7700000,
+    }
+
+
+def _deal_ganancias(pid, symbol, entry, hora, minuto=0, magic=7700000, profit=0.0, swap=0.0, commission=0.0, tipo=0):
+    return SimpleNamespace(
+        position_id=pid, symbol=symbol, entry=entry, time=_servidor_ganancias(hora, minuto),
+        magic=magic, profit=profit, swap=swap, commission=commission, fee=0.0, type=tipo,
+    )
+
+
+def test_ganancias_suma_cierres_reales_y_detalla_cada_operacion(tmp_path, monkeypatch):
+    import json
+
+    _fijar_reloj_ganancias(monkeypatch)
+    registros = [
+        _cierre_ganancias(2, "ETHUSD", -122.77, "03:42", "VENTA", 6.21, dia=29),
+        _cierre_ganancias(1, "ETHUSD", -79.00, "19:23", "VENTA", 6.31),
+        _cierre_ganancias(3, "US100Cash", 8.08, "16:45"),
+        _cierre_ganancias(4, "US100Cash", -111.32, "14:41"),
+        _cierre_ganancias(5, "US100Cash", 17.68, "14:11"),
+        _cierre_ganancias(6, "US100Cash", 19.18, "13:28"),
+        # 05:59 UTC del 28 todavía es 27 de diciembre en Guatemala.
+        _cierre_ganancias(7, "ETHUSD", 999.00, "05:59", "VENTA", 1.0),
+    ]
+    (tmp_path / "operaciones_cerradas.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in registros) + "\n", encoding="utf-8"
+    )
+    btc = _pos(ticket=10, symbol="BTCUSD", side=0, volume=0.10, profit=8.02)
+    btc.time = _servidor_ganancias(18, 0)
+    oro = _pos(ticket=20, symbol="XAUUSD", side=0, volume=0.02, profit=19.16, magic=20261124)
+    ops = [
+        {"ticket": 2, "simbolo": "ETHUSD", "lado": "VENTA", "volumen": 6.21, "hora": "20:15",
+         "estado": "cerrada", "resultado": -122.77, "ts_utc": "2026-12-29T03:42:00+00:00"},
+        {"ticket": 1, "simbolo": "ETHUSD", "lado": "VENTA", "volumen": 6.31, "hora": "08:30",
+         "estado": "cerrada", "resultado": -79.00, "ts_utc": "2026-12-28T19:23:00+00:00"},
+        {"ticket": 10, "simbolo": "BTCUSD", "lado": "COMPRA", "volumen": 0.10, "hora": "18:00",
+         "estado": "abierta", "resultado": 8.02, "ts_utc": "2026-12-29T00:00:00+00:00"},
+    ]
+    mt = _make_mt([btc, oro], ops_hoy=ops)
+    mt.resumen_dia.return_value = {"realizado": -268.15}
+    mt.resumen_dia_cuenta.return_value = {"realizado": -290.81}
+    mt.operaciones_cerradas_recientes.return_value = [
+        dict(o) for o in ops if o["estado"] == "cerrada"
+    ]
+    mt._deals_cuenta.return_value = [
+        _deal_ganancias(1, "ETHUSD", 0, 8, 30, tipo=1),
+        # Una operación de MESA cerrada manualmente sigue siendo de MESA.
+        _deal_ganancias(1, "ETHUSD", 1, 13, 23, magic=0, profit=-79.00),
+        _deal_ganancias(30, "GOLD", 0, 8, 12, magic=0, tipo=1),
+        _deal_ganancias(30, "GOLD", 1, 8, 52, magic=0, profit=-22.00, swap=-0.66),
+        SimpleNamespace(position_id=0, symbol="", entry=0, time=_servidor_ganancias(9), magic=0,
+                        profit=5000.0, type=2),
+    ]
+    ctrl, tg, _, _ = _make_ctrl(tmp_path, mt=mt)
+    txt, _ = ctrl.manejar_accion("ganancias")
+
+    assert "Cuenta total: -263.63 USD (cerrado -290.81 · flotante +27.18)" in txt
+    assert "MESA propia: -260.13 USD (cerrado -268.15 · flotante +8.02)" in txt
+    assert "Desglose por par — solo MESA" in txt
+    assert "• ETHUSD: -201.77 USD (2 cerradas)" in txt
+    assert "08:30→13:23 VENTA 6.31 · -79.00" in txt
+    assert "20:15→21:42 VENTA 6.21 · -122.77" in txt
+    assert "• US100Cash: -66.38 USD (4 cerradas)" in txt
+    for valor in ("+8.08", "-111.32", "+17.68", "+19.18"):
+        assert f"COMPRA 0.80 · {valor}" in txt
+    assert "• BTCUSD: +8.02 USD flotante (1 abierta)" in txt
+    assert "18:00 COMPRA 0.10 · abierta +8.02" in txt
+    assert "999" not in txt
+    assert "Diferencia" not in txt
+    propia, otros = txt.split("Otros bots y manual (sin MESA):")
+    assert "GOLD" not in propia
+    assert "• GOLD: -3.50 USD (cerrado -22.66 · flotante +19.16)" in otros
+    assert "ETHUSD" not in otros
+    assert "XAUUSD" not in txt
+    assert tg.calls == []
+
+
+def test_ganancias_combina_cerradas_y_abiertas_y_recupera_cierre_reciente(tmp_path, monkeypatch):
+    import json
+
+    _fijar_reloj_ganancias(monkeypatch)
+    (tmp_path / "operaciones_cerradas.jsonl").write_text(
+        json.dumps(_cierre_ganancias(1, "XAUUSD", 280.40, "14:52", "VENTA", 0.20)) + "\n",
+        encoding="utf-8",
+    )
+    abierta = _pos(ticket=3, symbol="GOLD", side=1, volume=0.05, profit=-10.40)
+    abierta.time = _servidor_ganancias(18, 45)
+    mt = _make_mt([abierta])
+    mt.operaciones_dia.return_value = []
+    reciente = {
+        "ticket": 2, "simbolo": "GOLD", "lado": "COMPRA", "volumen": 0.05,
+        "estado": "cerrada", "resultado": 0.0, "ts_utc": "2026-12-28T20:00:00+00:00",
+        "magic": 7700000,
+    }
+    mt.operaciones_cerradas_recientes.return_value = [reciente, dict(reciente)]
+    mt.resumen_dia.return_value = {"realizado": 280.40}
+    ctrl, _, _, _ = _make_ctrl(tmp_path, mt=mt)
+    txt, _ = ctrl.manejar_accion("ganancias")
+
+    assert "• GOLD: +270.00 USD (2 cerradas · 1 abierta)" in txt
+    assert "cerrado +280.40 · flotante -10.40" in txt
+    assert "cierre 08:52 VENTA 0.20 · +280.40" in txt
+    assert txt.count("cierre 14:00 COMPRA 0.05 · +0.00") == 1
+    assert "18:45 VENTA 0.05 · abierta -10.40" in txt
+    assert "XAUUSD" not in txt
+    assert "Diferencia" not in txt
+
+
+def test_ganancias_reporte_largo_se_envia_completo(tmp_path, monkeypatch):
+    import json
+
+    _fijar_reloj_ganancias(monkeypatch)
+    registros = [_cierre_ganancias(i + 1, "ETHUSD", 1.0, "19:23", "VENTA", 1.0) for i in range(120)]
+    (tmp_path / "operaciones_cerradas.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in registros), encoding="utf-8"
+    )
+    mt = _make_mt()
+    mt.operaciones_dia.return_value = []
+    mt.resumen_dia.return_value = {"realizado": 120.0}
+    ctrl, tg, _, _ = _make_ctrl(tmp_path, mt=mt)
+    ctrl.procesar_update({"message": {"chat": {"id": "123456"}, "text": "💰 Ganancias"}})
+    enviados = [params["text"] for metodo, params in tg.calls if metodo == "sendMessage"]
+    assert len(enviados) > 1
+    assert all(len(t.encode("utf-16-le")) // 2 <= 4000 for t in enviados)
+    assert sum(t.count("cierre 13:23 VENTA 1.00 · +1.00") for t in enviados) == 120
