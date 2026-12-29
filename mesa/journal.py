@@ -103,8 +103,13 @@ class Estado:
                     self.guardar()
                 except Exception:
                     pass
-            elif path.exists():
-                logging.getLogger("mesa").warning("estado corrupto; se reinicia")
+            else:
+                # ni el original ni el respaldo se leen: puede haberse perdido una /pausa, así que se arranca en pausa
+                logging.getLogger("mesa").error("estado y respaldo ilegibles: la Mesa arranca EN PAUSA (usa /reanudar)")
+                for p in (path, self.backup_path):
+                    if p.exists():
+                        os.replace(p, p.with_name(p.name + ".corrupto"))
+                self["pausado"] = True
 
     @staticmethod
     def _cargar_json(p: Path) -> dict | None:

@@ -2372,7 +2372,17 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n,
         else:
             sl = acc["sl"]
             mejora = (sl > p.sl) if lado > 0 else (p.sl == 0 or sl < p.sl)
-            if mejora and abs(sl - p.sl) >= 10 * mt.info().trade_tick_size:
+            if not mejora:
+                continue
+            t, info = mt.tick(), mt.info()
+            aire = (t.bid - sl) if lado > 0 else (sl - t.ask)
+            if aire <= 0:
+                # el broker rechaza un SL ya superado (10016) y el error se repetiría en cada ciclo; el simulador sale a la apertura
+                res = mt.cerrar(p)
+                log.info("F2 %s: cerrada #%s @ %s (el precio ya pasó el stop %s)", sym, p.ticket, res.get("precio"), n(sl))
+            elif aire < getattr(info, "trade_stops_level", 0) * getattr(info, "point", 0.0):
+                log.info("F2 %s: stop #%s a %s pendiente, demasiado cerca del precio", sym, p.ticket, n(sl))
+            elif abs(sl - p.sl) >= 10 * info.trade_tick_size:
                 mt.modificar_sl(p, sl)
                 log.info("F2 %s: stop #%s %s -> %s (extremo %s)", sym, p.ticket, n(p.sl), n(sl), n(acc["extremo"]))
 

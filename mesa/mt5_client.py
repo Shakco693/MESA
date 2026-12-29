@@ -129,48 +129,70 @@ class MT5:
         return ref.time - t.time <= max_seg
 
     # ---------------------------------------------------------- posiciones
+    def _lista(self, r, que: str) -> list:
+        """None = error de MT5, no "cero": leído como vacío, los límites (posiciones, stop diario, riesgo abierto,
+        conflictos de cuenta) saldrían limpios justo cuando no hay datos. Sin datos no se opera."""
+        if r is None:
+            err = self.mt5.last_error()
+            if not err or err[0] != 1:                # 1 = RES_S_OK: consulta correcta sin resultados
+                raise MT5Error(f"{que}: {err}")
+            return []
+        return list(r)
+
     @_locked
     def posiciones_propias(self) -> list:
         """Posiciones propias (magic) de ESTE instrumento."""
-        ps = self.mt5.positions_get(symbol=self.symbol) or []
+        ps = self._lista(self.mt5.positions_get(symbol=self.symbol), "positions_get")
         return [p for p in ps if p.magic == self.s.magic]
 
     @_locked
     def posiciones_simbolo(self) -> list:
         """Todas las posiciones abiertas en ESTE instrumento (cualquier magic/EA o manual)."""
-        return list(self.mt5.positions_get(symbol=self.symbol) or [])
+        return self._lista(self.mt5.positions_get(symbol=self.symbol), "positions_get")
 
     @_locked
     def posiciones_propias_todas(self) -> list:
         """Posiciones propias (magic) de todos los instrumentos. Las de otros EAs/bots nunca aparecen aquí."""
-        return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]
+        return [p for p in self._lista(self.mt5.positions_get(), "positions_get") if p.magic == self.s.magic]
 
     @_locked
     def posiciones_cuenta(self) -> list:
         """Todas las posiciones abiertas en la cuenta (todos los símbolos y cualquier magic/EA o manual)."""
-        return list(self.mt5.positions_get() or [])
+        return self._lista(self.mt5.positions_get(), "positions_get")
 
     @_locked
     def _deals_cuenta(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
-        return list(self.mt5.history_deals_get(desde, hasta) or [])
+        return self._lista(self.mt5.history_deals_get(desde, hasta), "history_deals_get")
 
     @_locked
     def _deals_posicion(self, position_id: int) -> list:
         """Historial de una posición concreta, para recuperar aperturas anteriores a la ventana reciente."""
-        return list(self.mt5.history_deals_get(position=int(position_id)) or [])
+        return self._lista(self.mt5.history_deals_get(position=int(position_id)), "history_deals_get")
 
     @_locked
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
-        ds = self.mt5.history_deals_get(desde, hasta) or []
+        ds = self._lista(self.mt5.history_deals_get(desde, hasta), "history_deals_get")
         # Una posición ABIERTA por la Mesa sigue siendo suya aunque la cierre otro (cierre manual, otro EA como
         # BOT_Cierre_Positivo): ese deal de salida lleva otro magic, pero el mismo position_id. Sin esto el PnL del
         # día, el stop diario y la racha de pérdidas ignoraban esos cierres.
         propias = {d.position_id for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN}
+        con_entrada = {getattr(d, "position_id", None) for d in ds if d.entry == self.mt5.DEAL_ENTRY_IN}
+        for d in ds:                 # DON, DIA y F2 mantienen días o semanas: su entrada puede quedar fuera de la ventana
+            pid = getattr(d, "position_id", None)
+            if d.magic != self.s.magic and pid and pid not in con_entrada and self._la_abrio_la_mesa(pid):
+                propias.add(pid)
         return [d for d in ds if d.magic == self.s.magic or getattr(d, "position_id", None) in propias]
+
+    def _la_abrio_la_mesa(self, position_id: int) -> bool:
+        memo = self.__dict__.setdefault("_origen", {})
+        if position_id not in memo:
+            memo[position_id] = any(d.entry == self.mt5.DEAL_ENTRY_IN and d.magic == self.s.magic
+                                    for d in self._deals_posicion(position_id))
+        return memo[position_id]
 
     def _ahora_servidor_epoch(self) -> float:
         """Ahora mismo en el mismo reloj que usan los deals (hora de servidor guardada como si fuera UTC)."""
@@ -180,7 +202,7 @@ class MT5:
         """Deals de APERTURA con nuestro magic en los últimos `segundos`. Para detectar otra Mesa
         operando la misma cuenta: solo apertura, porque un cierre puede venir de otro EA o de mano."""
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
-        ds = self.mt5.history_deals_get(hasta - timedelta(days=2), hasta) or []
+        ds = self._lista(self.mt5.history_deals_get(hasta - timedelta(days=2), hasta), "history_deals_get")
         corte = self._ahora_servidor_epoch() - segundos
         return [d for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN and d.time >= corte]
 
