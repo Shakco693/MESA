@@ -86,7 +86,9 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | ORB de oro en hora de servidor | **B** | PF neto 1,39 / 1,47 y percentil 100 desde 2016; pierde en 2001-2016 · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
 | ORB de oro en hora UTC | **D** | percentil 27: era un error de huso · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
 | MOM_H1 en GOLD y ETHUSD, y SQUEEZE_H1, tienen ventaja | **C** | netas de swap no llegan a t 2 desde 2021 y su percentil es 25, 88, 73 y 56 · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
-| AGIL gana en ETHUSD y US100Cash | **C** | R neto −1 en 5 años y +1 en 17 meses · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
+| AGIL gana en ETHUSD | **D** | 789 ops en 5 años: R neto −1 · pausada · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
+| AGIL gana en BTCUSD, GOLD y US100Cash | **C** | t 0,93, 1,88 y 0,04 · a 0,10 % · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
+| Las señales A+ de AGIL merecen más riesgo | **C** | t de la diferencia 1,25; en GOLD y US100Cash pierden · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
 | El swap se puede ignorar | **D** | se lleva entre el 14 % y el 33 % del beneficio de DON y MOM · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
 
 ## Cómo se sube de grado

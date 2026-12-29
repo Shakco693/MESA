@@ -2,9 +2,10 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
-from mesa import estrategia_mom as mom, estrategia_squeeze as sqz, runner
+from mesa import estrategia_agil as agil, estrategia_mom as mom, estrategia_squeeze as sqz, runner
 from mesa.config import Settings
 from mesa.runner import Estado
 from mesa.strategy import Propuesta
@@ -46,3 +47,17 @@ def test_el_panel_dice_lo_que_de_verdad_opera(tmp_path):
     assert c["mom_h1"]["simbolos"] == ["BTCUSD"] and set(c["mom_h1"]["pausados"]) == {"ETHUSD", "GOLD"}
     assert c["squeeze_h1"]["activo"] is False and c["squeeze_h1"]["simbolos"] == []
     assert c["orb_gold"]["estado"] == "EXPERIMENTAL"
+
+
+@pytest.mark.parametrize("sym,abre", [("BTCUSD", True), ("GOLD", True), ("US100Cash", True), ("ETHUSD", False)])
+def test_agil_no_abre_en_ethereum(tmp_path, monkeypatch, sym, abre):
+    """ADR-0029."""
+    senal = agil.SenalAgil("t", 1, "PULLBACK_M15", 100.0, 99.0, 112.0, 1.0, "forzada")
+    monkeypatch.setattr(agil, "evaluar", lambda *a, **k: (senal, "forzada"))
+    velas = pd.DataFrame({"open": [100.0], "high": [101.0], "low": [99.0], "close": [100.0]}, index=pd.DatetimeIndex(["2026-12-29"]))
+    mt = SimpleNamespace(symbol=sym, velas=lambda *a, **k: velas)
+    fila, radar = {}, SimpleNamespace(precio=100.0, tend_h1=1, tend_h4=1, reg_h4=1)
+    prop, _, _ = runner._agil_en_esceptico(Settings(agil=True), mt, Estado(tmp_path / "e.json"), None, radar,
+                                           Propuesta("ESPERAR"), "X", "", 0.01, fila)
+    assert (prop.accion == "COMPRA") is abre
+    assert ("PAUSADA" in fila["agil"]) is not abre
