@@ -157,6 +157,11 @@ class MT5:
         return list(self.mt5.history_deals_get(desde, hasta) or [])
 
     @_locked
+    def _deals_posicion(self, position_id: int) -> list:
+        """Historial de una posición concreta, para recuperar aperturas anteriores a la ventana reciente."""
+        return list(self.mt5.history_deals_get(position=int(position_id)) or [])
+
+    @_locked
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)

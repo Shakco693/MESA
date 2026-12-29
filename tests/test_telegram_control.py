@@ -161,7 +161,7 @@ def test_estado_ganancias_grafico_plan(tmp_path, monkeypatch):
     txt_gan, _ = ctrl.manejar_accion("ganancias")
     assert "Ganancias de hoy" in txt_gan
     assert "BTCUSD" in txt_gan
-    assert "• GOLD:" in txt_gan
+    assert "• GOLD +" in txt_gan
     assert "XAUUSD" not in txt_gan
 
     # Grafico
@@ -437,21 +437,25 @@ def test_ganancias_suma_cierres_reales_y_detalla_cada_operacion(tmp_path, monkey
     txt, _ = ctrl.manejar_accion("ganancias")
 
     assert "Cuenta total: -263.63 USD (cerrado -290.81 · flotante +27.18)" in txt
-    assert "MESA propia: -260.13 USD (cerrado -268.15 · flotante +8.02)" in txt
-    assert "Desglose por par — solo MESA" in txt
-    assert "• ETHUSD: -201.77 USD (2 cerradas)" in txt
+    assert "🤖 MESA: -260.13 USD (cerrado -268.15 · flotante +8.02)" in txt
+    assert "Otros bots y manual" not in txt
+    assert "• ETHUSD -201.77" in txt
     assert "08:30→13:23 VENTA 6.31 · -79.00" in txt
     assert "20:15→21:42 VENTA 6.21 · -122.77" in txt
-    assert "• US100Cash: -66.38 USD (4 cerradas)" in txt
+    assert "• US100Cash -66.38" in txt
     for valor in ("+8.08", "-111.32", "+17.68", "+19.18"):
         assert f"COMPRA 0.80 · {valor}" in txt
-    assert "• BTCUSD: +8.02 USD flotante (1 abierta)" in txt
+    assert "• BTCUSD +8.02" in txt
     assert "18:00 COMPRA 0.10 · abierta +8.02" in txt
     assert "999" not in txt
     assert "Diferencia" not in txt
-    propia, otros = txt.split("Otros bots y manual (sin MESA):")
+    propia, otros = txt.split("🥇 GOLD_NEXUS:")
+    oro, manual = otros.split("✋ Manual:")
     assert "GOLD" not in propia
-    assert "• GOLD: -3.50 USD (cerrado -22.66 · flotante +19.16)" in otros
+    assert "🥇 GOLD_NEXUS: +19.16 USD (cerrado +0.00 · flotante +19.16)" in txt
+    assert "COMPRA 0.02 · abierta +19.16" in oro
+    assert "✋ Manual: -22.66 USD (cerrado -22.66 · flotante +0.00)" in txt
+    assert "• GOLD -22.66" in manual
     assert "ETHUSD" not in otros
     assert "XAUUSD" not in txt
     assert tg.calls == []
@@ -479,8 +483,8 @@ def test_ganancias_combina_cerradas_y_abiertas_y_recupera_cierre_reciente(tmp_pa
     ctrl, _, _, _ = _make_ctrl(tmp_path, mt=mt)
     txt, _ = ctrl.manejar_accion("ganancias")
 
-    assert "• GOLD: +270.00 USD (2 cerradas · 1 abierta)" in txt
-    assert "cerrado +280.40 · flotante -10.40" in txt
+    assert "• GOLD +270.00" in txt
+    assert "🤖 MESA: +270.00 USD (cerrado +280.40 · flotante -10.40)" in txt
     assert "cierre 08:52 VENTA 0.20 · +280.40" in txt
     assert txt.count("cierre 14:00 COMPRA 0.05 · +0.00") == 1
     assert "18:45 VENTA 0.05 · abierta -10.40" in txt
