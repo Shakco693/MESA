@@ -49,9 +49,9 @@ def test_el_panel_dice_lo_que_de_verdad_opera(tmp_path):
     assert c["orb_gold"]["estado"] == "EXPERIMENTAL"
 
 
-@pytest.mark.parametrize("sym,abre", [("BTCUSD", True), ("GOLD", True), ("US100Cash", True), ("ETHUSD", False)])
-def test_agil_no_abre_en_ethereum(tmp_path, monkeypatch, sym, abre):
-    """ADR-0029."""
+@pytest.mark.parametrize("sym,abre", [("BTCUSD", True), ("GOLD", True), ("US100Cash", True), ("ETHUSD", False), ("EURUSD", False)])
+def test_agil_no_abre_en_ethereum_ni_eurusd(tmp_path, monkeypatch, sym, abre):
+    """ADR-0029 y ADR-0030."""
     senal = agil.SenalAgil("t", 1, "PULLBACK_M15", 100.0, 99.0, 112.0, 1.0, "forzada")
     monkeypatch.setattr(agil, "evaluar", lambda *a, **k: (senal, "forzada"))
     velas = pd.DataFrame({"open": [100.0], "high": [101.0], "low": [99.0], "close": [100.0]}, index=pd.DatetimeIndex(["2026-12-29"]))
