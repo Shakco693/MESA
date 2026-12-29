@@ -30,3 +30,19 @@ data/universo/
 # compilado de Rust (motor/); el BINARIO sí se versiona, en research/montecarlo/mesa_motor.pyd,
 # por el mismo motivo que la sala 3D: auditar no puede exigir tener instalado un compilador
 motor/target/
+
+# logs del servicio en la raiz (los crea INICIAR_MESA.bat) y de los laboratorios
+mesa_err.log
+mesa_out.log
+research/**/*.log
+
+# datos vivos de la cuenta, por el mismo motivo que data/state.json
+data/state.json.bak
+data/operaciones_cerradas.jsonl
+
+# copias del arbol para comparar dos versiones (research/replay_AAAAMMDD/) y empaquetados
+research/replay_*/
+*.zip
+
+# velas descargadas para el laboratorio de cripto (se rebajan de MT5/Binance)
+research/cripto_lab/*.csv
