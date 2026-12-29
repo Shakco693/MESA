@@ -2,8 +2,10 @@
 import csv
 from types import SimpleNamespace
 
+import pytest
+
 from mesa import runner
-from mesa.config import TOPE_SPREAD, load_settings
+from mesa.config import TOPE_SPREAD, Settings, load_settings
 from mesa.journal import COLUMNAS, Estado, registrar
 from mesa.mt5_client import MT5
 from mesa.risk import Contexto, puede_operar
@@ -211,3 +213,13 @@ def test_csv_no_repite_esperar_cada_30_s():
     assert runner._anotar_en_csv(s, "GOLD", {**esp, "motivo": "otro"}, t0 + timedelta(seconds=60), False)
     assert runner._anotar_en_csv(s, "GOLD", {**esp, "motivo": "otro"}, t0 + timedelta(seconds=400), False)
     assert runner._anotar_en_csv(s, "GOLD", {"accion": "COMPRA", "motivo": "x"}, t0 + timedelta(seconds=410), False)
+
+
+@pytest.mark.parametrize("minuto", [0, 14, 15, 30, 59])
+def test_ciclo_seg_analiza_toda_la_hora_aunque_ciclo_min_sea_60(minuto):
+    """Con CICLO_SEG=30 y CICLO_MIN por defecto (60), la Mesa solo analizaba de :00 a :14."""
+    s = Settings(ciclo_seg=30, hora_inicio=0, hora_fin=23)
+    assert s.ciclo_min == 60
+    assert runner.toca_ciclo(s, datetime(2026, 12, 29, 15, minuto, 40, tzinfo=timezone.utc), "")[0]
+    # el ciclo horario conserva su ventana de reintento de 15 minutos
+    assert runner.toca_ciclo(Settings(hora_inicio=0, hora_fin=23), datetime(2026, 12, 29, 15, minuto, 40, tzinfo=timezone.utc), "")[0] is (minuto < 15)

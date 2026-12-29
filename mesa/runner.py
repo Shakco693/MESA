@@ -166,7 +166,8 @@ def toca_ciclo(s, ahora: datetime, ultimo: str) -> tuple[bool, str]:
         return False, clave
     if loc.minute == 0 and loc.second < 20:       # dar tiempo a que cierre la vela H1
         return False, clave
-    return (loc.minute < VENTANA_REINTENTO_MIN) if m >= 60 else True, clave
+    # Se mira el turno real: con CICLO_SEG=30 y CICLO_MIN=60 (su valor por defecto) la Mesa no analizaba de :15 a :59.
+    return (loc.minute < VENTANA_REINTENTO_MIN) if seg >= 3600 else True, clave
 
 
 CACHE_EXTERNO_SEG = 300     # noticias y sentimiento: como mucho 1 consulta a internet cada 5 min
@@ -1024,7 +1025,7 @@ def _propuesta_f2(e2: "f2.EstadoF2", r, g, est: Estado, sym: str) -> Propuesta:
 
 FAMILIAS_SIN_VETO_DE_TENDENCIA = ("F2", "DON", consenso.FAMILIA, agil.FAMILIA, mom.FAMILIA, orb_gold.FAMILIA, sqz.FAMILIA)
 # GOLD reactivado en AGIL solo con PULLBACK_M15 bidireccional (ver AGIL_SOLO_PULLBACK_SIMBOLOS y research/gold_lab/).
-AGIL_SIMBOLOS_DESACTIVADOS: tuple[str, ...] = ("ETHUSD",)   # ADR-0029; lo ya abierto se sigue gestionando
+AGIL_SIMBOLOS_DESACTIVADOS: tuple[str, ...] = ("ETHUSD", "EURUSD")   # ADR-0029 y ADR-0030; lo ya abierto se sigue gestionando
 
 
 def veta_tendencia(origen: str) -> bool:
@@ -1363,7 +1364,7 @@ def _agil_en_esceptico(s, mt: MT5, est: Estado, h1, r, prop, origen, gatillo, sp
         return prop, origen, gatillo
     sym = mt.symbol
     if str(sym or "").strip().upper() in AGIL_SIMBOLOS_DESACTIVADOS:
-        fila["agil"] = f"PAUSADA en {sym}: 789 operaciones simuladas en 5 años sin ganancia (ADR-0029)"
+        fila["agil"] = f"PAUSADA en {sym}: sin ganancia neta en la simulación (ADR-0029, ADR-0030)"
         return prop, origen, gatillo
     with est._lock:
         usadas = set(est.d.get("agil_usadas", []))
