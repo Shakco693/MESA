@@ -71,6 +71,7 @@ def test_gestionar_f2_mueve_stop_solo_a_favor():
     pos = SimpleNamespace(type=0, price_open=100.0, time=int(pd.Timestamp("2026-11-01").timestamp()), sl=80.0, ticket=1, tp=300.0)
     mt = SimpleNamespace(mt5=SimpleNamespace(POSITION_TYPE_BUY=0), posiciones_propias=lambda: [pos],
                          info=lambda: SimpleNamespace(trade_tick_size=0.01),
+                         tick=lambda: SimpleNamespace(bid=125.0, ask=125.5),
                          modificar_sl=lambda p, sl: movidos.append(sl), cerrar=lambda p: {"precio": 0})
     d1 = pd.DataFrame({"high": [120.0, 130.0], "low": [90.0, 95.0], "close": [110, 125]},
                       index=pd.to_datetime(["2026-11-02", "2026-11-03"]))

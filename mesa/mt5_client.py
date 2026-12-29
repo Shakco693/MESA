@@ -108,24 +108,45 @@ class MT5:
         return ref.time - t.time <= max_seg
 
     # ---------------------------------------------------------- posiciones
+    def _lista(self, r, que: str) -> list:
+        """None = error de MT5, no "cero": si se leyera como vacío, los límites (posiciones, operaciones, stop diario,
+        riesgo abierto) saldrían limpios justo cuando no hay datos. Sin datos no se opera."""
+        if r is None:
+            err = self.mt5.last_error()
+            if not err or err[0] != 1:                # 1 = RES_S_OK: consulta correcta sin resultados
+                raise MT5Error(f"{que}: {err}")
+            return []
+        return list(r)
+
     def posiciones_propias(self) -> list:
         """Posiciones propias (magic) de ESTE instrumento."""
-        ps = self.mt5.positions_get(symbol=self.symbol) or []
+        ps = self._lista(self.mt5.positions_get(symbol=self.symbol), "positions_get")
         return [p for p in ps if p.magic == self.s.magic]
 
     def posiciones_propias_todas(self) -> list:
         """Posiciones propias (magic) de todos los instrumentos. Las de otros EAs/bots nunca aparecen aquí."""
-        return [p for p in (self.mt5.positions_get() or []) if p.magic == self.s.magic]
+        return [p for p in self._lista(self.mt5.positions_get(), "positions_get") if p.magic == self.s.magic]
 
     def _deals_propios(self, dias: int = 3) -> list:
         hasta = datetime.now(timezone.utc) + timedelta(days=1)
         desde = hasta - timedelta(days=dias + 1)
-        ds = self.mt5.history_deals_get(desde, hasta) or []
+        ds = self._lista(self.mt5.history_deals_get(desde, hasta), "history_deals_get")
         # Una posición ABIERTA por la Mesa sigue siendo suya aunque la cierre otro (cierre manual, otro EA como
         # BOT_Cierre_Positivo): ese deal de salida lleva otro magic, pero el mismo position_id. Sin esto el PnL del
         # día, el stop diario y la racha de pérdidas ignoraban esos cierres.
         propias = {d.position_id for d in ds if d.magic == self.s.magic and d.entry == self.mt5.DEAL_ENTRY_IN}
+        con_entrada = {d.position_id for d in ds if d.entry == self.mt5.DEAL_ENTRY_IN}
+        for d in ds:                                  # F2 mantiene semanas: su entrada puede quedar fuera de la ventana
+            if d.magic != self.s.magic and d.position_id and d.position_id not in con_entrada and self._la_abrio_la_mesa(d.position_id):
+                propias.add(d.position_id)
         return [d for d in ds if d.magic == self.s.magic or getattr(d, "position_id", None) in propias]
+
+    def _la_abrio_la_mesa(self, position_id: int) -> bool:
+        memo = self.__dict__.setdefault("_origen", {})
+        if position_id not in memo:
+            ds = self._lista(self.mt5.history_deals_get(position=position_id), "history_deals_get")
+            memo[position_id] = any(d.entry == self.mt5.DEAL_ENTRY_IN and d.magic == self.s.magic for d in ds)
+        return memo[position_id]
 
     def _dia_local(self, ts_server_epoch: int):
         naive = datetime(1970, 1, 1) + timedelta(seconds=int(ts_server_epoch))

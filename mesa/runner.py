@@ -37,6 +37,15 @@ def tope_spread(s, sym: str) -> float:
 CRIPTO = ("BTCUSD",)      # funding y F&G cripto solo aplican a BTC (Noticias y Sentimiento cubren los 4)
 
 
+def motivo_despliegue(modo: str, estado: str) -> str | None:
+    """Motivo por el que el estado de la estrategia impide abrir, o None. En real solo opera lo VALIDADO."""
+    if estado == "SOLO_ANALIZA":
+        return "solo analiza: sin estrategia validada para este instrumento"
+    if modo == "real" and estado != "VALIDADA":
+        return f"MODO=real exige estrategia VALIDADA (está {estado})"
+    return None
+
+
 def en_horario(s, ahora: datetime) -> bool:
     loc = ahora.astimezone(ZoneInfo(s.tz_local))
     return s.hora_inicio <= loc.hour <= s.hora_fin
@@ -337,8 +346,9 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                 if dep.get("familia") == "PA":       # solo BTCUSD y solo PA: 2 posiciones, 6 operaciones/día
                     lim = _replace(lim, max_posiciones=2, max_ops_dia=6)
                 ok, motivo = puede_operar(ctx, lim)
-                if ok and dep["estado"] == "SOLO_ANALIZA":
-                    ok, motivo = False, "solo analiza: sin estrategia validada para este instrumento"
+                bloqueo = motivo_despliegue(s.modo, dep["estado"])
+                if ok and bloqueo:
+                    ok, motivo = False, bloqueo
                 if ok and vol <= 0:
                     ok, motivo = False, "el lote mínimo excede el riesgo permitido"
                 if simulacro:
@@ -472,7 +482,13 @@ def _pa_en_esceptico(s, mt, est, r, g, prop, origen, gatillo, spread, fila, simu
         elif prop.accion != "ESPERAR":
             mot = "F2 tiene prioridad: " + mot
         else:
-            e = r.precio
+            # mismo precio que usará `abrir` (ask/bid), no el cierre H1 de `r`: así el SL cae en la estructura,
+            # como en research/pa/sim.py
+            t = mt.tick()
+            e = t.ask if spa.lado > 0 else t.bid
+            if (e - spa.stop) * spa.lado <= 0:
+                fila["pa"] = f"el precio ya pasó el stop, no se entra: {mot}"
+                return prop, origen, gatillo
             tp = pa.objetivo(e, spa.stop, spa.lado, spread, p)
             prop = Propuesta("COMPRA" if spa.lado > 0 else "VENTA", e, spa.stop, tp, confianza=80,
                              rr=round(abs(tp - e) / abs(e - spa.stop), 2), radar=r, graficos=g,
@@ -543,7 +559,17 @@ def _gestionar_f2(s, mt: MT5, e2: "f2.EstadoF2", sym: str, n) -> None:
         else:
             sl = acc["sl"]
             mejora = (sl > p.sl) if lado > 0 else (p.sl == 0 or sl < p.sl)
-            if mejora and abs(sl - p.sl) >= 10 * mt.info().trade_tick_size:
+            t, info = mt.tick(), mt.info()
+            aire = (t.bid - sl) if lado > 0 else (sl - t.ask)
+            if mejora and aire <= 0:
+                # el broker rechaza un SL ya superado (10016) y el error se repetiría en cada ciclo; el simulador sale a la apertura
+                res = mt.cerrar(p)
+                log.info("F2 %s: cerrada #%s @ %s (el precio ya pasó el stop %s)", sym, p.ticket, res.get("precio"), n(sl))
+                continue
+            if mejora and aire < getattr(info, "trade_stops_level", 0) * getattr(info, "point", 0.0):
+                log.info("F2 %s: stop #%s a %s pendiente, demasiado cerca del precio", sym, p.ticket, n(sl))
+                continue
+            if mejora and abs(sl - p.sl) >= 10 * info.trade_tick_size:
                 mt.modificar_sl(p, sl)
                 log.info("F2 %s: stop #%s %s -> %s (extremo %s)", sym, p.ticket, n(p.sl), n(sl), n(acc["extremo"]))
 
@@ -719,21 +745,30 @@ def _anotar_votos(est: Estado, sym: str, cons_info: dict, estrategia_aplica: boo
 def ciclo_mesa(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, simulacro: bool = False,
                pausa_visual: float = 0.0, hechos: set | None = None) -> list[dict]:
     """Un ciclo por instrumento configurado. Salta los de mercado cerrado y los ya hechos en esta hora (`hechos`).
-    Un MT5Error corta el recorrido (se reintenta después sin repetir los hechos)."""
+    Si un instrumento falla se siguen gestionando los demás; el primer error se relanza al final (el servicio
+    reconecta, avisa y reintenta solo los que faltan en `hechos`)."""
     filas = []
+    fallo: Exception | None = None
     for sym in s.simbolos:
         if hechos is not None and sym in hechos:
             continue
-        m = mt.para(sym)
-        if not m.mercado_abierto():
-            log.info("%s: mercado cerrado, sin ciclo", sym)
-            _anotar(est, sym, estado="mercado cerrado")
-        else:
-            fila = ciclo(s, m, tg, est, ahora, simulacro=simulacro, pausa_visual=pausa_visual)
-            _anotar(est, sym, fila, simulacro=simulacro)
-            filas.append(fila)
+        try:
+            m = mt.para(sym)
+            if not m.mercado_abierto():
+                log.info("%s: mercado cerrado, sin ciclo", sym)
+                _anotar(est, sym, estado="mercado cerrado")
+            else:
+                fila = ciclo(s, m, tg, est, ahora, simulacro=simulacro, pausa_visual=pausa_visual)
+                _anotar(est, sym, fila, simulacro=simulacro)
+                filas.append(fila)
+        except Exception as e:
+            log.error("%s: ciclo fallido: %s", sym, e)
+            fallo = fallo or e
+            continue
         if hechos is not None:
             hechos.add(sym)
+    if fallo is not None:
+        raise fallo
     return filas
 
 

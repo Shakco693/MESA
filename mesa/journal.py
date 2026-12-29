@@ -67,7 +67,10 @@ class Estado:
             try:
                 self.d.update(json.loads(path.read_text(encoding="utf-8")))
             except Exception:
-                logging.getLogger("mesa").warning("estado corrupto; se reinicia")
+                # puede haberse perdido una /pausa: se arranca en pausa y se guarda el original para revisarlo
+                logging.getLogger("mesa").error("estado corrupto: la Mesa arranca EN PAUSA (usa /reanudar)")
+                os.replace(path, path.with_name(f"{path.stem}.corrupto{path.suffix}"))
+                self["pausado"] = True
 
     def __getitem__(self, k):
         return self.d[k]
