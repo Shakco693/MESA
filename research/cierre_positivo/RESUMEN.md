@@ -21,4 +21,4 @@ Criterio: cada cambio debe no empeorar IS (60%) ni OOS (40%) 2024–dic 2026 en 
 - ETH S8 alineacion suave (strict/gap/none/half): empeora OOS (PF 0.77–0.89); se mantiene v1.03.
 - US100 filtros de extension S8: no bloquean la compra de 08:15 y bajan OOS.
 
-Scripts: box_* (laboratorio MESA), ea_* (laboratorio EAs), patch_eas.py (parche aplicado a los .mq5, respaldos .bak_v426/.bak_v101).
+Scripts del laboratorio: en el box del asistente (/workspace/cierre_positivo = MESA, /workspace/replay_20261228/ea/ea_tests*.py = EAs), patch_eas.py (parche aplicado a los .mq5, respaldos .bak_v426/.bak_v101).
