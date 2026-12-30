@@ -1,6 +1,6 @@
 # Revisión independiente de las estrategias — 29-dic-2026
 
-Simulador escrito aparte del de la Mesa, con velas de XM (H1 de BTCUSD desde 2013, GOLD 2001, US100Cash 2011; hasta oct-2026) y
+Simulador escrito aparte del de la Mesa, con velas de XM (H1 real de BTCUSD desde may-2017, GOLD may-2013, US100Cash jun-2016; antes XM solo da velas diarias; hasta oct-2026) y
 de Binance para ETHUSD (H1 desde 2017) y para AGIL en cripto (M15 desde oct-2021). Descuenta spread **y swap**. El azar son
 300-1.000 carteras con el mismo régimen, lado y gestión.
 

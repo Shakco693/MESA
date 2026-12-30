@@ -1,6 +1,6 @@
 # ADR-0025 · ORB de oro opera en la hora en que se validó
 
-**Estado:** propuesta (29-dic-2026) · **Grado:** B — t 2,0 desde 2022 y percentil ≥99 desde 2016, pero pierde en 2001-2016
+**Estado:** propuesta (29-dic-2026) · **Grado:** B — t 2,0 desde 2022 y percentil ≥99 desde 2016, pero pierde en 2013-2016
 
 ## Contexto
 
@@ -24,7 +24,7 @@ Sin swap, la hora de servidor da 1,45 / 1,50: reproduce el 1,473 / 1,553 publica
 
 ## Lo que cuesta
 
-En 2001-2016 pierde en cualquiera de las dos horas (PF 0,82): la ventaja, si existe, es de la última década. Debería estar en EXPERIMENTAL hasta tener historial real.
+En 2013-2016 pierde en cualquiera de las dos horas (PF 0,82): la ventaja, si existe, es de la última década. Debería estar en EXPERIMENTAL hasta tener historial real.
 
 ## Cómo se revierte
 

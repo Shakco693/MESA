@@ -29,6 +29,7 @@ from . import estrategia_mom as mom
 from . import estrategia_orb_gold as orb_gold
 from . import estrategia_squeeze as sqz
 from . import senal as sn
+from . import volatilidad
 from dataclasses import replace as _replace
 from .strategy import VENTANA, Params, Propuesta, esceptico, graficos, proponer, radar
 
@@ -572,6 +573,13 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         riesgo_pct = round(riesgo_pct * 0.5, 4)
                         log.info("Defensa racha %s: %d pérdidas seguidas hoy -> riesgo %.3f%% -> %.3f%% (0.5x)",
                                  sym, perdidas_seg, riesgo_antes, riesgo_pct)
+                    tope_min_pct = riesgo_pct if escalado_racha else s.riesgo_pct     # antes del recorte: no debe quitar operaciones
+                    if getattr(s, "vol_recorte", True) and dep.get("familia") in volatilidad.FAMILIAS:
+                        w_vol = _peso_volatilidad(mt, sym)
+                        if w_vol < 1.0:
+                            riesgo_antes, riesgo_pct = riesgo_pct, round(riesgo_pct * w_vol, 4)
+                            log.info("Volatilidad %s: más agitado de lo normal -> riesgo %.3f%% -> %.3f%% (ADR-0031)",
+                                     sym, riesgo_antes, riesgo_pct)
                     vol = lotes(cuenta.balance, riesgo_pct, d_sl, info.trade_tick_value, info.trade_tick_size,
                                 info.volume_min, info.volume_step, info.volume_max)
                     if vol <= 0 and dep["estado"] in ("ACTIVA", "INCUBACION", "EXPERIMENTAL", "PA_ACTIVA"):
@@ -579,7 +587,6 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                         # del tope del usuario (RIESGO_PCT, máx. 0,25 %). ACTIVA incluida: una familia con MÁS
                         # evidencia no puede tener MENOS margen que una en incubación.
                         r_min = info.volume_min * d_sl / info.trade_tick_size * info.trade_tick_value
-                        tope_min_pct = riesgo_pct if escalado_racha else s.riesgo_pct
                         if r_min <= cuenta.balance * tope_min_pct / 100:
                             vol = info.volume_min
                     riesgo_usd = vol * d_sl / info.trade_tick_size * info.trade_tick_value
@@ -1071,6 +1078,15 @@ def aplica_veto_noticia(origen: str) -> bool:
     Separada de `veta_noticia` porque el Jefe necesita la POLÍTICA (para pasársela al Escéptico que
     corre dentro) y el ciclo necesita la DECISIÓN (política + si hay noticia ahora mismo)."""
     return origen not in FAMILIAS_SIN_VETO_DE_NOTICIAS
+
+
+def _peso_volatilidad(mt: MT5, sym: str) -> float:
+    """Recorte por volatilidad (0,5 a 1). Si no hay velas diarias se opera con el riesgo de siempre."""
+    try:
+        return volatilidad.peso(mt.velas("D1", volatilidad.VELAS_D1)["close"])
+    except Exception as e:
+        log.warning("Volatilidad %s: sin velas D1, no se recorta: %s", sym, str(e)[:120])
+        return 1.0
 
 
 def don_despliegue(sym: str) -> dict:

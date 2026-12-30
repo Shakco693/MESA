@@ -26,19 +26,7 @@ def _sen(d, s, f):
 
 
 lab.senales = _sen
-_carga = lab.carga
-
-
-def desde_h1(srv):
-    """Primer instante con H1 de verdad: XM rellena los años viejos con UNA vela por día dentro del archivo H1."""
-    mes = srv.dt.to_period("M"); n = mes.value_counts().sort_index(); malos = n[n < 300]
-    malos = malos[malos.index < n.index[-1]]                      # el mes en curso puede ir a medias
-    return srv.iloc[0] if malos.empty else (malos.index[-1] + 1).to_timestamp()
-
-
-def carga_h1(s):
-    d = _carga(s); d = d[d.srv >= desde_h1(d.srv)].reset_index(drop=True); d["noches"] -= d.noches.iloc[0]
-    return d
+carga_h1 = lab.carga                                        # ya sin el tramo de velas diarias
 
 
 class Pata:

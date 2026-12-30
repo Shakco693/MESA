@@ -17,7 +17,7 @@ Las cuatro figuraban como ACTIVA. Al descontar el swap y compararlas con entrada
 
 Neto desde 2021 (`research/revision_20261229`): MOM GOLD t 1,21 y percentil 25; MOM ETHUSD t 0,56 y 88; SQUEEZE BTCUSD t 0,62 y
 73; SQUEEZE ETHUSD t −0,71 y 56. MOM y SQUEEZE juntas dieron +3,4 % al año con 14,8 % de caída; DON sola, +4,8 % con 2,8 %.
-ORB pierde en 2001-2016 (PF 0,82).
+ORB pierde en 2013-2016 (PF 0,82).
 
 ## Lo que cuesta
 

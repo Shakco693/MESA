@@ -83,13 +83,18 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Más operaciones salen gratis | **D** | monótono en cartera: 134,2 ops/año → R/caída 23,48; 151,5 → 23,18; 174,7 → 17,49; 182,5 → **16,89**. El R total sube siempre y el rendimiento por unidad de caída baja siempre · `research/don/cartera_canal.py` |
 | Se pueden hacer ~98 operaciones **al día** manteniendo la ventaja | **D** | techo medido ~10/día y a ese ritmo no hay ventaja: el spread se come el 33-81 % del riesgo en M5 · [ADR-0010](adr/0010-frecuencia-diaria-no-alcanzable.md) |
 | Las hipótesis minadas de BRAIN sirven | **D** | 150 marcadas DISCOVERY, tabla `discoveries` vacía, mejores escaneos con rendimiento negativo |
-| ORB de oro en hora de servidor | **B** | PF neto 1,39 / 1,47 y percentil 100 desde 2016; pierde en 2001-2016 · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
+| ORB de oro en hora de servidor | **B** | PF neto 1,39 / 1,47 y percentil 100 desde 2016; pierde en 2013-2016 (antes no hay H1 real) · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
 | ORB de oro en hora UTC | **D** | percentil 27: era un error de huso · [ADR-0025](adr/0025-orb-en-hora-de-servidor.md) |
 | MOM_H1 en GOLD y ETHUSD, y SQUEEZE_H1, tienen ventaja | **C** | netas de swap no llegan a t 2 desde 2021 y su percentil es 25, 88, 73 y 56 · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
 | AGIL gana en EURUSD | **D** | 5.303 ops: PF 0,58, t −15,8 · pausada · [ADR-0030](adr/0030-agil-se-pausa-en-eurusd.md) |
 | AGIL gana en ETHUSD | **D** | 789 ops en 5 años: R neto −1 · pausada · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
 | AGIL gana en BTCUSD, GOLD y US100Cash | **C** | t 0,93, 2,56 y 1,08 (oro y Nasdaq con 4 años de XM) · a 0,10 % · [ADR-0030](adr/0030-agil-se-pausa-en-eurusd.md) · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
 | Las señales A+ de AGIL merecen más riesgo | **C** | t de la diferencia 1,25; en GOLD y US100Cash pierden · [ADR-0029](adr/0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) |
+| Bajar el riesgo cuando el activo está más agitado de lo normal mejora DON, MOM y ORB | **B** | Sharpe 1,34 → 1,41, percentil 99; replica en 6 combinaciones no usadas (t +3,3), pero no en índices, y con 10.000 USD el lote mínimo lo anula · [ADR-0031](adr/0031-recorte-por-volatilidad.md) |
+| El histórico H1 de XM tiene 24 años | **D** | trae **una vela por día** hasta may-2013 en GOLD, jun-2016 en US100Cash y may-2017 en BTCUSD. Hay que comprobar los estudios «a 24 años» · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
+| Entrar cerca del dato de empleo o de la Fed perjudica a DON, MOM y ORB | **D** | son 23 de 3.374 operaciones; quitarlas baja el Sharpe 0,02 · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
+| RSI, MACD o Bollinger diarios mejoran las rupturas | **D** | los tres empeoran el Sharpe (−0,07 a −0,33) · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
+| Tamaño por correlación, freno en caída o paridad de riesgo mejoran la cartera | **D** | percentiles 60, 46 y 64 contra el mismo peso desplazado · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
 | El swap se puede ignorar | **D** | se lleva entre el 14 % y el 33 % del beneficio de DON y MOM · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
 
 ## Cómo se sube de grado

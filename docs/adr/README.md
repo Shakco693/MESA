@@ -54,3 +54,4 @@ Cada ADR lleva seis apartados y ninguno es opcional:
 | [0028](0028-se-pausan-mom-y-squeeze.md) | MOM en ETHUSD y GOLD y SQUEEZE se pausan; ORB pasa a EXPERIMENTAL | aceptada | C |
 | [0029](0029-agil-riesgo-minimo-y-pausa-en-ethereum.md) | AGIL baja al riesgo mínimo y se pausa en ETHUSD | aceptada | C |
 | [0030](0030-agil-se-pausa-en-eurusd.md) | AGIL se pausa en EURUSD | aceptada | A |
+| [0031](0031-recorte-por-volatilidad.md) | DON, MOM y ORB arriesgan menos con el activo agitado | propuesta | B |

@@ -2,9 +2,14 @@ import os, sys, numpy as np, pandas as pd, numba as nb
 B=os.environ["MESA_VELAS"].rstrip("/") + "/"   # carpeta con SIMBOLO_H1.parquet y _M5.parquet de XM
 # swap por noche como fraccion del precio, de data/specs_instrumentos.json (dic-2026); triple: dia de la semana del servidor
 SW={"BTCUSD":(17.2915/46474.45,11.5277/46474.45,-1),"GOLD":(.7475/3794.6,-.1653/3794.6,2),"US100Cash":(4.87/26887.5,-.65/26887.5,4)}
-def carga(s):
+def desde_h1(srv):
+    """Primer instante con H1 de verdad: XM rellena los años viejos con UNA vela por día dentro del archivo H1."""
+    n=srv.dt.to_period("M").value_counts().sort_index(); malos=n[(n<300)&(n.index<n.index[-1])]
+    return srv.iloc[0] if malos.empty else (malos.index[-1]+1).to_timestamp()
+def carga(s,recorta=True):
     d=pd.read_parquet(B+f"{s}_H1.parquet")
     d["srv"]=pd.to_datetime(d.server_epoch,unit="s"); d=d.sort_values("srv").reset_index(drop=True)
+    if recorta: d=d[d.srv>=desde_h1(d.srv)].reset_index(drop=True)
     sp=d.spread*0.01; piso=(sp/d.close)[d.srv>="2025-01-01"].median()
     d["sp"]=np.maximum(sp,piso*d.close); d["sp0"]=sp
     h,l,c=d.high,d.low,d.close
