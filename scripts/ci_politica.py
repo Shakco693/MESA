@@ -63,6 +63,10 @@ def despliegues(fichas: dict[str, dict], resultados: dict) -> tuple[list[str], l
         tope = MAXIMOS["riesgo_pct"] if estado == "VALIDADA" else RIESGO_SIN_VALIDAR
         if riesgo > tope:
             mal.append(f"{nombre}: riesgo {riesgo} % > {tope} % como {estado}")
+        p = d.get("params") or {}
+        rr = p.get("tp_r") or (p["tp_atr"] / p["sl_atr"] if p.get("tp_atr") and p.get("sl_atr") else None)
+        if rr is not None and rr <= MINIMOS["min_rr"]:
+            mal.append(f"{nombre}: figura como {estado} pero no puede abrir nunca: objetivo {rr:g} R y el mínimo es {MINIMOS['min_rr']} R")
         if estado == "VALIDADA":
             c = resultados.get(nombre, {}).get("candidatos", {}).get(fam, {})
             if not (c.get("aprueba_IS") is True and c.get("aprueba_OOS") is True):

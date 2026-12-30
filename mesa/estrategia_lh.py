@@ -19,6 +19,8 @@ Las siete fases, tal y como se pidieron:
     6 segundo retroceso tiene que respetar la estructura nueva
     7 entrada          vela de confirmación
 
+APAGADA (ADR-0032): los resultados que la justificaban miraban el futuro. Ver research/mercado_actual_20261229.
+
 PARIDAD: este mismo módulo lo usan la investigación y el servicio en vivo, igual que `estrategia_pa`. Un
 test compara la detección sobre las mismas velas por los dos caminos. Mientras `research/lh/despliegue.json`
 diga SOMBRA, detecta y registra pero NO opera.

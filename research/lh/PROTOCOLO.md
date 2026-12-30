@@ -1,5 +1,8 @@
 # LH — H4–M1 LIQUIDITY HUNTER · protocolo de validación
 
+> **29-dic-2026: estos resultados no valen.** El contexto usa el cierre de una vela H4 y las señales salen dentro de esa misma vela, antes
+> de que cierre. En vivo da cero señales. Ver [ADR-0032](../../docs/adr/0032-mercado-actual.md).
+
 **Estado actual: `SOMBRA`.** Detecta, registra y se puede mirar en el panel. **No opera.**
 No pasa a `EXPERIMENTAL` hasta que este protocolo dé resultado, y se registra ANTES de correrlo
 para que no se pueda elegir el resultado a posteriori.

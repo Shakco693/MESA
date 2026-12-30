@@ -29,3 +29,6 @@ vio que quitar el tope de una cripto ayuda en 3 años; el resto no. Se prueban: 
 dirección: comprar y vender a la vez sigue prohibido) × una o dos criptos a la vez. Riesgo 0,10 % cada una y tope de cuenta de 0,75 %.
 **Se adopta la variante MENOS laxa que, frente a la actual, suba Sharpe y R/caída en 2024-25 y también en 2026, con P(≤0) < 0,05
 en un remuestreo pareado por meses.** Si ninguna cumple, no se toca.
+
+**Corrección tras la primera pasada:** la referencia estaba mal. `mesa/config.py` ya permite 2 criptos, así que «lo actual» es 1 por activo
+× 2 criptos. Con la misma regla, la variante menos laxa por encima de la actual es 2 por activo × 2 criptos.

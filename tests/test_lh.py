@@ -234,11 +234,11 @@ def test_sin_velas_m1_suficientes_no_decide():
 
 
 # ---------------------------------------------------------------- despliegue
-def test_la_familia_opera_en_demo_con_su_aviso():
-    """Política del usuario desde el 8-dic-2026: nada en SOMBRA, todo se prueba en demo. Pero el despliegue
-    tiene que dejar escrito que la medición es preliminar (61 señales, un solo régimen, todo in-sample)."""
+def test_la_familia_esta_apagada_y_dice_por_que():
+    """ADR-0032: la medición que la justificaba usaba el cierre de una vela H4 sin terminar."""
     d = lh.despliegue()
-    assert d["estado"] == "EXPERIMENTAL" and d["estado"] in lh.ESTADOS_OPERA
+    assert d["estado"] == "SOMBRA" and d["estado"] not in lh.ESTADOS_OPERA
+    assert "futuro" in d["corte"]
     assert d["riesgo_pct"] == 0.10
     assert "preliminar" in d["nota"] and "PROTOCOLO" in d["nota"]
 

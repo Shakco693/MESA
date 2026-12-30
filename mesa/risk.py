@@ -260,11 +260,16 @@ def verificar_conflicto_cuenta(
     max_posiciones_por_grupo: int = 1,
     bloquear_apilamiento_cuenta: bool = True,
     magic_propio: int | None = None,
+    max_por_simbolo: int = 1,
+    familia: str | None = None,
+    familia_de=None,
 ) -> tuple[bool, str]:
     """Verifica conflictos a nivel CUENTA completa (todos los magics/EAs y manual):
     1. Anti-cobertura: jamás permite compra y venta simultáneas en el mismo símbolo (incluso si existe una posición manual magic=0).
     2. Anti-apilamiento: bloquea abrir misma dirección si ya existe posición abierta en el símbolo por un bot (propio o ajeno, magic != 0).
        Las posiciones manuales (magic == 0) permiten abrir otra operación en la misma dirección en el mismo instrumento.
+       Con `max_por_simbolo` > 1 caben más posiciones de la Mesa en la misma dirección si son de familias DISTINTAS (ADR-0032).
+       `familia_de(pos)` dice de quién es cada una; si alguna no se reconoce, se bloquea.
     3. Correlación por grupo: limita el máximo de símbolos distintos activos simultáneamente por bots (magic != 0) en activos correlacionados (p. ej. CRYPTO).
     """
     vistas: list = []
@@ -294,10 +299,12 @@ def verificar_conflicto_cuenta(
                     f"BLOQUEADO_APILAMIENTO_SIMBOLO: ya hay posición abierta en {simbolo} en la misma dirección "
                     f"por otro bot (magic {mg}; máx 1 posición activa por símbolo)"
                 )
-            return False, (
-                f"BLOQUEADO_APILAMIENTO_SIMBOLO: ya hay {len(no_manuales)} posición abierta en {simbolo or 'este símbolo'} "
-                f"(máx 1 posición activa por símbolo)"
-            )
+            abiertas = {familia_de(p) for p in no_manuales} if familia and familia_de else {None}
+            if len(no_manuales) >= max_por_simbolo or None in abiertas or familia in abiertas:
+                return False, (
+                    f"BLOQUEADO_APILAMIENTO_SIMBOLO: ya hay {len(no_manuales)} posición abierta en {simbolo or 'este símbolo'} "
+                    f"(máx {max_por_simbolo} posición activa por símbolo{', de familias distintas' if max_por_simbolo > 1 else ''})"
+                )
 
     if max_posiciones_por_grupo > 0 and sym_u:
         mapa = GRUPOS_CORRELACION_DEFAULT if grupos_correlacion is None else grupos_correlacion

@@ -1,7 +1,7 @@
 {
  "estado": "EXPERIMENTAL",
  "familia": "DIA",
- "nombre": "Tendencia en velas diarias (EMA 20/50 D1 + canal de 20 dias, los dos lados)",
+ "nombre": "Tendencia en velas diarias (EMA 20/50 D1 + canal de 10 dias, los dos lados)",
  "simbolos": [
   "BTCUSD",
   "ETHUSD"

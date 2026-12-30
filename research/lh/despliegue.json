@@ -1,5 +1,5 @@
 {
- "estado": "EXPERIMENTAL",
+ "estado": "SOMBRA",
  "familia": "LH",
  "nombre": "H4-M1 LIQUIDITY HUNTER",
  "simbolos": [
@@ -27,5 +27,8 @@
  },
  "nota": "EXPERIMENTAL desde el 8-dic-2026. Politica del usuario 8-dic-2026: nada en SOMBRA, todo se prueba en DEMO hasta confirmar en vivo. No se congela ni se apaga nada por backtest; la vigilancia sigue activa y puede cortar. Medicion preliminar: 61 senales en 82 dias, PF 1,81 con TP 1,5R (t +2,25), pero un solo regimen y todo dentro de muestra. research/lh/PROTOCOLO.md sigue sin completarse.",
  "nota_calibracion": "Deteccion aflojada el 7-dic-2026 (config C del barrido de parametros). Se relajo SOLO el contexto H4 (mecha 25%->15%, cuerpo 15%->10%) y los plazos (recuperacion 15->25 velas, ventana de barrido 90->150, retroceso 25->60). NO se toco la banda del retroceso, el tamano del desplazamiento ni la ventana de estructura: eso ES la hipotesis que se quiere probar, y aflojar lo que se mide es como se enganaron las decisiones del consenso.",
- "nota_eurusd": "EURUSD retirado el 8-dic-2026: PF 0,54 y expectativa -0,236 R en la primera medicion, con las compras en n=3. Tampoco funciona con ninguna otra familia probada."
+ "nota_eurusd": "EURUSD retirado el 8-dic-2026: PF 0,54 y expectativa -0,236 R en la primera medicion, con las compras en n=3. Tampoco funciona con ninguna otra familia probada.",
+ "estado_anterior": "EXPERIMENTAL",
+ "fecha_corte": "2026-12-29",
+ "corte": "Su evidencia miraba el futuro: las 61 señales usaban el cierre de una vela H4 que aún no había terminado. En vivo da cero señales y, corregida, pierde. Además proponía 1 R con un mínimo de 1,5 R, así que no podía abrir. ADR-0032 y research/mercado_actual_20261229."
 }

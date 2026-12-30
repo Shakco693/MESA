@@ -171,6 +171,7 @@ class Settings:
     grupos_correlacion: dict = field(default_factory=lambda: dict(GRUPOS_CORRELACION_DEFAULT))
     max_posiciones_por_grupo: int = 2
     bloquear_apilamiento_cuenta: bool = True
+    max_posiciones_por_simbolo: int = 2   # 1 o 2; la segunda, de otra familia y en la misma dirección. Solo en MODO=demo (ADR-0032)
     max_riesgo_abierto_cuenta_pct: float = 0.75
     min_sl_spreads: float = 4.0           # distancia mínima entrada→SL, en spreads: un SL pegado al spread se lo come el deslizamiento
     # Break-even del CONSENSO: al alcanzar +N R el stop se mueve a la entrada. 0 = apagado.
@@ -316,6 +317,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
         grupos_correlacion=_grupos_correlacion(),
         max_posiciones_por_grupo=max(0, _i("MAX_POSICIONES_POR_GRUPO", 2)),
+        max_posiciones_por_simbolo=min(2, max(1, _i("MAX_POSICIONES_POR_SIMBOLO", 2))),
         bloquear_apilamiento_cuenta=_b("BLOQUEAR_APILAMIENTO_CUENTA", True),
         max_riesgo_abierto_cuenta_pct=max(0.0, _f("MAX_RIESGO_ABIERTO_CUENTA_PCT", 0.75)),
         min_sl_spreads=_f("MIN_SL_SPREADS", 4.0),
