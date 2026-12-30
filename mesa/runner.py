@@ -198,7 +198,24 @@ def _lado_posicion(pos) -> int:
     return 0
 
 
-def _conflicto_posicion_abierta(mt, lado: int, s=None, simbolo: str | None = None) -> str | None:
+# Familias medidas juntas (ADR-0032): solo entre ellas caben dos posiciones en el mismo activo. {familia: registro de tickets}
+FAMILIAS_COMPATIBLES = {"DON": "don_abiertas", diaria.FAMILIA: "dia_abiertas", agil.FAMILIA: "agil_abiertas",
+                        mom.FAMILIA: "mom_abiertas", orb_gold.FAMILIA: "orb_abiertas"}
+
+
+def _con_cobertura(mt) -> bool:
+    """¿La cuenta guarda cada orden como posición aparte (hedging)? Si no, dos órdenes se funden en una y los stops se pisan."""
+    fn = getattr(mt, "cuenta", None)
+    return callable(fn) and getattr(fn(), "margin_mode", None) == 2     # ACCOUNT_MARGIN_MODE_RETAIL_HEDGING
+
+
+def _familia_de_posicion(est, pos) -> str | None:
+    """De qué familia es una posición según NUESTRO registro de tickets, no según el comment, que lo puede reescribir el bróker."""
+    tk = str(getattr(pos, "ticket", ""))
+    return next((f for f, clave in FAMILIAS_COMPATIBLES.items() if tk in (est.d.get(clave) or {})), None) if est is not None else None
+
+
+def _conflicto_posicion_abierta(mt, lado: int, s=None, simbolo: str | None = None, est=None, familia: str | None = None) -> str | None:
     """Bloquea apertura por anti-cobertura, anti-apilamiento en cuenta y correlación por grupo (p. ej. CRYPTO)."""
     vistas: list = []
     tickets: set = set()
@@ -227,6 +244,9 @@ def _conflicto_posicion_abierta(mt, lado: int, s=None, simbolo: str | None = Non
         max_posiciones_por_grupo=max_grupo,
         bloquear_apilamiento_cuenta=bloq_apil,
         magic_propio=magic_propio,
+        max_por_simbolo=int(getattr(s, "max_posiciones_por_simbolo", 1)) if getattr(s, "modo", "") == "demo" and _con_cobertura(mt) else 1,
+        familia=familia if familia in FAMILIAS_COMPATIBLES else None,
+        familia_de=lambda p: _familia_de_posicion(est, p),
     )
     return None if ok else mot
 
@@ -635,7 +655,7 @@ def ciclo(s, mt: MT5, tg: Telegram, est: Estado, ahora: datetime | None = None, 
                     fila.update(senal_edad_min=round(ver.edad_min, 1), senal_mov_atr=round(ver.mov_atr, 2))
                     ok, motivo = (puede_operar(ctx, lim) if ver.ok else (False, ver.motivo))
                     if ok:
-                        conflicto = _conflicto_posicion_abierta(mt, lado, s, simbolo=sym)
+                        conflicto = _conflicto_posicion_abierta(mt, lado, s, simbolo=sym, est=est, familia=dep.get("familia"))
                         if conflicto:
                             ok, motivo = False, conflicto
                     if ok:

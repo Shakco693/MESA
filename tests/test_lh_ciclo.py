@@ -1,8 +1,7 @@
 """LH enganchada al ciclo.
 
 SIEMPRE detecta y registra en `data/lh_senales.csv`; OPERA solo si su despliegue está en ESTADOS_OPERA.
-Desde el 8-dic-2026 la política del usuario es que nada quede en SOMBRA —todo se prueba en demo—, así que
-LH está en EXPERIMENTAL. Estas pruebas cubren las dos caras: que en SOMBRA no toque la propuesta y que en
+Está en SOMBRA desde el 29-dic-2026 (ADR-0032). Estas pruebas cubren las dos caras: que en SOMBRA no toque la propuesta y que en
 EXPERIMENTAL respete la prioridad de las familias con más evidencia.
 """
 import csv
@@ -122,6 +121,7 @@ def test_sin_senal_deja_el_motivo_en_la_fila(s, est):
 def test_con_senal_escribe_el_csv_y_no_abre_nada(s, est, monkeypatch):
     h4, m1 = _velas_con_senal()
     p = lh.ParamsLH(desplaza_atr=0.8, rango_velas=20)
+    monkeypatch.setattr(lh, "despliegue", lambda: {"estado": "EXPERIMENTAL", "simbolos": ["GOLD"], "params": {}})
     fila, _p, _o = _sombra(s, est, MT(h4, m1), params=p, monkeypatch=monkeypatch)
     assert "SEÑAL" in fila["lh"] and "entrada" in fila["lh"]
     assert _o == "LH"                                      # en EXPERIMENTAL sí propone

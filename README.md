@@ -21,7 +21,7 @@ Servicio en Python (Windows) que analiza **BTCUSD, Nasdaq 100 (US100Cash), Oro (
 - Confianza ≥ 70.
 - Spread ≤ 80 USD.
 - Riesgo 0,25 % del balance por operación, con el lote redondeado hacia abajo. Si ni el lote mínimo cabe, no se opera.
-- Máximo 1 posición propia y 3 operaciones por día.
+- Máximo 1 posición propia y 3 operaciones por día. En demo caben **dos por activo** si son de estrategias distintas y van en la misma dirección ([ADR-0032](docs/adr/0032-mercado-actual.md)); `MAX_POSICIONES=1` lo impide.
 - Stop diario: −1 % del balance al inicio del día (realizado + flotante).
 - Toda orden lleva SL y TP.
 

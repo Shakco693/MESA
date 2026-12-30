@@ -50,7 +50,7 @@ def test_se_puede_apagar_desde_el_env(tmp_path, monkeypatch):
     assert load_settings(tmp_path / "no.env").vol_recorte is False
 
 
-def _abre(tmp_path, monkeypatch, d1, balance=80_000.0, racha=0, **ajustes):
+def _abre(tmp_path, monkeypatch, d1, balance=80_000.0, racha=0, abiertas=(), registro=None, **ajustes):
     """Ciclo entero de la Mesa con una señal MOM forzada en BTCUSD. Devuelve los lotes de la orden."""
     t = pd.date_range("2026-12-01", periods=300, freq="1h"); base = np.linspace(47_000, 48_000, 300)
     h1 = pd.DataFrame(dict(open=base, high=base + 60, low=base - 60, close=base + 5), index=t)
@@ -73,13 +73,18 @@ def _abre(tmp_path, monkeypatch, d1, balance=80_000.0, racha=0, **ajustes):
     mt = SimpleNamespace(
         symbol="BTCUSD", velas=velas, spread_usd=lambda: 20.0, dia_servidor=lambda: ahora.date(), mercado_abierto=lambda: True, es_demo=lambda: True,
         info=lambda: SimpleNamespace(digits=2, trade_tick_value=0.01, trade_tick_size=0.01, volume_min=0.01, volume_step=0.01, volume_max=100.0),
-        cuenta=lambda: SimpleNamespace(balance=balance, equity=balance), tick=lambda: SimpleNamespace(ask=precio + 10, bid=precio - 10),
-        resumen_dia=lambda *a, **k: dia, cierres_ajenos_hoy=lambda d: [], posiciones_propias=lambda: [], posiciones_propias_todas=lambda: [],
+        cuenta=lambda: SimpleNamespace(margin_mode=2, balance=balance, equity=balance), tick=lambda: SimpleNamespace(ask=precio + 10, bid=precio - 10),
+        resumen_dia=lambda *a, **k: dia, cierres_ajenos_hoy=lambda d: [], posiciones_propias=lambda: list(abiertas), posiciones_propias_todas=lambda: list(abiertas),
         perdidas_seguidas_hoy=lambda d: racha, perdidas_simbolo_hoy=lambda *a: 0, riesgo_abierto_usd=lambda: 0.0,
         abrir=lambda lado, vol, d_sl, d_tp, comentario="": lotes.append(vol) or {"ticket": 1, "deal": 1, "precio": precio, "volumen": vol, "sl": precio - 500, "tp": precio + 6000})
     s = Settings(modo="demo", symbol="BTCUSD", simbolos=["BTCUSD"], agil=False, hora_inicio=0, hora_fin=23, data_dir=tmp_path, log_dir=tmp_path,
                  max_perdidas_seguidas=0, stop_diario_pct=0.0, max_riesgo_abierto_pct=0.0, **ajustes)
-    fila = runner.ciclo(s, mt, SimpleNamespace(enviar=lambda *a, **k: None), Estado(tmp_path / "e.json"), ahora=ahora, pausa_visual=0.0)
+    est = Estado(tmp_path / "e.json")
+    for clave, v in (registro or {}).items():
+        est[clave] = v
+    fila = runner.ciclo(s, mt, SimpleNamespace(enviar=lambda *a, **k: None), est, ahora=ahora, pausa_visual=0.0)
+    if abiertas:
+        return lotes, fila, est
     assert lotes, fila.get("motivo_ejecucion")
     return lotes[0]
 

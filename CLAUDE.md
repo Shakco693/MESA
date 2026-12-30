@@ -14,24 +14,29 @@ familias de estrategia proponen y una capa de riesgo decide. Todo en español.
 | saber por qué DON lleva días sin abrir | [ADR-0019](docs/adr/0019-don-opera-con-filtros-que-no-se-midieron.md) |
 | saber por qué algo está como está | [docs/adr/](docs/adr/) |
 
-## Lo esencial
+## Lo esencial (29-dic-2026)
 
-- **Opera DON** (ruptura Donchian + régimen EMA200, solo compras, trailing ATR) en los cuatro
-  instrumentos, y **DIA** (tendencia en velas diarias) en BTCUSD y ETHUSD, las dos al **0,10 %** por
-  operación. DON es ACTIVA; DIA nació EXPERIMENTAL el 14-dic. Ninguna de las dos ha abierto todavía.
-- Las otras dos familias se apagaron el 12-dic después de medirlas: el consenso con PF 0,56 y
-  t −18,68 sobre 5.723 operaciones ([ADR-0017](docs/adr/0017-consenso-apagado.md)) y PA con PF 0,67 y
-  t −12,53, que además entra tarde por construcción ([ADR-0018](docs/adr/0018-pa-apagada-por-entrada-tardia.md)).
-- Canal **150** en US100Cash y ETHUSD, **200** en GOLD y BTCUSD.
+Todo al **0,10 %** por operación. Medido en el mercado actual, 2024-2026 ([informe](research/mercado_actual_20261229/RESUMEN.md)):
+
+| Abren | Dónde |
+|---|---|
+| DON, ruptura H1, solo compras (canal 200 en GOLD y BTCUSD, 150 en US100Cash y ETHUSD) | los cuatro |
+| DIA, tendencia diaria, dos lados (canal 10) | BTCUSD, ETHUSD |
+| AGIL, M15 con filtro H1 (y SWEEP en oro) | BTCUSD, GOLD, US100Cash |
+| MOM_H1 | BTCUSD |
+| ORB de Londres, hora de servidor | GOLD |
+| F2, régimen diario | BTCUSD |
+
+- **Apagadas:** consenso (ADR-0017), PA (0018), MOM en GOLD y ETHUSD y SQUEEZE (0028), AGIL en ETHUSD y EURUSD (0029, 0030), LH (0032).
+- Caben **dos estrategias distintas** por activo, en la misma dirección y solo en demo ([ADR-0032](docs/adr/0032-mercado-actual.md)).
 - **Nada se despliega por debajo del grado B.** Nada se afloja sin remedir contra el azar.
 - La cuenta la comparten otros sistemas. El magic de la Mesa es **7700000** y solo ese.
+- El H1 de XM trae velas **diarias** antes de 2013-2017: usar `banco.desde_h1` en cualquier estudio largo.
 
 ## Expectativa
 
-~97 operaciones al año entre los cuatro instrumentos, una cada 3,8 días. **Días sin abrir son
-normales**: DON solo compra en régimen alcista y el 11 % del tiempo los cuatro están bajistas.
-
-Que una familia abra muchas operaciones no la hace útil: PA era la más activa y la que más perdía.
+Unas 675 operaciones al año y **una de cada tres gana**: la ganadora media vale 2,8 R y la perdedora 1. El 10 % mejor aporta toda la
+ganancia, así que rachas largas de pérdidas son normales. Subir el acierto acercando el objetivo **hace perder dinero**: está medido.
 
 ## Comandos
 

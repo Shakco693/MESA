@@ -95,6 +95,10 @@ Con 200, en el 92-100 según el instrumento. El mismo código, distinto parámet
 | Entrar cerca del dato de empleo o de la Fed perjudica a DON, MOM y ORB | **D** | son 23 de 3.374 operaciones; quitarlas baja el Sharpe 0,02 · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
 | RSI, MACD o Bollinger diarios mejoran las rupturas | **D** | los tres empeoran el Sharpe (−0,07 a −0,33) · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
 | Tamaño por correlación, freno en caída o paridad de riesgo mejoran la cartera | **D** | percentiles 60, 46 y 64 contra el mismo peso desplazado · [GS-QUANT](../research/gs_quant_20261229/RESUMEN.md) |
+| Dos estrategias distintas a la vez en el mismo activo y dirección mejoran el sistema | **B** | 2024-26: Sharpe 1,65 → 2,02 y 1,81 → 2,17 en los dos tramos, P 0,027; la caída sube de 31 a 46 R · [ADR-0032](adr/0032-mercado-actual.md) |
+| Con objetivos cercanos se acierta la mayoría de señales y se gana | **D** | a 0,5 R se acierta el 68 % y el sistema pierde 369 R en 2024-26; con la salida actual se acierta el 32 % y gana 490 · [MERCADO-ACTUAL](../research/mercado_actual_20261229/RESUMEN.md) |
+| LH acierta el 71-78 % | **D** | usaba el cierre de una vela H4 sin terminar; en vivo da 0 señales y, corregida, −14 R en 49 · [ADR-0032](adr/0032-mercado-actual.md) |
+| DON en corto sirve en el mercado actual | **D** | 2024-26: BTCUSD −17 R, US100Cash −6, GOLD 0, ETHUSD +14 (t 0,47) · [MERCADO-ACTUAL](../research/mercado_actual_20261229/RESUMEN.md) |
 | El swap se puede ignorar | **D** | se lleva entre el 14 % y el 33 % del beneficio de DON y MOM · [REVISIÓN](../research/revision_20261229/RESUMEN.md) |
 
 ## Cómo se sube de grado
