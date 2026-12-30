@@ -21,3 +21,11 @@ Nada sube de 0,10 %. El azar: mismas entradas por lado, mismo régimen y misma g
 
 El objetivo pedido es acertar la mayoría de señales. Se prueba en las familias que sigan: objetivo fijo a 0,5 · 1 · 1,5 · 2 · 3 R sin
 trailing, contra la salida actual. Se elige con 2024-25 y se juzga en 2026. Se adopta solo si en 2026 sube el Sharpe **y** el R total no baja.
+
+## Segunda parte: los bloqueos entre estrategias, escrita antes de correrla
+
+Simulando el sistema entero aparece que los topes de posición descartan casi la mitad de las operaciones y el 62 % de la ganancia. Ya se
+vio que quitar el tope de una cripto ayuda en 3 años; el resto no. Se prueban: posiciones por activo 1, 2 o 3 (siempre en la misma
+dirección: comprar y vender a la vez sigue prohibido) × una o dos criptos a la vez. Riesgo 0,10 % cada una y tope de cuenta de 0,75 %.
+**Se adopta la variante MENOS laxa que, frente a la actual, suba Sharpe y R/caída en 2024-25 y también en 2026, con P(≤0) < 0,05
+en un remuestreo pareado por meses.** Si ninguna cumple, no se toca.
