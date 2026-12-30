@@ -164,6 +164,7 @@ class Settings:
     max_ops_dia_global: int = 12      # operaciones abiertas hoy en toda la cartera
     max_perdidas_seguidas: int = 3    # cierres seguidos en pérdida hoy que cierran el grifo
     max_perdidas_simbolo_dia: int = 2 # cierres en pérdida hoy en el MISMO símbolo que pausan solo ese símbolo
+    vol_recorte: bool = True         # VOL_RECORTE=0 lo apaga. Baja el riesgo (hasta la mitad) con el activo agitado (ADR-0031)
     racha_riesgo_mitad: int = 2       # tras N pérdidas seguidas globales hoy, multiplicar riesgo x 0.5
     max_riesgo_abierto_pct: float = 1.50  # pérdida si saltan TODOS los SL abiertos + el de la orden nueva, % del balance
     # Presupuesto y coordinación a nivel CUENTA completa (todos los bots/magics + manual)
@@ -310,6 +311,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         max_ops_dia_global=_i("MAX_OPS_DIA_GLOBAL", SIN_LIMITE if demo else 12),
         max_perdidas_seguidas=_i("MAX_PERDIDAS_SEGUIDAS", 3),
         max_perdidas_simbolo_dia=_i("MAX_PERDIDAS_SIMBOLO_DIA", 2),
+        vol_recorte=_b("VOL_RECORTE", True),
         racha_riesgo_mitad=_i("RACHA_RIESGO_MITAD", 2),
         max_riesgo_abierto_pct=_f("MAX_RIESGO_ABIERTO_PCT", float(SIN_LIMITE) if demo else 1.50),
         grupos_correlacion=_grupos_correlacion(),
