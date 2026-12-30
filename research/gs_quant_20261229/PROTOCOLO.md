@@ -35,3 +35,10 @@ Segunda ronda: como mucho un ajuste por hipótesis que roce el listón, y se sum
 - Contraste: ¿los indicadores de `mesa/indicators.py` dan lo mismo que los de gs-quant?
 - ¿Alguna función de gs-quant mira el futuro? Prueba de truncado: el valor en t no cambia al borrar lo posterior.
 - Costes por componente (modelo de costes y de devengo de gs-quant): el simulador común `montecarlo/base.py` no descuenta swap.
+
+## Segunda ronda, escrita antes de correrla
+
+A rozó el listón (percentil 100, BH sí) y **no lo pasa**: R/caída baja en 2013-2020. Ajuste único: **solo recortar** (peso entre
+0,5 y 1). Como se eligió mirando la meseta, tiene que replicar en lo que NO se usó para elegirla: MOM GOLD, MOM ETHUSD,
+SQUEEZE BTCUSD, SQUEEZE ETHUSD (pausadas) y DON en US500Cash y EURUSD. Replica si, juntando las seis, la entrada en calma rinde más
+que la agitada con t ≥ 2 y el recorte sube el Sharpe conjunto. Los activos comparten días: el t se calcula agrupando por semana.
